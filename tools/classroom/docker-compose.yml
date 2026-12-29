@@ -1,0 +1,14 @@
+# docker compose up -d      (set your web address below first; see README.md, "On a school server")
+services:
+  openetude:
+    build: .
+    ports:
+      - "8790:8790"
+      - "127.0.0.1:8799:8799"      # the server control panel: this machine only (open http://localhost:8799)
+    environment:
+      MUSIC_TUTOR_HOSTS: "music.your-school.org"
+    volumes:
+      - openetude-data:/app/data
+    restart: unless-stopped
+volumes:
+  openetude-data:

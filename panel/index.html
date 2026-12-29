@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenEtude control panel</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header class="top">
+  <span class="brand"><img src="icon.svg" alt=""> <span id="app-name">OpenEtude</span> <small>control panel</small></span>
+  <span id="school" class="muted"></span>
+  <span class="grow"></span>
+  <button id="signout" class="btn ghost small" hidden>Sign out</button>
+</header>
+
+<main id="signin" class="card narrow" hidden>
+  <h1>Sign in</h1>
+  <p class="muted" id="signin-why"></p>
+  <form id="signin-form">
+    <div id="signin-admin">
+      <label>Admin username or email <input id="si-user" autocomplete="username" spellcheck="false" autocapitalize="none" required></label>
+      <label>Password <input id="si-pass" type="password" autocomplete="current-password" required></label>
+    </div>
+    <div id="signin-code" hidden>
+      <label>Set-up code <input id="si-code" placeholder="ABCD-1234" spellcheck="false" autocapitalize="characters" autocomplete="off"></label>
+    </div>
+    <button class="btn" type="submit">Sign in</button>
+    <p class="fb" id="signin-msg"></p>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="access" data-home hidden>Access</button>
+    <button role="tab" data-tab="accounts" data-school>Accounts</button>
+    <button role="tab" data-tab="address" data-school>Web address &amp; HTTPS</button>
+    <button role="tab" data-tab="backups">Backups</button>
+    <button role="tab" data-tab="advanced">Advanced</button>
+  </nav>
+
+  <!-- ===== Overview ===== -->
+  <section data-pane="overview">
+    <div id="setup-banner" class="card notice" hidden></div>
+    <div class="card status">
+      <div class="statusline">
+        <span id="state" class="pill"></span>
+        <span id="state-detail" class="muted"></span>
+        <span class="grow"></span>
+        <button class="btn small" data-act="start">▶ Start</button>
+        <button class="btn ghost small" data-act="restart">↻ Restart</button>
+        <button class="btn ghost danger small" data-act="stop">■ Stop</button>
+      </div>
+      <p class="muted small" id="urls"></p>
+      <p class="muted small" id="release" hidden></p>
+      <p class="fb" id="server-msg"></p>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="card">
+      <div class="row"><h2>Server log</h2><span class="grow"></span>
+        <label class="chk small"><input type="checkbox" id="log-errors"> Problems only</label>
+        <label class="chk small"><input type="checkbox" id="log-follow" checked> Keep updating</label>
+      </div>
+      <pre id="log" class="log" tabindex="0" aria-label="Server log"></pre>
+    </div>
+  </section>
+
+  <!-- ===== Access (home copy) ===== -->
+  <section data-pane="access" hidden>
+    <div class="card">
+      <h2>Addresses</h2>
+      <div id="access-urls"></div>
+    </div>
+    <form class="card" id="access-form">
+      <h2>Who can reach OpenEtude</h2>
+      <label class="chk"><input type="checkbox" id="access-remote"> From anywhere, such as your phone away from home (a free Cloudflare tunnel; the address changes each time OpenEtude starts)</label>
+      <label class="chk"><input type="checkbox" id="access-lan"> Other devices on your home network, such as a tablet beside your instrument (each device shows a certificate warning once: continue)</label>
+      <label>Port <input id="access-port" type="number" min="1024" max="65000" class="short"></label>
+      <button class="btn" type="submit">Save</button> <span class="muted small">Saving restarts OpenEtude. Anyone with an address can use OpenEtude while it runs.</span>
+      <p class="fb" id="access-msg"></p>
+    </form>
+  </section>
+
+  <!-- ===== Accounts ===== -->
+  <section data-pane="accounts" hidden>
+    <div class="card">
+      <div class="row wrap">
+        <h2>Teachers and students</h2><span class="grow"></span>
+        <input id="acc-find" type="search" placeholder="Find by name, username or email" aria-label="Find">
+        <select id="acc-role" aria-label="Show"><option value="">Everyone</option><option value="teacher">Teachers</option><option value="student">Students</option><option value="admin">Admin</option></select>
+      </div>
+      <p class="muted small" id="acc-sso" hidden>Single sign-on is set up, so teachers' and students' passwords are managed by your school's sign-in service, not here.</p>
+      <p class="fb" id="acc-msg"></p>
+      <div class="tablewrap"><table class="list" id="acc-table"></table></div>
+    </div>
+    <div class="cols">
+      <form class="card" id="add-form">
+        <h2>Add a person</h2>
+        <label>First name <input name="first" maxlength="40" required></label>
+        <label>School email <small class="muted">(to sign in with the school account)</small><input name="email" type="email" spellcheck="false" autocapitalize="none"></label>
+        <label>Username <small class="muted">(optional with an email)</small><input name="username" maxlength="20" spellcheck="false" autocapitalize="none"></label>
+        <label>OpenEtude password <small class="muted">(optional with an email)</small><input name="password" type="password" autocomplete="new-password"></label>
+        <label>Role <select name="role"><option value="student">Student</option><option value="teacher">Teacher</option></select></label>
+        <label data-for-student>Class <select name="klass" id="add-class"></select></label>
+        <button class="btn" type="submit">Add</button>
+        <p class="fb" id="add-msg"></p>
+      </form>
+      <form class="card" id="import-form">
+        <h2>Import a roster (CSV)</h2>
+        <p class="muted small">First row: <code>name, email, role, teacher</code>, and optionally <code>class, username, password, courses</code>. People already there (same email) are updated.</p>
+        <label>CSV file <input type="file" id="import-file" accept=".csv,text/csv"></label>
+        <label>…or paste it <textarea id="import-text" rows="5" spellcheck="false"></textarea></label>
+        <button class="btn" type="submit">Import</button>
+        <p class="fb" id="import-msg"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== Web address & HTTPS ===== -->
+  <section data-pane="address" hidden>
+    <form class="card" id="addr-form">
+      <h2>Web address</h2>
+      <label>Web address people use <small class="muted">(for single sign-on, invite links and HTTPS)</small><input id="addr-base" placeholder="https://music.your-school.org" spellcheck="false" autocapitalize="none"></label>
+      <label>Names it answers to <small class="muted">(comma-separated, without https://; besides localhost)</small><input id="addr-hosts" placeholder="music.your-school.org" spellcheck="false" autocapitalize="none"></label>
+      <fieldset><legend>Who can reach it</legend>
+        <label class="chk"><input type="radio" name="access" value="local"> Only this computer</label>
+        <label class="chk"><input type="radio" name="access" value="network"> Other computers too (the network, or your reverse proxy)</label>
+      </fieldset>
+      <label>Port <input id="addr-port" type="number" min="1" max="65535" class="short"></label>
+      <button class="btn" type="submit">Save</button> <span class="muted small">Saving restarts OpenEtude if the port, names or access change; people may need to reload.</span>
+      <p class="fb" id="addr-msg"></p>
+    </form>
+    <div class="card">
+      <h2>HTTPS certificate</h2>
+      <div id="tls-now"></div>
+      <form id="tls-form">
+        <p class="muted small">Use the certificate your school has for this web address, in PEM form: the certificate (with any intermediate certificates after it), and its private key without a password. A <code>.pfx</code> file can be converted with <code>openssl pkcs12 -in file.pfx -out cert.pem -nokeys</code> and <code>openssl pkcs12 -in file.pfx -out key.pem -nocerts -nodes</code>.</p>
+        <div class="cols">
+          <label>Certificate (.pem, .crt) <input type="file" id="tls-cert-file" accept=".pem,.crt,.cer"><textarea id="tls-cert" rows="4" placeholder="-----BEGIN CERTIFICATE-----" spellcheck="false"></textarea></label>
+          <label>Private key (.key, .pem) <input type="file" id="tls-key-file" accept=".pem,.key"><textarea id="tls-key" rows="4" placeholder="-----BEGIN PRIVATE KEY-----" spellcheck="false"></textarea></label>
+        </div>
+        <button class="btn" type="submit">Use this certificate</button>
+        <button class="btn ghost danger" type="button" id="tls-remove" hidden>Stop using HTTPS</button>
+        <p class="fb" id="tls-msg"></p>
+      </form>
+    </div>
+    <form class="card" id="panel-form">
+      <h2>This control panel</h2>
+      <label class="chk"><input type="checkbox" id="panel-remote"> Allow opening the control panel from other computers, at the web address above (HTTPS only)</label>
+      <button class="btn ghost" type="submit">Save</button>
+      <p class="fb" id="panel-msg"></p>
+    </form>
+  </section>
+
+  <!-- ===== Backups ===== -->
+  <section data-pane="backups" hidden>
+    <div class="cols">
+      <div class="card">
+        <h2>Download a backup</h2>
+        <p class="muted">Everything needed to rebuild OpenEtude: profiles and progress, settings and the daily copies<span data-school> (and the school's logo, sign-in settings and HTTPS certificate)</span>. Keep it somewhere safe<span data-school>: it holds the sign-in service's secret and the certificate's key</span>.</p>
+        <a class="btn" href="api/backup" download>⬇ Download a backup now</a>
+      </div>
+      <form class="card" id="restore-form">
+        <h2>Restore from a backup</h2>
+        <p class="muted">Replaces everything with the backup's contents. A restore point of the current state is made first, so this can be undone.</p>
+        <label>Backup file (.zip) <input type="file" id="restore-file" accept=".zip,application/zip" required></label>
+        <button class="btn" type="submit">Restore</button>
+        <p class="fb" id="restore-msg"></p>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Daily copies</h2>
+      <p class="muted small">OpenEtude keeps a copy of all profiles and progress from each of the last 14 days. Rolling back loses changes made since that day (a restore point is made first).</p>
+      <div class="tablewrap"><table class="list" id="daily"></table></div>
+    </div>
+    <div class="card">
+      <h2>Restore points</h2>
+      <p class="muted small">Full copies made automatically before each restore, roll-back and factory reset (the last ten).</p>
+      <div class="tablewrap"><table class="list" id="points"></table></div>
+      <p class="fb" id="backups-msg"></p>
+    </div>
+  </section>
+
+  <!-- ===== Advanced ===== -->
+  <section data-pane="advanced" hidden>
+    <div class="card">
+      <h2>About this server</h2>
+      <table class="kv" id="about"></table>
+    </div>
+    <form class="card danger-zone" id="reset-form" data-school>
+      <h2>Factory reset</h2>
+      <p>Deletes <b>every account, all progress, the school and sign-in settings and the logo</b>, and starts again from set-up with a new set-up code. The web address, port and certificate are kept. A restore point is made first.</p>
+      <label>Type <b>RESET</b> to confirm <input id="reset-confirm" autocomplete="off" class="short"></label>
+      <button class="btn danger" type="submit">Factory reset</button>
+      <p class="fb" id="reset-msg"></p>
+    </form>
+  </section>
+</div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="panel.js"></script>
+</body>
+</html>

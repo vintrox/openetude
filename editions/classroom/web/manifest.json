@@ -1,0 +1,10 @@
+{
+  "name": "OpenEtude Classroom",
+  "short_name": "OpenEtude Classroom",
+  "description": "Lessons in reading music, theory and playing an instrument, with the app listening as you play.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f3ec",
+  "theme_color": "#b24a22",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

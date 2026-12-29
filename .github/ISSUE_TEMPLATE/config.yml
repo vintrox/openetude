@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security hole privately
+    url: https://github.com/vintrox/openetude/security/advisories/new
+    about: Only the maintainer sees it. Please never describe one in a public report.

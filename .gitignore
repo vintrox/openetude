@@ -1,0 +1,9 @@
+# Learners' profiles and progress: never commit these.
+data/
+data-folder.txt
+# Built packages and test output
+dist/
+tests/report.txt
+tests/reports/
+.DS_Store
+__pycache__/

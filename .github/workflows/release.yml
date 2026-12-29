@@ -1,0 +1,154 @@
+# Makes OpenEtude's downloads from this source, tries them on Windows and on a Mac, and puts them on the Releases page.
+#
+# It runs when release.txt changes: that file says which app this is a release of, and its number ("home 1.14" or
+# "classroom 1.11"). Each app has one release here, always its newest: the tag "home" or "classroom" moves to this commit and
+# the files are replaced, so the addresses in the README never change. If anything fails, the release before stays as it is.
+#
+#   OpenEtude-Home-Windows.exe, OpenEtude-Classroom-Windows.exe    tools/build_windows.py
+#   OpenEtude-Home-Mac.dmg                                         tools/build_mac.py
+#   OpenEtude-Home.zip, OpenEtude-Classroom.zip                    tools/build_home.py, tools/build_classroom.py
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [release.txt]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  package:
+    name: Tests, zip and Windows installer
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      app: ${{ steps.which.outputs.app }}
+      number: ${{ steps.which.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Which app, which number
+        id: which
+        run: |
+          [[ "$(cat release.txt)" =~ ^(home|classroom)\ ([0-9]{1,3}(\.[0-9]{1,3}){1,2})$ ]] || { echo "release.txt should say, for example, home 1.14."; exit 1; }
+          echo "app=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"        # (checked above: only these words, digits and dots)
+          echo "number=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+      - name: Quick tests
+        run: node tests/all.js --no-ui
+      - name: Build
+        env:
+          APP: ${{ steps.which.outputs.app }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+          python3 tools/build_windows.py "$APP"        # (the zip too)
+          ls -l dist/*.zip dist/*.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: package
+          path: |
+            dist/*.zip
+            dist/*.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  windows:
+    name: Install, use, update and remove it on Windows
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: package
+          path: dist
+      - shell: pwsh
+        env:
+          APP: ${{ needs.package.outputs.app }}
+        run: |
+          if ($env:APP -eq "home") { ./tests/windows-installer.ps1 -HomeSetup dist/OpenEtude-Home-Windows.exe }
+          else { ./tests/windows-installer.ps1 -ClassroomSetup dist/OpenEtude-Classroom-Windows.exe }
+
+  mac:
+    name: Mac app, installed and tried
+    needs: package
+    if: needs.package.outputs.app == 'home'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/build_mac.py
+      - run: node tests/mac-app.js dist/OpenEtude-Home-Mac.dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: mac
+          path: dist/OpenEtude-Home-Mac.dmg
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    name: Put it on the Releases page
+    needs: [package, windows, mac]
+    if: ${{ !cancelled() && needs.package.result == 'success' && needs.windows.result == 'success' && (needs.mac.result == 'success' || (needs.mac.result == 'skipped' && needs.package.outputs.app == 'classroom')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: release-${{ needs.package.outputs.app }}       # one at a time for each app
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      APP: ${{ needs.package.outputs.app }}
+      NUMBER: ${{ needs.package.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: files
+          merge-multiple: true
+      - name: Replace this app's release
+        run: |
+          if [ "$APP" = home ]; then name="OpenEtude Home"; files=(OpenEtude-Home-Windows.exe OpenEtude-Home-Mac.dmg OpenEtude-Home.zip); latest=true
+          else name="OpenEtude Classroom"; files=(OpenEtude-Classroom-Windows.exe OpenEtude-Classroom.zip); latest=false; fi
+          cd files; for f in "${files[@]}"; do [ -s "$f" ] || { echo "Missing: $f"; exit 1; }; done
+          {
+            echo "Which file is for which computer, and what to do when it asks whether you trust it: see [Download](https://github.com/$REPO#download)."
+            echo; echo "**What's new**"
+            awk -v h="### $name $NUMBER" '$0 == h { on = 1; next } on && /^##/ { exit } on' ../CHANGELOG.md
+          } > ../notes.md
+          grep -q '^- ' ../notes.md || { echo "CHANGELOG.md has no entry for $name $NUMBER."; exit 1; }
+          # A release that took longer than the next one must not replace it.
+          there=$(gh release view "$APP" --repo "$REPO" --json name --jq .name 2>/dev/null | grep -oE '[0-9.]+$' || true)
+          if [ -n "$there" ] && [ "$there" != "$NUMBER" ] && [ "$(printf '%s\n%s\n' "$there" "$NUMBER" | sort -V | tail -n 1)" = "$there" ]; then echo "$name $there is there already."; exit 1; fi
+          # The new files are uploaded first, to a draft that nobody sees. Then the old release steps aside, the new one takes its
+          # place, and only when that has worked does the old one go. If it doesn't work, the old one steps back.
+          tag() { gh api -X DELETE "repos/$REPO/git/refs/tags/$1" >/dev/null 2>&1 || true; }
+          gh release delete "$APP-next" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$APP-next" "${files[@]}" --repo "$REPO" --draft --title "$name $NUMBER" --notes-file ../notes.md --target "$GITHUB_SHA"
+          if [ -n "$there" ]; then gh release edit "$APP" --repo "$REPO" --tag "$APP-before" >/dev/null; fi
+          tag "$APP"
+          for try in 1 2 3 4 5 6; do
+            gh release edit "$APP-next" --repo "$REPO" --tag "$APP" --target "$GITHUB_SHA" --draft=false --latest=$latest && done=yes && break
+            sleep $((try * 3))
+          done
+          if [ "${done:-}" != yes ]; then
+            if [ -n "$there" ]; then gh release edit "$APP-before" --repo "$REPO" --tag "$APP"; tag "$APP-before"; fi
+            echo "The new release could not be published; the one before is back."; exit 1
+          fi
+          if [ -n "$there" ]; then gh release delete "$APP-before" --repo "$REPO" --yes --cleanup-tag; fi
+          gh release view "$APP" --repo "$REPO" --json name,assets --jq '.name + ": " + ([.assets[].name] | join(", "))'

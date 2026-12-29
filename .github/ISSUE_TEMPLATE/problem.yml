@@ -1,0 +1,60 @@
+# The only form for the public (GitHub: "issue form"). Security holes go to GitHub's private form instead: see config.yml and SECURITY.md.
+name: Report a problem
+description: Something in OpenEtude doesn't work as it should
+labels: ["to check"]
+assignees: ["vintrox"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everybody can read what you write here. Please leave out names of people and schools, email addresses and passwords.
+
+        **Found a security hole?** Don't describe it here. [Report it privately](https://github.com/vintrox/openetude/security/advisories/new), so that it can be fixed before others learn of it.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      options:
+        - OpenEtude Home
+        - OpenEtude Classroom
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: Which release?
+      description: The number is at the bottom of your profile page. In Classroom, teachers and admins see it. Leave this empty if OpenEtude doesn't start.
+      placeholder: "1.14"
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where does it happen?
+      options:
+        - Windows
+        - Mac
+        - Linux
+        - iPhone or iPad
+        - Android
+        - Chromebook
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      description: Step by step, with the lesson or page. If OpenEtude heard you wrongly, name the instrument and the microphone or MIDI keyboard, too.
+    validations:
+      required: true
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Before you send it
+      options:
+        - label: It holds no names, email addresses or passwords, and it isn't about a security hole.
+          required: true

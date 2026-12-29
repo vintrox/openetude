@@ -1,0 +1,100 @@
+/* Colours, sizes and spacing that each person chooses on their profile page (js/look.js). The app and its guides both load this file.
+   A theme is a list of colours under its own name; the chooser shows each theme in its own colours the same way. Everything a person can
+   choose is for the screen only, so that paper always gets dark ink on white. tests/look.js measures the contrast of every theme.
+     --bg page, --panel boxes on it, --ink text, --muted quieter text, --line edges, --accent buttons and links, --accent-ink text on those,
+     --now the note to play now (--now-ink on it), --good and --bad right and wrong (--good-bg, --bad-bg behind them; --mark-ink on them), --late a note
+     played early or late, --board the fingerboards, --big how much larger music is drawn */
+:root, [data-theme=light], [data-theme=auto] {
+  color-scheme: light;
+  --bg: #f7f3ec; --panel: #fffdf9; --ink: #221d17; --muted: #6f665b; --line: #e2d9cb;
+  --accent: #b24a22; --accent-ink: #fff; --good: #2c7a4b; --bad: #b3261e;
+  --good-bg: #e6f3ea; --bad-bg: #fbe9e7; --mark-ink: #fff; --late: #946000; --board: #4a3527;
+}
+:root { --now: var(--accent); --now-ink: var(--accent-ink); --big: 1; }
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]), [data-theme=auto] {
+    color-scheme: dark;
+    --bg: #17140f; --panel: #211d17; --ink: #efe8dc; --muted: #a59a8a; --line: #3a332a;
+    --accent: #e88a5c; --accent-ink: #1b120c; --good: #6cc48d; --bad: #f08a80;
+    --good-bg: #1c3024; --bad-bg: #3a1f1c; --mark-ink: #1b120c; --late: #c98a14; --board: #3a2a20;
+  }
+}/* A school's own colour, in the shade that can be read on a light page and on a dark one (LOOK.school in js/look.js). On paper: the light page's. */
+:root[data-school] { --accent: var(--school); --accent-ink: var(--school-ink); }
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-school]:not([data-theme]) { --accent: var(--school-dark); --accent-ink: var(--school-dark-ink); }
+}
+@media screen {
+  [data-theme=dark] {
+    color-scheme: dark;
+    --bg: #17140f; --panel: #211d17; --ink: #efe8dc; --muted: #a59a8a; --line: #3a332a;
+    --accent: #e88a5c; --accent-ink: #1b120c; --good: #6cc48d; --bad: #f08a80;
+    --good-bg: #1c3024; --bad-bg: #3a1f1c; --mark-ink: #1b120c; --late: #c98a14; --board: #3a2a20;
+  }
+  [data-theme=sky] {
+    color-scheme: light;
+    --bg: #eaf2fa; --panel: #fafdff; --ink: #15202b; --muted: #526272; --line: #c9d9e8;
+    --accent: #1b5e9e; --accent-ink: #fff; --good: #23713f; --bad: #b3261e;
+    --good-bg: #e0f2e6; --bad-bg: #fbe7e5; --mark-ink: #fff; --late: #946000; --board: #4a3527;
+  }
+  [data-theme=meadow] {
+    color-scheme: light;
+    --bg: #edf4e8; --panel: #fbfef9; --ink: #1a2417; --muted: #56654f; --line: #cfdec6;
+    --accent: #3a6b22; --accent-ink: #fff; --now: #8a3c91; --now-ink: #fff; --good: #1f7048; --bad: #b3261e;
+    --good-bg: #dcf0e2; --bad-bg: #fbe7e5; --mark-ink: #fff; --late: #946000; --board: #4a3527;
+  }
+  [data-theme=blossom] {
+    color-scheme: light;
+    --bg: #fbeef3; --panel: #fffafc; --ink: #2a1720; --muted: #73566a; --line: #ecd0dc;
+    --accent: #a02c6a; --accent-ink: #fff; --good: #23713f; --bad: #b3261e;
+    --good-bg: #e2f3e8; --bad-bg: #fce5e0; --mark-ink: #fff; --late: #946000; --board: #4a3527;
+  }
+  [data-theme=midnight] {
+    color-scheme: dark;
+    --bg: #0f1522; --panel: #182033; --ink: #e4eaf5; --muted: #9aa8c0; --line: #2d3a55;
+    --accent: #8ab4f8; --accent-ink: #0c1424; --good: #72cf97; --bad: #f28f87;
+    --good-bg: #173226; --bad-bg: #3c2027; --mark-ink: #0c1424; --late: #d69a2a; --board: #3a2a20;
+  }
+  [data-theme=forest] {
+    color-scheme: dark;
+    --bg: #101a14; --panel: #18251d; --ink: #e3eee5; --muted: #9bb0a1; --line: #2c4034;
+    --accent: #a5d16a; --accent-ink: #121c0c; --now: #e6a8f0; --now-ink: #1a0f1c; --good: #67cfa0; --bad: #f28f87;
+    --good-bg: #16382a; --bad-bg: #3d211f; --mark-ink: #0f1a13; --late: #d69a2a; --board: #3a2a20;
+  }
+  [data-theme=contrast-light] {
+    color-scheme: light;
+    --bg: #fff; --panel: #fff; --ink: #000; --muted: #333; --line: #595959;
+    --accent: #0a3d91; --accent-ink: #fff; --good: #0b5a2b; --bad: #9b1010;
+    --good-bg: #e9f7ee; --bad-bg: #fdecec; --mark-ink: #fff; --late: #7a4b00; --board: #2e2018;
+  }
+  [data-theme=contrast-dark] {
+    color-scheme: dark;
+    --bg: #000; --panel: #000; --ink: #fff; --muted: #d6d6d6; --line: #a0a0a0;
+    --accent: #ffd84d; --accent-ink: #000; --good: #7dffb0; --bad: #ffa8a0;
+    --good-bg: #00290f; --bad-bg: #330400; --mark-ink: #000; --late: #ff9d3c; --board: #2e2018;
+  }
+
+  /* Right in blue and wrong in orange, with a tick or a cross, for people to whom red and green look alike. The note to play now and a
+     note played early or late change too, so that all four stay apart. */
+  :root[data-marks=blue] { --good: #08408c; --bad: #802c04; --good-bg: #e3eefb; --bad-bg: #fcecdc; --mark-ink: #fff; --late: #8a6800; --now: #b52fd3; --now-ink: #fff; }
+  :root[data-marks=blue][data-theme=contrast-light] { --late: #8f6a00; --now: #a823c8; }
+  :root[data-marks=blue]:is([data-theme=dark], [data-theme=midnight], [data-theme=forest]) { --good: #9cc4ff; --bad: #ea7d10; --good-bg: #12293f; --bad-bg: #33200c; --mark-ink: #10141a; --late: #ffce40; --now: #bd7bd0; --now-ink: #10141a; }
+  :root[data-marks=blue][data-theme=contrast-dark] { --good: #a5c8ff; --bad: #f08030; --good-bg: #0a1f3a; --bad-bg: #2b1500; --mark-ink: #000; --late: #ffe960; --now: #cf7fe6; --now-ink: #000; }
+  :root[data-marks=blue] .choice.right::after { content: " ✓"; }
+  :root[data-marks=blue] .choice.wrong::after { content: " ✗"; }
+
+  /* High contrast: nothing is faded, and what the keyboard is on has a thick edge. */
+  :root:is([data-theme=contrast-light], [data-theme=contrast-dark]) :is(.fb .muted, .credit, .lrow.locked, .plan li.done b, .llist .chk, .llist .lvl, .ck .choice:disabled) { opacity: 1; }
+  :root:is([data-theme=contrast-light], [data-theme=contrast-dark]) :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* Larger text and music (the drawings grow by --big: see “Larger music” and “Phones” in style.css). */
+  :root[data-size=large] { font-size: 115%; --big: 1.2; }
+  :root[data-size=larger] { font-size: 132%; --big: 1.4; }
+
+  /* Plain letters with more room around them. */
+  :root[data-read=easy] body { font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; line-height: 1.8; letter-spacing: .02em; word-spacing: .12em; }
+  :root[data-read=easy] :is(h1, h2, h3, .brand, .stats div b, .grade) { font-family: inherit; }
+  :root[data-read=easy] svg { letter-spacing: 0; word-spacing: 0; }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-marks=blue]:not([data-theme]) { --good: #9cc4ff; --bad: #ea7d10; --good-bg: #12293f; --bad-bg: #33200c; --mark-ink: #10141a; --late: #ffce40; --now: #bd7bd0; --now-ink: #10141a; }
+}

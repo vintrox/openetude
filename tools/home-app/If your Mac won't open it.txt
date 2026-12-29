@@ -1,0 +1,22 @@
+OpenEtude Home for Mac
+======================
+
+1. Drag "OpenEtude Home" onto the Applications folder beside it.
+2. Open it from Applications.
+
+The first time, your Mac says that Apple could not verify it. That's because OpenEtude is free and
+isn't registered with Apple, which costs its maker a yearly fee. To open it anyway:
+
+   a. In that message, click Done (not "Move to Trash").
+   b. Open System Settings > Privacy & Security and scroll down to Security.
+   c. Next to the line about "OpenEtude Home", click Open Anyway, and confirm.
+
+You only do this once for each version you download.
+
+Your profiles and progress are kept in your own Library folder, not in the app:
+   Library/Application Support/OpenEtude Home
+To update, quit OpenEtude Home and drag the new version onto Applications. Your profiles stay.
+To remove it, drag the app to the Trash (and that folder too, if you don't want your progress any more).
+
+OpenEtude is free for learning, teaching and personal use, but not for commercial use. The licences are
+inside the app: right-click it > Show Package Contents > Contents > Resources > licences.

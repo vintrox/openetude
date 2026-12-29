@@ -1,0 +1,16 @@
+Instrument samples in this folder
+
+Source: "FluidR3_GM" soundfont by Frank Wen, as converted to individual notes in
+midi-js-soundfonts by Benjamin Gleitzman (https://github.com/gleitz/midi-js-soundfonts).
+Licence: Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
+
+Each folder holds every third note of one instrument's range, named by MIDI note number;
+the app plays the notes in between by shifting the nearest sample slightly.
+
+Folder -> soundfont instrument
+piano -> acoustic_grand_piano     guitar -> acoustic_guitar_nylon   violin -> violin
+viola -> viola                    cello -> cello                    bass -> contrabass
+flute -> flute                    clarinet -> clarinet              oboe -> oboe
+trumpet -> trumpet                horn -> french_horn               trombone -> trombone
+tuba -> tuba                      mallets -> xylophone
+bassoon -> bassoon                timpani -> timpani

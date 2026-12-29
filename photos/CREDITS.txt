@@ -1,0 +1,12 @@
+Pictures in this folder
+=======================
+
+Every picture was made for OpenEtude. Licence: Creative Commons BY-NC-SA 4.0
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Made with a posable 3D model of a person and Blender
+  Everything except the two files below: piano-*, guitar-*, eguitar-*, chord-*, echord-*, orch-* and ill-*.
+
+Made with ChatGPT (OpenAI)
+  ill-timpani-strike.jpg
+  ill-trombone-positions.jpg
