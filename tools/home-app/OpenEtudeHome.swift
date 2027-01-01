@@ -52,7 +52,7 @@ final class HomeApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
       \(people == "--one" ? "OpenEtude shows you a private link. Open it on your phone, and OpenEtude opens there without a login. Whoever has the link can use it, so don’t pass it on. Its address" : "Anyone who has the address can open the sign-in page, so give every profile a good password. The address") is a new one each time OpenEtude starts.
 
-      You can change this at any time under “Phones, Backups and Settings”.
+      You can change this at any time under “Phones, Backups and Settings.”
       """
     let note = NSMutableAttributedString(string: "Note: This uses a Cloudflare tunnel to connect to your system. Please review their privacy policy here: ")
     func link(_ address: String) -> NSAttributedString { NSAttributedString(string: address, attributes: [.link: URL(string: "https://" + address + "/")!]) }
@@ -118,7 +118,7 @@ final class HomeApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
   }
 
-  private let running = "OpenEtude is running. You practise in your web browser. Quitting this app stops it; closing this window doesn’t."
+  private let running = "OpenEtude is running. You practice in your web browser. Quitting this app stops it; closing this window doesn’t."
   private func tellAddress(_ answer: [String: Any]?) {
     if let address = answer?["away"] as? String { let own = answer?["private"] as? Bool == true; status.stringValue = running + (own ? "\n\nPrivate link for your phone: " : "\n\nRemote address: ") + address + (own ? "\nIts address" : "\nIt") + " is a new one each time OpenEtude starts." + (own ? " Don’t pass it on. “Phones, Backups and Settings” shows it as a code for the phone’s camera, too." : "") }
     else if let trouble = answer?["trouble"] as? String { status.stringValue = running + "\n\nRemote address: not yet. " + trouble }
@@ -187,7 +187,7 @@ final class HomeApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
   @objc private func removeApp() {
     let a = NSAlert(), box = NSButton(checkboxWithTitle: "Also delete every profile and all progress", target: nil, action: nil)
     a.messageText = "Remove \(name) from this Mac?"
-    a.informativeText = "The app goes to the Trash. What has been practised stays on this Mac, so you can install OpenEtude again later and choose anew who will use it. To be safe, make a backup first, under “Phones, Backups and Settings”."
+    a.informativeText = "The app goes to the Trash. What has been practiced stays on this Mac, so you can install OpenEtude again later and choose anew who will use it. To be safe, make a backup first, under “Phones, Backups and Settings.”"
     a.accessoryView = box
     a.addButton(withTitle: "Remove"); a.addButton(withTitle: "Cancel")
     a.beginSheetModal(for: window) { [self] choice in

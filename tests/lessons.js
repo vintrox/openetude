@@ -49,7 +49,7 @@ console.log(`OpenEtude teaching checks: ${LESSONS.length} lessons`);
 
 // A finished test is kept as words and short codes, and its music is drawn again from those (js/papers.js, R.redraw).
 part('the music of every test question can be kept as text and drawn again', () => {
-  // everything printed, whatever its place across the page and its colour; words under the notes don't count
+  // everything printed, whatever its place across the page and its color; words under the notes don't count
   const printed = s => (s.match(/<(text|ellipse|rect|circle|polygon|line|path)\b[^>]*>([^<]*)/g) || []).filter(t => !/class="(nlabel|fing|ann|dyn)"/.test(t))
     .map(t => t.replace(/\b(x|x1|x2|cx|width)="[^"]*"/g, '').replace(/\bd="[^"]*"/g, 'd').replace(/points="[^"]*"/g, m => 'points' + m.split(' ').length).replace(/rotate\([^)]*\)/g, '').replace(/\s+/g, ' ')).sort().join('\n');
   const seen = new Set();
@@ -114,16 +114,16 @@ part('every lesson teaches before it asks', () => {
       ok(seen.length === heard.length, `${L.id}: a staff shows ${seen.length} notes and plays ${heard.length}`);
       if (seen.length === heard.length) { const d = heard[0][0] - seen[0][0]; ok(d % 12 === 0 && seen.every((s, k) => s.length === heard[k].length && s.every((x, j) => Math.abs(heard[k][j] - x - d) < 0.5)), `${L.id}: a staff shows ${seen.map(s => s.map(x => M.midiName(x)).join('+')).join(' ')} and plays ${heard.map(s => s.map(x => M.midiName(Math.round(x))).join('+')).join(' ')}`); }
     }
-    for (const o of drawn.values()) shown(o).forEach(n => { if (n.name && /^[A-G][♯♭]?\d?$/.test(n.label || '') && !/^[AB]$/.test(n.label)) ok(M.pretty(n.name).replace(/\d/, '') === n.label.replace(/\d/, ''), `${L.id}: ${M.pretty(n.name)} is labelled ${n.label}`); });
+    for (const o of drawn.values()) shown(o).forEach(n => { if (n.name && /^[A-G][♯♭]?\d?$/.test(n.label || '') && !/^[AB]$/.test(n.label)) ok(M.pretty(n.name).replace(/\d/, '') === n.label.replace(/\d/, ''), `${L.id}: ${M.pretty(n.name)} is labeled ${n.label}`); });
   }
 });
 
 part('printed notes read as the notes that are meant', () => {
-  // Reads each staff back the way a musician does: a sign holds for its own line or space to the end of the bar, otherwise
-  // the key signature decides. A B after a B♭ in the same bar, printed without ♮, would come out here as B♭.
+  // Reads each staff back the way a musician does: a sign holds for its own line or space to the end of the measure, otherwise
+  // the key signature decides. A B after a B♭ in the same measure, printed without ♮, would come out here as B♭.
   const VAL = { '♯': 1, '♭': -1, '♮': 0, '×': 2, '♭♭': -2 };
   const groups = svg => [...svg.matchAll(/<g class="note([^"]*)"[^>]*>([\s\S]*?)<\/g>/g)].filter(m => !/\brest\b/.test(m[1])).map(m => { const out = []; let sign = ''; for (const x of m[2].matchAll(/class="acc">([^<]*)<|<ellipse [^>]*rx="6\.4"/g)) { if (x[1] !== undefined) sign = x[1]; else { out.push(sign); sign = ''; } } return out; });
-  // notes: [{ names, bar, tied, carried }] in the order they sound; signs: the signs printed before each
+  // notes: [{ names, measure, tied, carried }] in the order they sound; signs: the signs printed before each
   const read = (where, notes, signs, ks) => {
     const sig = ks > 0 ? 'FCGDAEB'.slice(0, ks) : 'BEADGCF'.slice(0, -ks); let now = {}, bar = null;
     ok(notes.length === signs.length, `${where}: ${notes.length} notes, ${signs.length} drawn`);
@@ -161,7 +161,7 @@ part('ties, scales and key signatures are written right', () => {
   // Bar lines and last notes, also where thirds of a beat are added up.
   for (const time of ['4/4', '3/4', '2/4']) for (const dur of ['q', 'e', 's', 'et']) for (let n = 5; n < 60; n++) {
     const [a, b] = time.split('/').map(Number), bar = (a * 4) / b, line = SC.line(Array.from({ length: n }, (_, i) => 'CDEF'[i % 4] + 4), dur, { time }), bars = line.split(' | ').map(x => C.seq(x, { barLen: bar }).filter(e => !e.bar).reduce((s, e) => s + e.beats, 0));
-    ok(bars.every(x => Math.abs(x - bar) < 1e-6), `${n} notes of ${dur} in ${time}: bars of ${bars.map(x => +x.toFixed(2)).join(', ')} beats`); ok(C.seq(line, { barLen: bar }).filter(e => !e.bar && !e.tied).length === n, `${n} notes of ${dur} in ${time}: one is missing`);
+    ok(bars.every(x => Math.abs(x - bar) < 1e-6), `${n} notes of ${dur} in ${time}: measures of ${bars.map(x => +x.toFixed(2)).join(', ')} beats`); ok(C.seq(line, { barLen: bar }).filter(e => !e.bar && !e.tied).length === n, `${n} notes of ${dur} in ${time}: one is missing`);
   }
   // The signature of a scale holds exactly the sharps or flats that its notes have. (The raised notes of a minor scale are written beside them.)
   for (const kind of ['major', 'natural', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian']) for (const t of ['C', 'G', 'D', 'A', 'E', 'B', 'F', 'Bb', 'Eb']) {
@@ -171,11 +171,11 @@ part('ties, scales and key signatures are written right', () => {
   }
 });
 part('theory questions have the right answer', () => {
-  const DEG = ['tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading note'], ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'], RN = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'], Q = ['', 'm', 'm', '', '', 'm', '°'];
+  const DEG = ['tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading tone'], ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'], RN = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'], Q = ['', 'm', 'm', '', '', 'm', '°'];
   const seen = {}, WORKS = Object.values(THEORY.WORKS).flat(), RULES = [
     ['degree', /^What is the (\d\w\w) note of the (\S+) major scale/, (m, a) => major(m[2])[ORD.indexOf(m[1])] === a],
     ['relative minor', /^What is the relative minor of (\S+) major/, (m, a) => major(m[1])[5] + ' minor' === a],
-    ['degree name', /^What is the (tonic|supertonic|mediant|subdominant|dominant|submediant|leading note) of (\S+) major\?/, (m, a) => major(m[2])[DEG.indexOf(m[1])] === a],
+    ['degree name', /^What is the (tonic|supertonic|mediant|subdominant|dominant|submediant|leading tone) of (\S+) major\?/, (m, a) => major(m[2])[DEG.indexOf(m[1])] === a],
     ['name the degree', /^In (\S+) major, (\S+) is the…/, (m, a) => DEG[major(m[1]).indexOf(m[2])] === a],
     ['relative major', /^What is the relative major of (\S+) minor/, (m, a) => relMajor(m[1]) + ' major' === a],
     ['half steps', /^How many half steps are in an? (.+)\?/, (m, a) => String(/octave/.test(m[1]) ? 12 : SIZE[m[1]][1]) === a],
@@ -188,8 +188,8 @@ part('theory questions have the right answer', () => {
     ['chord of a numeral', /^In the key of (\S+) major, which chord is (\S+)\?/, (m, a) => { const i = RN.indexOf(m[2]); return major(m[1])[i] + Q[i] === a; }],
     ['numeral of a chord', /^In the key of (\S+) major, what is the Roman numeral for (\S+)\?/, (m, a) => { const i = RN.indexOf(a); return major(m[1])[i] + Q[i] === m[2]; }],
     ['numeral in minor', /^In the key of (\S+) minor, which chord is (\S+)\?/, (m, a) => { const s = minor(m[1]); return { i: s[0] + 'm', iv: s[3] + 'm', V: s[4], VI: s[5] }[m[2]] === a; }],
-    ['chord for a tune', /^In (\S+) major, the strong notes of a bar are (\S+) and (\S+)\./, (m, a) => { const s = major(m[1]), i = s.indexOf(/\((\S+)\)/.exec(a)[1]), t = [0, 2, 4].map(x => s[(i + x) % 7]); return t.includes(m[2]) && t.includes(m[3]); }, true],
-    ['non-chord note', /^Over a (\S+) major chord \((\S+) (\S+) (\S+)\) the tune goes (\S+)–(\S+)–(\S+)\./, (m, a) => { const t = [m[2], m[3], m[4]]; return !t.includes(m[6]) && t.includes(m[5]) && t.includes(m[7]) && (m[5] === m[7]) === (a === 'neighbour note'); }],
+    ['chord for a tune', /^In (\S+) major, the strong notes of a measure are (\S+) and (\S+)\./, (m, a) => { const s = major(m[1]), i = s.indexOf(/\((\S+)\)/.exec(a)[1]), t = [0, 2, 4].map(x => s[(i + x) % 7]); return t.includes(m[2]) && t.includes(m[3]); }, true],
+    ['non-chord note', /^Over a (\S+) major chord \((\S+) (\S+) (\S+)\) the tune goes (\S+)–(\S+)–(\S+)\./, (m, a) => { const t = [m[2], m[3], m[4]]; return !t.includes(m[6]) && t.includes(m[5]) && t.includes(m[7]) && (m[5] === m[7]) === (a === 'neighbor note'); }],
     ['key of a part', /^A piece sounds in (\S+) major\. In which key is the part for (.+) written/, (m, a) => (pc(m[1]) + (/A$/.test(m[2]) ? 3 : /F$/.test(m[2]) ? 7 : /E♭/.test(m[2]) ? 9 : 2)) % 12 === pc(a.split(' ')[0])],
     ['sounding note', /^A (.+) plays a written (\S+)\. What sounds/, (m, a) => (pc(m[2]) - (/B♭/.test(m[1]) ? 2 : /F$/.test(m[1]) ? 7 : 9) + 12) % 12 === pc(a.replace(/^The | below$/g, ''))],
     ['pentatonic', /^Which notes make the (\S+) major pentatonic/, (m, a) => [0, 1, 2, 4, 5].map(i => major(m[1])[i]).join(' ') === a],
@@ -199,7 +199,7 @@ part('theory questions have the right answer', () => {
     ['doubled note', /^(\S+) (\S+) (\S+) is written for four voices in root position/, (m, a) => a === m[1] && letters(m[1], m[2]) === 3 && letters(m[1], m[3]) === 5],
     ['figured bass', /^In (\S+) major the bass note (\S+) has (.+)\. Which notes/, (m, a) => { const s = major(m[1]), i = s.indexOf(m[2]), f = { 'no figure at all': [3, 5], 'the figure 6': [3, 6], 'the figures 6/4': [4, 6], 'the figure 7': [3, 5, 7], 'the figures 6/5': [3, 5, 6], 'the figures 4/3': [3, 4, 6], 'the figures 4/2': [2, 4, 6] }[m[3]]; return i >= 0 && f.map(n => s[(i + n - 1) % 7]).join(' ') === a; }],
     ['figures of V7', /^V7 of (\S+) major is (\S+) (\S+) (\S+) (\S+)\. With (\S+) in the bass/, (m, a) => { const s = major(m[1]), t = [s[4], s[6], s[1], s[3]]; return t.join() === m.slice(2, 6).join() && ['7', '6/5', '4/3', '4/2'][t.indexOf(m[6])] === a; }],
-    ['note outside the chord', /^Over (\S+) major \((\S+) (\S+) (\S+)\) a tune goes (\S+)–(\S+)–(\S+)\./, (m, a) => { const t = [m[2], m[3], m[4]], step = (x, y) => [2, 7].includes(letters(x, y)), i = step(m[5], m[6]), o = step(m[6], m[7]); return t.includes(m[5]) && !t.includes(m[6]) && t.includes(m[7]) && a === (i && o ? (m[5] === m[7] ? 'a neighbour note' : 'a passing note') : o ? 'an appoggiatura' : i ? 'an escape note' : '?'); }],
+    ['note outside the chord', /^Over (\S+) major \((\S+) (\S+) (\S+)\) a tune goes (\S+)–(\S+)–(\S+)\./, (m, a) => { const t = [m[2], m[3], m[4]], step = (x, y) => [2, 7].includes(letters(x, y)), i = step(m[5], m[6]), o = step(m[6], m[7]); return t.includes(m[5]) && !t.includes(m[6]) && t.includes(m[7]) && a === (i && o ? (m[5] === m[7] ? 'a neighbor note' : 'a passing note') : o ? 'an appoggiatura' : i ? 'an escape note' : '?'); }],
     ['suspension', /^The bass plays (\S+)\. Above it (\S+) is held over from the chord before, and then falls to (\S+)\./, (m, a) => { const n = letters(m[1], m[2]), r = letters(m[1], m[3]); return a === (n === 4 && r === 3 ? '4–3' : n === 7 && r === 6 ? '7–6' : n === 2 && r === 1 ? '9–8' : '?'); }],
     ['secondary dominant', /^In (\S+) major, which chord is V7\/(\S+)\?/, (m, a) => { const goal = major(m[1])[RN.indexOf(m[2])]; return /7$/.test(a) && a.slice(0, -1) === spell(goal, 5, 7); }],
     ['the new note', /^Which note of V7\/(\S+) in (\S+) major does not belong/, (m, a) => { const s = major(m[2]), r = spell(s[RN.indexOf(m[1])], 5, 7); return [r, spell(r, 3, 4), spell(r, 5, 7), spell(r, 7, 10)].includes(a) && !s.includes(a); }, true],
@@ -219,24 +219,24 @@ part('theory questions have the right answer', () => {
     ['second theme', /^In a Classical sonata movement in (\S+) (major|minor)/, (m, a) => a === (m[2] === 'major' ? spell(m[1], 5, 7) : spell(m[1], 3, 3)) + ' major'],
     ['second theme at home', /^In a sonata movement in (\S+) major, in which key does the second theme return/, (m, a) => a === m[1] + ' major'],
     ['row upside down', /^A row begins with the notes 0 (\d+) (\d+)\./, (m, a) => { const x = a.split(' ').map(Number); return x.length === 3 && x[0] === 0 && (x[1] + +m[1]) % 12 === 0 && (x[2] + +m[2]) % 12 === 0; }, true],
-    ['row backwards', /^A twelve-note row ends with the notes (.+)\. How/, (m, a) => a.split(' ').reverse().join(' ') === m[1], true],
+    ['row backward', /^A twelve-tone row ends with the notes (.+)\. How/, (m, a) => a.split(' ').reverse().join(' ') === m[1], true],
     ['interval class', /^Two notes lie (\d+) half steps? apart/, (m, a) => +a === (+m[1] > 6 ? 12 - m[1] : +m[1])],
     ['prime form', /^What is the prime form of the notes (.+)\?/, (m, a) => { const p = m[1].split(' ').map(pc), all = []; for (const way of [1, -1]) for (let t = 0; t < 12; t++) { const x = p.map(n => (((way * n + t) % 12) + 12) % 12).sort((i, j) => i - j); if (x[0] === 0) all.push(x); } all.sort((x, y) => x[2] - y[2] || x[1] - y[1]); return all[0].join(' ') === a; }],
     ['ii–V–I', /^What is ii–V–I in (\S+) major/, (m, a) => { const s = major(m[1]); return a === `${s[1]}m7 ${s[4]}7 ${s[0]}maj7`; }],
     ['guide tones', /^Which are the guide tones of (\S+?)(maj7|m7|7)\?/, (m, a) => a === `${spell(m[1], 3, m[2] === 'm7' ? 3 : 4)} and ${spell(m[1], 7, m[2] === 'maj7' ? 11 : 10)}`],
     ['tritone substitute', /^Which dominant seventh can stand in for (\S+)7 as/, (m, a) => /7$/.test(a) && up(m[1], a.slice(0, -1)) === 6],
     ['extension', /^What is the (9th|13th|raised 11th|lowered 9th) of (\S+)7\?/, (m, a) => a === spell(m[2], ...{ '9th': [2, 2], '13th': [6, 9], 'raised 11th': [4, 6], 'lowered 9th': [2, 1] }[m[1]])],
-    // rhythm and metre in the last reading units
+    // rhythm and meter in the last reading units
     ['a grid for two rhythms', /^What is the smallest number of equal parts into which a beat must be divided to place (\d+) notes exactly against (\d+)/, (m, a) => { let n = 1; while (n % m[1] || n % m[2]) n++; return +a === n; }, true],
     ['moments in a polyrhythm', /^One hand plays (\d+) even notes while the other plays (\d+)\./, (m, a) => { const at = new Set(); [+m[1], +m[2]].forEach(n => { for (let i = 0; i < n; i++) at.add((i / n).toFixed(5)); }); return +a === at.size; }, true],
     ['a related tempo', /^♩ = (\d+)\. Then comes the instruction “(.+) = (.+)”/, (m, a) => { const len = { '♩': 1, '♩.': 1.5, 'triplet eighth': 1 / 3, eighth: 0.5 }; return Math.abs(+a - (m[1] * len[m[3]]) / len[m[2]]) < 1e-6; }, true],
-    ['beats in a bar of groups', /^A bar of (\d+)\/8 is beamed (.+)\. On which/, (m, a) => { const g = m[2].split(' + ').map(Number), at = g.map((_, i) => 1 + g.slice(0, i).reduce((x, y) => x + y, 0)); return g.reduce((x, y) => x + y, 0) === +m[1] && a.match(/\d+/g).join() === at.join(); }, true],
+    ['beats in a measure of groups', /^A measure of (\d+)\/8 is beamed (.+)\. On which/, (m, a) => { const g = m[2].split(' + ').map(Number), at = g.map((_, i) => 1 + g.slice(0, i).reduce((x, y) => x + y, 0)); return g.reduce((x, y) => x + y, 0) === +m[1] && a.match(/\d+/g).join() === at.join(); }, true],
     ['transposing by clef', /^Which clef do you imagine, to read a part in (\S+) /, (m, a) => ({ tenor: 'B', soprano: 'A', 'mezzo-soprano': 'F', bass: 'E', alto: 'D', baritone: 'G' })[a.replace(' clef', '')] === m[1][0], true],
     // the sums in Preparing for an Audition/Performance
     ['safe loudness', /^A rule for workplaces allows eight hours a day at 85 decibels.* allow at (\d+) decibels\?/, (m, a) => { const n = parseInt(a, 10) * (/hour/.test(a) ? 60 : 1); return n === 480 / 2 ** ((m[1] - 85) / 3); }, true],
-    ['time left', /^Your programme may last (\d+) minutes\. You have chosen pieces of (.+?) minutes? and (.+?) minutes?\./, (m, a) => { const n = s => parseInt(s, 10) + (/½/.test(s) ? 0.5 : 0); return n(a) === m[1] - n(m[2]) - n(m[3]); }, true],
+    ['time left', /^Your program may last (\d+) minutes\. You have chosen pieces of (.+?) minutes? and (.+?) minutes?\./, (m, a) => { const n = s => parseInt(s, 10) + (/½/.test(s) ? 0.5 : 0); return n(a) === m[1] - n(m[2]) - n(m[3]); }, true],
     ['metronome ladder', /^You play a passage perfectly at ♩ = (\d+)\. You want ♩ = (\d+), and you raise the metronome by (\d+) a day/, (m, a) => parseInt(a, 10) === (m[2] - m[1]) / m[3], true],
-    ['beat pattern', /^A conductor beats (two|three|four) in a bar with the right hand\. .* beat (\d) go/, (m, a) => { const n = { two: 2, three: 3, four: 4 }[m[1]]; return a === (+m[2] === 1 ? 'down' : +m[2] === n ? 'up' : n === 3 || +m[2] === 3 ? 'to the right' : 'to the left'); }, true],
+    ['beat pattern', /^A conductor beats (two|three|four) in a measure with the right hand\. .* beat (\d) go/, (m, a) => { const n = { two: 2, three: 3, four: 4 }[m[1]]; return a === (+m[2] === 1 ? 'down' : +m[2] === n ? 'up' : n === 3 || +m[2] === 3 ? 'to the right' : 'to the left'); }, true],
     ['who wrote it', /^Who wrote (.+)\?$/, (m, a) => { const w = WORKS.find(x => x[0] === m[1]); return !w || w[1] === a; }],      // (another course may ask it about a work of its own)
     ['which came first', /^Which of these two came first\?/, null],
     ['when', /^When did this work by (.+?) first appear: (.+)\?/, (m, a) => { const w = WORKS.find(x => m[1] === x[1] && m[2] === x[0]); return Math.abs(+a.slice(6) - w[2]) <= 5; }, true],
@@ -253,7 +253,7 @@ part('theory questions have the right answer', () => {
   LESSONS.filter(l => l.track === 'theory').forEach(l => { for (let i = 0; i < 120; i++) one(l.id, l.more()); l.pool().forEach(it => one(l.id, it)); for (let i = 0; i < 4; i++) l.check().forEach(it => one(l.id, it)); });
   LESSONS.filter(l => l.track !== 'theory').forEach(l => l.practice().filter(x => x.kind === 'mc').forEach(it => one(l.id, it)));
   LESSONS.filter(l => /^reading-(27|28|29)$|^perform-/.test(l.id)).forEach(l => { for (let i = 0; i < 12; i++) l.practice().filter(x => x.kind === 'mc').forEach(it => one(l.id, it)); });
-  [...RULES.map(r => r[0]), 'named interval', 'kind of chord', 'position of a chord'].forEach(n => ok((seen[n] || 0) >= 5, `“${n}” questions are no longer recognised by this test (${seen[n] || 0} found): their wording has changed`));
+  [...RULES.map(r => r[0]), 'named interval', 'kind of chord', 'position of a chord'].forEach(n => ok((seen[n] || 0) >= 5, `“${n}” questions are no longer recognized by this test (${seen[n] || 0} found): their wording has changed`));
 });
 
 part('theory: four-part examples keep the rules they teach', () => {
@@ -297,7 +297,7 @@ part('listening questions match what is played', () => {
     interval: it => { const f = notes(it).flat(), d = Math.max(...f) - Math.min(...f), s = { 'minor 2nd': 1, 'major 2nd': 2, 'minor 3rd': 3, 'major 3rd': 4, 'perfect 4th': 5, tritone: 6, 'perfect 5th': 7, 'minor 6th': 8, 'major 6th': 9, 'minor 7th': 10, 'major 7th': 11, octave: 12, 'minor 9th': 13, 'major 9th': 14, 'minor 10th': 15, 'major 10th': 16 }; return s[right(it).toLowerCase()] === d && new RegExp(`\\b${d} half step`).test(it.explain) && !(notes(it)[0] > notes(it)[1] && /rainbow|higher|twinkle|saints|greensleeves|auld|bonnie|jacques/i.test(it.explain)); },
     chord: it => { const c = notes(it)[0]; return c.slice(1).map(x => x - c[0]).join() === { Major: '4,7', Minor: '3,7', Diminished: '3,6', Augmented: '4,8', 'Dominant 7th': '4,7,10', 'Major 7th': '4,7,11', 'Minor 7th': '3,7,10', 'Half-diminished 7th': '3,6,10', 'Diminished 7th': '3,6,9' }[right(it)]; },
     mode: it => { const c = line(it)[line(it).length - 1].midi; return c[1] - c[0] === (right(it) === 'Major' ? 4 : 3); },
-    cadence: it => { const b = line(it).map(n => n.midi[0]), home = b[0], end = b.slice(-2).map(x => (((x - home) % 12) + 12) % 12).join(); return end === { P: '7,0', H: '5,7', l: '5,0', D: '7,9' }[/^Plagal/.test(right(it)) ? 'l' : right(it)[0]]; },
+    cadence: it => { const b = line(it).map(n => n.midi[0]), home = b[0], end = b.slice(-2).map(x => (((x - home) % 12) + 12) % 12).join(); return end === { A: '7,0', H: '5,7', l: '5,0', D: '7,9' }[/^Plagal/.test(right(it)) ? 'l' : right(it)[0]]; },
     whichChord: it => { const b = line(it).map(n => n.midi[0]); return { I: 0, IV: 5, V: 7, vi: 9 }[right(it)] === (((b[1] - b[0]) % 12) + 12) % 12; },
     metre: it => { const strong = line(it).filter(n => n.vol > 0.5).map(n => n.at); return strong[1] - strong[0] === (/^Three/.test(right(it)) ? 3 : 2); },
     pickRhythm: it => { const at = o => { let t = 0; const out = []; o.notes.forEach(n => { if (!n.rest) out.push(t); t += { w: 4, 'h.': 3, h: 2, 'q.': 1.5, q: 1, 'e.': 0.75, e: 0.5, s: 0.25, et: 1 / 3, qt: 2 / 3, 's.': 0.375 }[n.dur]; }); return out.map(x => x.toFixed(2)).join(); }, p = pictured(it).map(at), h = line(it).filter(n => !n.fixed).map(n => (n.at - 4).toFixed(2)).join(); return p[it.answer] === h && p.filter(x => x === h).length === 1; },
@@ -330,7 +330,7 @@ part('listening questions match what is played', () => {
     against: it => { const one = line(it).filter(n => n.at < 2 - 1e-6), hi = one.filter(n => n.midi === 79).length, lo = one.filter(n => n.midi === 55).length; return right(it) === `${Math.max(hi, lo)} against ${Math.min(hi, lo)}` && one.filter(n => n.at === 0).length === 2; },
     modeName: it => { const l = line(it), s = l.slice(1, 9).map(n => n.midi - l[1].midi).join(); return right(it) === { '0,2,4,5,7,9,11,12': 'Ionian (major)', '0,2,3,5,7,9,10,12': 'Dorian', '0,1,3,5,7,8,10,12': 'Phrygian', '0,2,4,6,7,9,11,12': 'Lydian', '0,2,4,5,7,9,10,12': 'Mixolydian', '0,2,3,5,7,8,10,12': 'Aeolian (natural minor)' }[s]; },
     scaleKind: it => { const m = line(it).map(n => n.midi), s = m.slice(0, (m.length + 1) / 2).map(x => x - m[0]).join(); return right(it) === { '0,2,4,6,8,10,12': 'Whole-tone', '0,1,3,4,6,7,9,10,12': 'Octatonic', '0,1,2,3,4,5,6,7,8,9,10,11,12': 'Chromatic', '0,2,4,7,9,12': 'Major pentatonic', '0,2,3,5,7,8,11,12': 'Harmonic minor', '0,3,5,6,7,10,12': 'Blues' }[s]; },
-    misprint: it => { const B = { h: 2, 'h.': 3, q: 1, 'q.': 1.5, e: 0.5 }, page = [[]], heard = [[], [], [], []]; drawn.get(it.visual).notes.forEach(n => (n.bar ? page.push([]) : page[page.length - 1].push(`${midiOf(n.name)}/${B[n.dur]}`))); line(it).forEach(n => heard[Math.floor(n.at / 4 + 1e-6)].push(`${n.midi}/${n.len}`)); const off = page.map((b, i) => (b.join() === heard[i].join() ? 0 : i + 1)).filter(Boolean); return page.length === 4 && off.length === 1 && right(it) === `Bar ${off[0]}`; },
+    misprint: it => { const B = { h: 2, 'h.': 3, q: 1, 'q.': 1.5, e: 0.5 }, page = [[]], heard = [[], [], [], []]; drawn.get(it.visual).notes.forEach(n => (n.bar ? page.push([]) : page[page.length - 1].push(`${midiOf(n.name)}/${B[n.dur]}`))); line(it).forEach(n => heard[Math.floor(n.at / 4 + 1e-6)].push(`${n.midi}/${n.len}`)); const off = page.map((b, i) => (b.join() === heard[i].join() ? 0 : i + 1)).filter(Boolean); return page.length === 4 && off.length === 1 && right(it) === `Measure ${off[0]}`; },
     audiate: it => { const p = drawn.get(it.visual).notes.filter(n => !n.bar).map(n => midiOf(n.name)).join(), l = line(it), v = [l.filter(n => n.at < 9.5), l.filter(n => n.at >= 9.5)].map(x => x.map(n => n.midi).join()); return v.filter(x => x === p).length === 1 && right(it) === (v[0] === p ? 'The first' : 'The second'); },
     twoPart: it => { const p = pictured(it).map(o => o.notes.map(n => n.names.map(midiOf).join('+')).join()), h = line(it).map(n => n.midi.join('+')).join(); return p[it.answer] === h && p.filter(x => x === h).length === 1; },
     whichVoice: it => { const [a, b] = notes(it); return right(it) === (a[0] === b[0] ? 'Only the upper voice' : a[1] === b[1] ? 'Only the lower voice' : 'Both voices') && a.join() !== b.join(); },
@@ -343,7 +343,7 @@ part('listening questions match what is played', () => {
     style: it => { const l = line(it), one = l.filter(n => !Array.isArray(n.midi)), ch = l.filter(n => Array.isArray(n.midi)), shape = n => n.midi.slice(1).map(x => x - n.midi[0]).join(), pcs = l.flatMap(n => [].concat(n.midi).map(m => m % 12)), alone = l.every((n, i) => !i || n.at >= l[i - 1].at + l[i - 1].len - 1e-6), on = t => l.filter(n => Math.abs(n.at - t) < 1e-3), steps = one.slice(1).map((n, i) => Math.abs(n.midi - one[i].midi)), near = (a, b) => Math.abs(a - b) < 1e-3;
       const MARK = { Plainchant: () => alone && !ch.length && steps.every(s => s <= 5) && new Set(l.map(n => n.len)).size > 4, 'Medieval organum': () => !one.length && ch.every(n => shape(n) === '7,12'), 'Renaissance polyphony': () => [4, 8, 12].every(t => { const v = [0, 2, 4, 5, 6, 7].map(d => one.filter(n => near(n.at, d + t)).map(n => n.midi)), s = [0, 2, 4, 5, 6, 7].map(d => (one.find(n => near(n.at, d)) || {}).midi); return [-24, -12, 0, 12].some(o => v.every((x, i) => x.includes(s[i] + o))); }),
         Baroque: () => Array.from({ length: 32 }, (_, i) => on(i / 4).length > 0).every(Boolean) && one.filter(n => n.vol >= 0.5).length > 7, Classical: () => { const a = one.filter(n => n.vol < 0.3 && near(n.len, 0.5)).map(n => n.midi); return a.length === 28 && a.every((x, i) => i % 4 !== 3 || (x === a[i - 2] && a[i - 3] < a[i - 1] && a[i - 1] < x)); }, Romantic: () => { const a = one.filter(n => n.vol < 0.3 && near(n.len, 0.5)).map(n => n.midi); return a.length === 28 && a.every((x, i) => i % 4 !== 3 || x - a[i - 3] >= 22); },
-        Impressionist: () => ch.length > 5 && ch.every(n => shape(n) === '4,8') && new Set(pcs.map(p => p % 2)).size === 1, 'Twelve-note music': () => alone && pcs.length === 12 && new Set(pcs).size === 12 && steps.some(s => s > 12), Ragtime: () => { const a = l.filter(n => near(n.vol, 0.34)); return a.length === 15 && a.every((n, i) => near(n.at, i / 2) && Array.isArray(n.midi) === (i % 2 === 1)); },
+        Impressionist: () => ch.length > 5 && ch.every(n => shape(n) === '4,8') && new Set(pcs.map(p => p % 2)).size === 1, 'Twelve-tone music': () => alone && pcs.length === 12 && new Set(pcs).size === 12 && steps.some(s => s > 12), Ragtime: () => { const a = l.filter(n => near(n.vol, 0.34)); return a.length === 15 && a.every((n, i) => near(n.at, i / 2) && Array.isArray(n.midi) === (i % 2 === 1)); },
         Bebop: () => Array.from({ length: 13 }, (_, i) => one.some(n => near(n.at, i) && n.vol >= 0.5)).every(Boolean) && l.filter(n => near(n.at % 1, 2 / 3)).length === 12, Minimalism: () => one.length > 18 && one.slice(0, 18).every((n, i) => near(n.at, i / 4) && (i < 6 || n.midi === one[i - 6].midi)) };
       return Object.keys(MARK).filter(k => MARK[k]()).join() === right(it) && it.choices.length === 4; },
     dictation: it => { const p = pictured(it).map(o => shown(o).map(n => midiOf(n.name)).join()), h = line(it).map(n => n.midi).join(); return p[it.answer] === h && p.filter(x => x === h).length === 1; },
@@ -514,7 +514,7 @@ part('the placement test finds the right unit', () => {
   ok(P.score([1, 1, 1, 1].map(score => ({ score })).concat({ score: 0, weight: 2 })) < P.GOOD && P.score([1, 1, 0, 1].map(score => ({ score })).concat({ score: 1, weight: 2 })) >= P.GOOD, 'a set can be passed without playing in time');
   // a set that nearly went well is tried once more, and both tries count; twice is enough
   let S = P.begin('violin', 9), T = P.step(S, 0.6); ok(T.at === 9 && T.again === 0.6 && T.lo === 0 && T.hi === S.hi, 'an almost good set is not tried again'); ok(P.step(T, 0.95).lo === 9 && P.step(T, 0.7).hi === 9 && P.step(T, 0.7).again === null, 'the second try counts wrongly');
-  ok(run('violin', 9, () => 0.6).done.length <= 7, 'somebody who is always nearly there is asked for ever');
+  ok(run('violin', 9, () => 0.6).done.length <= 7, 'somebody who is always nearly there is asked forever');
   // where somebody was placed: only at a lesson of that course, and only at home
   const here = P.at('violin', { placed: { violin: { 'violin-9': '2026-12-26' } } }); ok(here && here.lesson.id === 'violin-9' && here.before.length === 24 && here.d === '2026-12-26', 'the starting point is not found');
   for (const bad of [undefined, {}, { placed: 5 }, { placed: { violin: 'violin-9' } }, { placed: { violin: ['violin-9'] } }, { placed: { violin: { 'piano-9': 'x' } } }, { placed: { violin: { 'violin-1': '2026-12-26' } } }, { placed: { piano: { 'violin-9': '2026-12-26' } } }]) ok(P.at('violin', bad || {}) === null, `${JSON.stringify(bad)} is taken for a placement`);
@@ -552,7 +552,7 @@ part('a course to prepare with: no levels, no order, every lesson by itself', ()
     } finally { list.forEach((l, i) => { [l.more, l.practice] = real[i]; }); }
   }
   // the courses with an order still mix old questions in
-  const ear = of('ear'), old = ear[2].more; let asked = 0; ear[2].more = () => { asked++; return old(); }; for (let i = 0; i < 60; i++) ear[5].test(); ear[2].more = old; ok(asked > 0, 'a test in ear training asks nothing from earlier lessons any more');
+  const ear = of('ear'), old = ear[2].more; let asked = 0; ear[2].more = () => { asked++; return old(); }; for (let i = 0; i < 60; i++) ear[5].test(); ear[2].more = old; ok(asked > 0, 'a test in ear training asks nothing from earlier lessons anymore');
 });
 part('suggested grades', () => {
   // the six bands of New York's guide, and every grade level a teacher can give a class

@@ -7,6 +7,7 @@ const TUTOR = (() => {
   const update = fn => { const s = get(); fn(s); set(s); };
   const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const today = () => fmt(new Date());
+  const longDay = d => (d ? new Date(d + 'T12:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '');      // 2026-12-31 → December 31, 2026
   const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return fmt(d); };
   const strip = h => String(h).replace(/<[^>]+>/g, '');
   const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
@@ -15,7 +16,7 @@ const TUTOR = (() => {
 
   // ================= 1.1 weak spots =================
   // Each record: { kind, label, miss, hit, streak, ivl (days), due (date), last, ...what is needed to ask it again }
-  // A miss makes the item due straight away. A correct answer when it is due doubles the gap (1, 2, 4, 8, 16 days);
+  // A miss makes the item due right away. A correct answer when it is due doubles the gap (1, 2, 4, 8, 16 days);
   // after three in a row at a 16-day gap it is considered learned and dropped.
   function touch(s, track, key, ok, meta) {
     const all = (s.weak = s.weak || {}), w = (all[track] = all[track] || {}), t = today();
@@ -72,7 +73,7 @@ const TUTOR = (() => {
   // ================= 1.2 daily spaced review =================
   // (what a placement test has skipped is known as well, so it comes up in reviews)
   const passedUnits = track => { const s = get(), p = s.progress || {}, here = PLACEMENT.at(track, s), skipped = new Set(here ? here.before.map(l => l.id) : []); return LESSONS.filter(l => l.track === track && l.part === 0 && ((p[l.id] && p[l.id].best >= 70) || skipped.has(l.id))).map(l => l.unit); };
-  // An open course has no “so far”. What somebody knows of it are the lessons whose test they have taken, wherever those stand in the list.
+  // An open course has no “so far.” What somebody knows of it are the lessons whose test they have taken, wherever those stand in the list.
   // Where a teacher has chosen lessons, only those count.
   const mayOpen = track => { const p = ACCOUNT.picks(), own = p && Array.isArray(p[track]) ? p[track] : null; return LESSONS.filter(l => l.track === track && l.part === 0 && (!own || own.includes(l.id))); };
   const taken = track => { const p = get().progress || {}; return mayOpen(track).filter(l => p[l.id]).map(l => l.unit); };
@@ -259,5 +260,5 @@ const TUTOR = (() => {
     return items;
   }
 
-  return { today, addDays, markQ, markNote, markChord, markTimed, weak, due, timing, taken, review, reviewDone, reviewedToday, tick, logStats, planDone, planIs, extraQs, adaptive, freshTest };
+  return { today, longDay, addDays, markQ, markNote, markChord, markTimed, weak, due, timing, taken, review, reviewDone, reviewedToday, tick, logStats, planDone, planIs, extraQs, adaptive, freshTest };
 })();

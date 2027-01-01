@@ -32,7 +32,7 @@ const panel = { get: p => req(PANEL, 'GET', p), post: (p, body) => req(PANEL, 'P
     ok((await req(PANEL, 'GET', '/api/status', { headers: { Host: 'music.school.test' } })).status === 403 && (await req(PANEL, 'GET', '/', { headers: { Host: '192.168.1.5:8862' } })).status === 403, 'it answers to localhost only, whatever name is used');
     ok((await req(PANEL, 'POST', '/api/server', { body: { action: 'stop' } })).status === 403, 'changes still need the X-Music-Tutor header (other sites can\'t send it)');
     r = await panel.get('/api/status');
-    ok(r.json.mode === 'home' && r.json.server.answering && r.json.counts.profiles === 2 && r.json.counts.active_week === 1 && r.json.config.remote === false, 'the status shows the home copy running, with 2 profiles, 1 practised this week');
+    ok(r.json.mode === 'home' && r.json.server.answering && r.json.counts.profiles === 2 && r.json.counts.active_week === 1 && r.json.config.remote === false, 'the status shows the home copy running, with 2 profiles, 1 practiced this week');
     ok((await req(APP, 'GET', '/api/store')).json.mode === 'home', 'OpenEtude runs as the home copy');
     for (const p of ['/api/accounts', '/api/tls', '/api/factory-reset']) ok((await panel.post(p, {})).status === 404 || (await panel.get(p)).status === 404, `${p} isn't part of the home panel`);
     r = await panel.post('/api/server', { action: 'restart' });
@@ -40,7 +40,7 @@ const panel = { get: p => req(PANEL, 'GET', p), post: (p, body) => req(PANEL, 'P
     r = await panel.post('/api/config', { port: APP + 3 });
     ok(r.status === 200 && r.json.config.port === APP + 3 && (await req(APP + 3, 'GET', '/api/store')).status === 200 && (await req(APP, 'GET', '/api/store')).status === 0, 'changing the port restarts OpenEtude on the new port');
     ok((await panel.post('/api/config', { port: PANEL - 1 })).status === 400, 'a port that would clash with the panel is refused');
-    // from anywhere, on a computer without the tunnel's program (MUSIC_TUTOR_CLOUDFLARED above names one that isn't there): it says so instead of waiting for ever
+    // from anywhere, on a computer without the tunnel's program (MUSIC_TUTOR_CLOUDFLARED above names one that isn't there): it says so instead of waiting forever
     ok(r.json.access.trouble === null && r.json.access.getting === null, 'the tunnel\'s program is missed before anybody asked for the tunnel');
     const t0 = Date.now(); r = await panel.post('/api/config', { remote: true }); for (let k = 0; k < 50 && !r.json.access.trouble; k++) { await sleep(100); r = await panel.get('/api/status'); }
     ok(r.status === 200 && r.json.config.remote === true && /MUSIC_TUTOR_CLOUDFLARED/.test(r.json.access.trouble) && r.json.access.remote === null && r.json.server.answering && Date.now() - t0 < 15000, 'the panel does not say why there is no address: ' + JSON.stringify(r.json.access));
@@ -66,7 +66,7 @@ const panel = { get: p => req(PANEL, 'GET', p), post: (p, body) => req(PANEL, 'P
     ok(/"people": "one"/.test(inside) && !/"link"/.test(inside) && !inside.includes(conf().link), 'a backup holds the private link: ' + inside.slice(0, 400));
     const kept = conf().link; await again('several'); ok((await panel.raw('/api/restore', copy)).status === 200, 'the backup of one person can\'t be put into a copy for several'); r = await panel.get('/api/status');
     ok(conf().people === 'several' && conf().link === kept && r.json.one === false && r.json.link === '' && (await open('#/link/' + kept)).status === 403, 'a backup of one person makes a copy for several people one for one person: ' + JSON.stringify([conf().people, r.json.one]));
-    const mine = (await req(APP, 'GET', '/api/store')).json.session; ok(mine.earlier === true && !mine.one && mine.join, 'what one person practised waits for an account after that: ' + JSON.stringify(mine));
+    const mine = (await req(APP, 'GET', '/api/store')).json.session; ok(mine.earlier === true && !mine.one && mine.join, 'what one person practiced waits for an account after that: ' + JSON.stringify(mine));
     mgr.kill('SIGTERM');
     await sleep(1500);
     stop(failures ? 1 : 0);

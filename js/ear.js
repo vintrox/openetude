@@ -90,9 +90,9 @@ const EAR = (() => {
 
   // ---------- intervals and chords ----------
   const IVALS = [['Minor 2nd', 1], ['Major 2nd', 2], ['Minor 3rd', 3], ['Major 3rd', 4], ['Perfect 4th', 5], ['Tritone', 6], ['Perfect 5th', 7], ['Minor 6th', 8], ['Major 6th', 9], ['Minor 7th', 10], ['Major 7th', 11], ['Octave', 12], ['Minor 9th', 13], ['Major 9th', 14], ['Minor 10th', 15], ['Major 10th', 16]];
-  const IV_SAY = { 1: 'two notes rubbing together; the start of “Für Elise”, back and forth', 2: 'one scale step; the start of “Frère Jacques”', 3: 'a small, darker skip; the start of “Greensleeves”', 4: 'a bright skip; the start of “Oh, When the Saints”', 5: 'the start of “Auld Lang Syne”', 6: 'restless: exactly half an octave', 7: 'open and hollow; the two “twinkles” of “Twinkle, Twinkle”', 8: 'wide and a little sad', 9: 'wide and warm; the start of “My Bonnie”', 10: 'wide and unsettled', 11: 'wide and biting, a half step short of the octave', 12: 'the same note, higher; the start of “Over the Rainbow”', 13: 'an octave and a half step: very wide, and it still rubs', 14: 'an octave and a whole step: wide and open', 15: 'a minor 3rd, an octave wider: dark, with a lot of air in it', 16: 'a major 3rd, an octave wider: bright and spacious' };
+  const IV_SAY = { 1: 'two notes rubbing together; the start of “Für Elise,” back and forth', 2: 'one scale step; the start of “Frère Jacques”', 3: 'a small, darker skip; the start of “Greensleeves”', 4: 'a bright skip; the start of “Oh, When the Saints”', 5: 'the start of “Auld Lang Syne”', 6: 'restless: exactly half an octave', 7: 'open and hollow; the two “twinkles” of “Twinkle, Twinkle”', 8: 'wide and a little sad', 9: 'wide and warm; the start of “My Bonnie”', 10: 'wide and unsettled', 11: 'wide and biting, a half step short of the octave', 12: 'the same note, higher; the start of “Over the Rainbow”', 13: 'an octave and a half step: very wide, and it still rubs', 14: 'an octave and a whole step: wide and open', 15: 'a minor 3rd, an octave wider: dark, with a lot of air in it', 16: 'a major 3rd, an octave wider: bright and spacious' };
   // going down, an interval needs a different tune to remember it by
-  const IV_DOWN = { 2: 'one scale step down; the start of “Mary Had a Little Lamb”', 3: 'a small, darker drop; “yoo-hoo”, or the start of “Hey Jude”', 4: 'a bright drop; the first one in Beethoven’s Fifth', 5: 'a firm drop; the start of “Eine kleine Nachtmusik”', 7: 'an open drop, from sol straight home to do', 9: 'wide and warm; the start of “Nobody Knows the Trouble I’ve Seen”', 12: 'the same note, lower' };
+  const IV_DOWN = { 2: 'one scale step down; the start of “Mary Had a Little Lamb”', 3: 'a small, darker drop; “yoo-hoo,” or the start of “Hey Jude”', 4: 'a bright drop; the first one in Beethoven’s Fifth', 5: 'a firm drop; the start of “Eine kleine Nachtmusik”', 7: 'an open drop, from sol straight home to do', 9: 'wide and warm; the start of “Nobody Knows the Trouble I’ve Seen”', 12: 'the same note, lower' };
   //   o: { set: names, how: 'up' | 'down' | 'both' | 'together' }
   function interval(o = {}) {
     const set = IVALS.filter(x => (o.set || ['Major 2nd', 'Major 3rd', 'Perfect 5th', 'Octave']).includes(x[0])), [name, n] = rnd(set), how = o.how === 'both' ? rnd(['up', 'down']) : o.how || 'up', root = 55 + Math.floor(Math.random() * 10), hi = root + n;
@@ -114,18 +114,18 @@ const EAR = (() => {
   }
   // chords ending a phrase, in C
   const V = { I: [48, 64, 67, 72], IV: [53, 65, 69, 72], V: [43, 62, 67, 71], V7: [43, 65, 67, 71], vi: [45, 64, 69, 72] };
-  const CAD = { 'Perfect (authentic): V – I': [['I', 'IV', 'V7', 'I'], 'V then I: a full stop. The bass leaps to the home note.'], 'Half (imperfect): ends on V': [['I', 'vi', 'IV', 'V'], 'It stops on V: a comma, waiting for more.'], 'Plagal: IV – I': [['I', 'vi', 'IV', 'I'], 'IV then I: the soft “Amen” ending, without the pull of the leading note.'], 'Deceptive (interrupted): V – vi': [['I', 'IV', 'V7', 'vi'], 'You expect I and get vi, a minor chord, instead: a surprise.'] };
+  const CAD = { 'Authentic (perfect): V – I': [['I', 'IV', 'V7', 'I'], 'V then I: like the period at the end of a sentence. The bass leaps to the home note.'], 'Half (imperfect): ends on V': [['I', 'vi', 'IV', 'V'], 'It stops on V: a comma, waiting for more.'], 'Plagal: IV – I': [['I', 'vi', 'IV', 'I'], 'IV then I: the soft “Amen” ending, without the pull of the leading tone.'], 'Deceptive (interrupted): V – vi': [['I', 'IV', 'V7', 'vi'], 'You expect I and get vi, a minor chord, instead: a surprise.'] };
   function cadence(o = {}) {
     const set = o.all ? Object.keys(CAD) : Object.keys(CAD).slice(0, 2), name = rnd(set), [ch, say] = CAD[name], t = rnd([-3, -1, 0, 2, 4]);
     return ask('How does this phrase end?', name, set, say, { line: ch.map((c, i) => ({ midi: V[c].map(x => x + t), at: i * 2, len: i === 3 ? 4 : 2, vol: 0.5 })), bpm: 92 });
   }
   function whichChord(o = {}) {
     const set = o.set || ['I', 'IV', 'V'], c = rnd(set), t = rnd([-3, -1, 0, 2, 4]);
-    return ask('You hear the home chord, I. Which chord comes next?', c, set, { I: 'I again: nothing moved.', IV: 'IV: the home note stays in the chord, so the move is gentle. The bass goes up a 4th.', V: 'V: it contains the leading note, a half step below home, so it pulls back to I.', vi: 'vi: a minor chord sharing two notes with I, so it sounds like a shadow of home.' }[c],
+    return ask('You hear the home chord, I. Which chord comes next?', c, set, { I: 'I again: nothing moved.', IV: 'IV: the home note stays in the chord, so the move is gentle. The bass goes up a 4th.', V: 'V: it contains the leading tone, a half step below home, so it pulls back to I.', vi: 'vi: a minor chord sharing two notes with I, so it sounds like a shadow of home.' }[c],
       { line: ['I', c, c === 'I' ? 'I' : 'I'].map((x, i) => ({ midi: V[x].map(y => y + t), at: i * 2, len: 2, vol: 0.5 })), bpm: 80 });
   }
 
-  // ---------- rhythm, metre and change ----------
+  // ---------- rhythm, meter and change ----------
   function metre() {
     const three = Math.random() < 0.5, k = rnd([48, 50, 53]), n = three ? 3 : 2, bars = 4, roots = [0, 0, 7, 0], tri = [[4, 7], [4, 7], [2, 5], [4, 7]], line = [];
     for (let b = 0; b < bars; b++) { line.push({ midi: k + (roots[b] === 7 ? -5 : 0), at: b * n, len: 1, vol: 0.62 }); for (let j = 1; j < n; j++) line.push({ midi: tri[b].map(x => k + 12 + x), at: b * n + j, len: 0.6, vol: 0.3 }); }
@@ -136,7 +136,7 @@ const EAR = (() => {
     5: ['x/et x/et x/et x x/e x/e x', 'x x/et x/et x/et x x', 'x/qt x/qt x/qt x x', 'x/e x x x x/e', 'x/s x/e x/s x x/h', 'x/s x/e. x x/e x/e x', 'x/et x/et x/et x/et x/et x/et x x', 'x/e. x/s x/e. x/s x x'], 6: ['r/e x/e r/e x/e x x', 'x/s x/s x/e r/e x/e x x', 'x/e x/e r/e x x/e x', 'x/s x/e x/s x/s x/e x/s x x', 'x/qt x/qt x/qt x/e x x/e', 'r/s x/s x/e x x/et x/et x/et x', 'x/e x/s x/s r/e x/e x/q. x/e', 'x/e r/e x/e x x/e x'] };
   const rhyLine = (str, name) => { const ev = C.seq(str).filter(e => !e.bar && !e.rest); return ev.map(e => ({ midi: name || 71, at: e.at, len: e.beats, vol: 0.45 })); };
   const pulse = (n, at = 0) => Array.from({ length: n }, (_, b) => ({ midi: 96, at: at + b, len: 0.12, vol: b % 4 === 0 ? 0.16 : 0.08, fixed: true, voice: 'piano' }));
-  // How to count a rhythm aloud: every beat, and the parts of a beat that are used. What has no new note stands in brackets: 1 (2) & 3 4
+  // How to count a rhythm aloud: every beat, and the parts of a beat that are used. What has no new note stands in parentheses: 1 (2) & 3 4
   function counted(str) {
     const ev = C.seq(str).filter(e => !e.bar), near = (x, y) => Math.abs(x - y) < 0.02, out = [], total = Math.round(Math.max(...ev.map(e => e.at + e.beats)));
     for (let b = 0; b < total; b++) {
@@ -150,7 +150,7 @@ const EAR = (() => {
   function pickRhythm(o = {}) {
     const three = pick(RHY[o.level || 1], 3), all = shuffle(three), right = three[0], line = rhyLine(right).map(x => ({ ...x, at: x.at + 4 }));
     return { kind: 'mc', q: 'Four quiet clicks count you in. Which rhythm did you hear?', choices: all.map((r, k) => `<b>${'ABC'[k]}</b>${R.staff({ clef: 'none', time: '4/4', notes: C.seq(r).map(e => (e.rest ? { rest: true, dur: e.dur } : { name: 'B4', dur: e.dur })), gap: 32 })}`), tags: all.map((_, k) => 'rhythm ' + 'ABC'[k]), once: true, answer: all.indexOf(right),
-      explain: `Counted: ${counted(right)}. Count aloud with the clicks${/\(/.test(counted(right)) ? '; the counts in brackets have no new note' : ' and hear that every count has a new note'}.`, audio: { line: [...pulse(8), ...line], bpm: 84 } };
+      explain: `Counted: ${counted(right)}. Count aloud with the clicks${/\(/.test(counted(right)) ? '; the counts in parentheses have no new note' : ' and hear that every count has a new note'}.`, audio: { line: [...pulse(8), ...line], bpm: 84 } };
   }
   // A phrase twice, the second time with one thing changed.
   const TUNES = ['C4 E4 G4 E4 | F4 D4 C4/h', 'G4 G4 A4 G4 | E4 D4 C4/h', 'E4 F4 G4 E4 | D4 E4 C4/h', 'C4 D4 E4 C4 | G4 F4 C4/h', 'G4 E4 C4 E4 | D4 G4 C4/h'];
@@ -273,7 +273,7 @@ const EAR = (() => {
     const four = pick(o.set || BAND, 4), id = four[0];
     return ask('Which instrument is playing?', PLAYERS[id][0], four.map(k => PLAYERS[k][0]), its(id), { line: by(id, OWN[id] || rnd(TUNELETS)), bpm: 96 });
   }
-  // The same tune on the same notes, by one instrument or by two: only the tone colour can tell them apart.
+  // The same tune on the same notes, by one instrument or by two: only the tone color can tell them apart.
   function samePlayer(o = {}) {
     const who = ['violin', 'flute', 'oboe', 'clarinet', 'trumpet', 'mallets'], a = rnd(who), same = Math.random() < 0.45, b = same ? a : rnd(who.filter(k => k !== a && (o.close || PLAYERS[k][1] !== PLAYERS[a][1]))), t = rnd(TUNELETS);
     return ask('You hear a tune twice. Is it the same instrument both times?', same ? 'The same instrument' : 'Two different instruments', ['The same instrument', 'Two different instruments'], same ? `The same one twice. ${its(a)}` : `The notes were the same, but not the sound of them. First ${its(a, true)} Then ${its(b, true)}`, { line: [...by(a, t, { from: 67 }), ...by(b, t, { from: 67, at: 8.5 })], bpm: 108 });
@@ -314,7 +314,7 @@ const EAR = (() => {
   const SCENES = {
     cuckoo: ['A cuckoo: one high note, one low note, then silence', () => [0, 3, 6].flatMap(t => by('clarinet', [[4, 0.6], [0, 1.2]], { from: 67, at: t })), 'The two notes are a falling 3rd.'], horse: ['A galloping horse: short, short, long, again and again', () => by('mallets', Array.from({ length: 5 }, () => [[0, 0.25], [0, 0.25], [4, 0.5]]).flat(), { from: 72, vol: 0.45 }), 'Composers like this rhythm for hooves.'],
     clock: ['A clock: two notes taking turns, always even', () => by('mallets', Array.from({ length: 10 }, (_, i) => [i % 2 ? 0 : 5, 0.75]), { from: 74, touch: 0.4 }), 'The pattern never changes, just like a machine.'], stairs: ['Somebody on the stairs: one step up at a time', () => by('bassoon', [0, 2, 4, 5, 7, 9, 11, 12].map(d => [d, 0.75]), { from: 43, touch: 0.6 }), 'The tune climbs by step, from low to high.'],
-    thunder: ['Thunder, far away: a low roll that swells and fades', () => roll('timpani', 24, 41), 'Timpani, struck very fast.'], lullaby: ['A lullaby: soft and slow, rocking in three', () => by('oboe', [[7, 2], [4, 1], [7, 2], [4, 1], [5, 1], [4, 1], [2, 1], [0, 3]], { from: 65, vol: 0.28 }), 'Three beats to a bar, like rocking a cradle.'],
+    thunder: ['Thunder, far away: a low roll that swells and fades', () => roll('timpani', 24, 41), 'Timpani, struck very fast.'], lullaby: ['A lullaby: soft and slow, rocking in three', () => by('oboe', [[7, 2], [4, 1], [7, 2], [4, 1], [5, 1], [4, 1], [2, 1], [0, 3]], { from: 65, vol: 0.28 }), 'Three beats to a measure, like rocking a cradle.'],
   };
   function scene(o = {}) {
     const four = pick(Object.values(SCENES), o.n || 3), [label, make, say] = four[0];
@@ -331,7 +331,7 @@ const EAR = (() => {
   }
 
   // ---------- styles through the centuries ----------
-  // A few bars in the manner of each time, written for this course. All are played on the piano, so that only the music gives it away.
+  // A few measures in the manner of each time, written for this course. All are played on the piano, so that only the music gives it away.
   //   each: [name, when, [notes], beats a minute, what gives it away]     numbers are half steps above a key note chosen afresh
   const run = (list, o = {}) => { let t = o.at || 0; return list.flatMap(([d, len, touch]) => { const n = d == null ? [] : [{ midi: d, at: +t.toFixed(4), len: len * (touch || o.touch || 1), vol: o.vol || 0.42 }]; t += len; return n; }); };
   const STYLES = {
@@ -341,15 +341,15 @@ const EAR = (() => {
     baroque: ['Baroque', 'about 1600 to 1750', () => { const B = [0, 5, -1, 4, -3, 2, -5, 0], U = [[16, 19, 24], [17, 21, 24], [14, 17, 23], [16, 19, 23], [12, 16, 21], [14, 17, 21], [11, 14, 19], [12, 16, 19]]; return [...run([...U.flatMap(([a, b, c]) => [[c, 0.25], [b, 0.25], [a, 0.25], [b, 0.25]]), [[12, 16, 24], 2]]), ...run([...B.map(b => [b, 1]), [-12, 2]], { vol: 0.5, touch: 0.8 })]; }, 84, 'A motor of sixteenth notes that never stops, a bass that strides along, and one pattern carried down through a sequence of falling 5ths.'],
     classical: ['Classical', 'about 1750 to 1820', () => { const I_ = [0, 7, 4, 7], V_ = [-1, 7, 5, 7], a = [I_, I_, I_, V_, V_, V_, I_].flat().map(d => [d, 0.5]); return [...run([[28, 2], [24, 1], [28, 1], [31, 2], [29, 0.5], [28, 0.5], [26, 1], [29, 2], [26, 1], [29, 1], [28, 3]]), ...run([...a, [0, 1]], { vol: 0.26 })]; }, 116, 'A clear, balanced tune over broken chords in the left hand: low, high, middle, high, the Alberti bass.'],
     romantic: ['Romantic', 'about 1820 to 1900', () => { const w = (...a) => a.map(x => [x, 0.5]); return [...run([[31, 1.5], [32, 0.5], [31, 1], [30, 1], [29, 1.5], [31, 0.5], [29, 1], [27, 1], [26, 1], [32, 1.5], [31, 0.5], [29, 0.5], [26, 0.5], [27, 3]], { vol: 0.5 }), ...run([...w(-12, 0, 7, 15), ...w(-12, 0, 7, 15), ...w(-7, 0, 8, 17), ...w(-7, 0, 8, 17), ...w(-5, 2, 11, 17), ...w(-5, 2, 11, 17), ...w(-12, 0, 7, 15), [-12, 1]], { vol: 0.24 })]; }, 62, 'A long, sighing melody with notes from outside the key, over broken chords that sweep across two octaves and more.'],
-    impressionist: ['Impressionist', 'about 1890 to 1920', () => [...run([0, 2, 4, 6, 4, 2, 0, -2, 0].map((d, i) => [[d + 12, d + 16, d + 20], i === 8 ? 3 : i % 4 === 3 ? 1.5 : 0.75]), { vol: 0.32 }), { midi: -12, at: 0, len: 5.5, vol: 0.4 }, { midi: -12, at: 6, len: 5, vol: 0.4 }], 66, 'Chords that glide up and down in parallel, whole tones only, and no pull toward any home: colour instead of cadence.'],
-    twelve: ['Twelve-note music', 'from about 1920', () => run([[0, 1], [11, 0.5], [27, 1.5], [16, 0.5], [null, 0.5], [8, 0.5], [21, 1], [5, 0.5], [30, 1.5], [null, 0.5], [10, 0.5], [25, 1], [7, 0.5], [14, 2]], { vol: 0.46 }), 88, 'Wide leaps, no home note, no repeated pattern: every one of the twelve notes was heard once before any came back.'],
+    impressionist: ['Impressionist', 'about 1890 to 1920', () => [...run([0, 2, 4, 6, 4, 2, 0, -2, 0].map((d, i) => [[d + 12, d + 16, d + 20], i === 8 ? 3 : i % 4 === 3 ? 1.5 : 0.75]), { vol: 0.32 }), { midi: -12, at: 0, len: 5.5, vol: 0.4 }, { midi: -12, at: 6, len: 5, vol: 0.4 }], 66, 'Chords that glide up and down in parallel, whole tones only, and no pull toward any home: color instead of cadence.'],
+    twelve: ['Twelve-tone music', 'from about 1920', () => run([[0, 1], [11, 0.5], [27, 1.5], [16, 0.5], [null, 0.5], [8, 0.5], [21, 1], [5, 0.5], [30, 1.5], [null, 0.5], [10, 0.5], [25, 1], [7, 0.5], [14, 2]], { vol: 0.46 }), 88, 'Wide leaps, no home note, no repeated pattern: every one of the twelve notes was heard once before any came back.'],
     ragtime: ['Ragtime', 'about 1895 to 1920', () => { const L = b => [[b, 0.5], [[b === 0 ? 12 : 11, b === 0 ? 16 : 17, 19], 0.5]]; return [...run([[28, 0.25], [31, 0.5], [28, 0.25], [36, 0.5], [31, 0.25], [28, 0.25], [29, 0.25], [31, 0.5], [29, 0.25], [35, 0.75], [null, 0.25], [28, 0.25], [31, 0.5], [28, 0.25], [36, 0.5], [31, 0.25], [28, 0.25], [26, 0.25], [29, 0.5], [35, 0.25], [36, 1]]), ...run([...L(0), ...L(0), ...L(7), ...L(7), ...L(0), ...L(0), ...L(7), [0, 1]], { vol: 0.34, touch: 0.6 })]; }, 76, 'A left hand that marches, bass and chord in turn, and a right hand that is always a little off the beat.'],
     bebop: ['Bebop', 'from about 1945', () => { const s = (...d) => d.map((x, i) => [x, i % 2 ? 1 / 3 : 2 / 3]); return [...run([...s(29, 26, 29, 33, 36, 35, 34, 33), ...s(31, 29, 35, 33, 32, 31, 29, 26), ...s(28, 24, 26, 27, 28, 31, 35, 33), [31, 1]]), ...run([2, 5, 9, 8, 7, 11, 14, 11, 12, 11, 9, 7, 12].map(d => [d - 12, 1]), { vol: 0.5, touch: 0.85 })]; }, 168, 'Quick, uneven eighth notes twisting through half steps, over a bass that walks one note to a beat.'],
     minimal: ['Minimalism', 'from about 1965', () => { const P = [0, 7, 9, 14, 7, 12], n = k => Array.from({ length: k }, () => P).flat(); return [...run(n(5).map(d => [d + 12, 0.25]), { vol: 0.32 }), ...run(n(3).map(d => [d + 12, 0.25]), { at: 4.75, vol: 0.32 })]; }, 126, 'One short pattern, repeated and repeated. Then a second player joins with the same pattern, a little out of step.'],
   };
   function style(o = {}) {
     const set = o.set || Object.keys(STYLES), four = pick(set, 4), id = four[0], [name, when, make, bpm, say] = STYLES[id], k = 48 + Math.floor(Math.random() * 7);
-    return ask('A few bars, played on the piano. Which style is this?', name, four.map(x => STYLES[x][0]), `${name}, ${when}. ${say}`, { line: make().map(n => ({ ...n, midi: Array.isArray(n.midi) ? n.midi.map(x => x + k) : n.midi + k })).sort((a, b) => a.at - b.at), bpm });
+    return ask('A few measures, played on the piano. Which style is this?', name, four.map(x => STYLES[x][0]), `${name}, ${when}. ${say}`, { line: make().map(n => ({ ...n, midi: Array.isArray(n.midi) ? n.midi.map(x => x + k) : n.midi + k })).sort((a, b) => a.at - b.at), bpm });
   }
 
   // What the other courses ask by ear, growing with the unit: used by every “In time” lesson, the practice room and reviews.

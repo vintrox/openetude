@@ -970,7 +970,7 @@ def remote_setup(port):
                     if not awake:
                         awake = True
                         keep_awake()
-                elif re.search(r"Unauthorized: (Tunnel not found|Failed to get tunnel)", line):     # it would try for ever
+                elif re.search(r"Unauthorized: (Tunnel not found|Failed to get tunnel)", line):     # it would try forever
                     proc.terminate()
             proc.wait()
             if LEAVING.is_set():
@@ -1082,7 +1082,7 @@ def main():
         print("Profiles are saved in %s" % FILE)
         for line in ROOM.banner() if ROOM else []:
             print(line)
-        print("Leave this window open while you practise; press Ctrl+C to stop.")
+        print("Leave this window open while you practice; press Ctrl+C to stop.")
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\nStopped.")

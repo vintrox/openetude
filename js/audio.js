@@ -318,7 +318,7 @@ const Sound = (() => {
     session('playback');
   };
 
-  // ---- Instrument voices (no sample files: both are modelled in the browser) ----
+  // ---- Instrument voices (no sample files: both are modeled in the browser) ----
   // Guitar: a plucked string (Karplus-Strong) rendered once per pitch. Piano: a bright-to-mellow struck tone from
   // two slightly detuned strings whose brightness and loudness die away, faster for higher notes.
   api.instrument = 'piano';
@@ -347,9 +347,9 @@ const Sound = (() => {
     return noiseBuf;
   }
   // ---- Recorded samples (samples/<instrument>/<midi>.mp3, every third note; see samples/CREDITS.txt) ----
-  // Real instruments. Every file is in tune, begins on time and is as loud as the others (tools/sounds/make.py); LOUD brings them up to the level of the modelled voices.
+  // Real instruments. Every file is in tune, begins on time and is as loud as the others (tools/sounds/make.py); LOUD brings them up to the level of the modeled voices.
   // Loaded in the background for the instrument on screen. Until they are ready, or if a folder is missing,
-  // the modelled voices below are used instead, so playback never waits.
+  // the modeled voices below are used instead, so playback never waits.
   const SAMPLE_RANGE = { __proto__: null, piano: [30, 100], guitar: [40, 84], eguitar: [40, 84], violin: [55, 98], viola: [48, 92], cello: [36, 80], bass: [28, 59], flute: [60, 97], clarinet: [50, 90], oboe: [58, 91], trumpet: [52, 83], horn: [40, 77], trombone: [40, 72], tuba: [29, 60], mallets: [48, 96], bassoon: [34, 74], timpani: [38, 57] };
   const LOUD = 2.4, HITS = [1, 2, 3];                    // samples/drum: the snare drum struck softly, middling and hard
   const TAKE = 2;                                        // one more whenever the recordings change: a browser keeps them for a while, and old ones among new ones would be far too quiet
@@ -364,7 +364,7 @@ const Sound = (() => {
     const S = sets[k] || (sets[k] = { bufs: {}, n: 0 }), id = `${k}/${m}`;
     if (typeof fetch !== 'function') return Promise.resolve(false);
     return asked[id] || (asked[id] = fetch(`samples/${id}.mp3?v=${TAKE}`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(b => ac().decodeAudioData(b)).then(buf => { S.bufs[m] = buf; S.n++; return true; })
-      .catch(() => { delete asked[id]; return false; }));      // missing note: the neighbours or the modelled voice cover it
+      .catch(() => { delete asked[id]; return false; }));      // missing note: the neighbors or the modeled voice cover it
   }
   api.useSamples = id => {
     api.sampleId = SAMPLE_RANGE[id] ? id : 'piano';
@@ -378,7 +378,7 @@ const Sound = (() => {
   };
   // A phrase can name the instrument of each note (note.by): one of these. All are recorded.
   api.players = [...Object.keys(SAMPLE_RANGE), 'drum'];
-  // Fetches just the recordings such a phrase needs (the snare drum can do without: its modelled voice is a snare drum too). False if one can't be had: the phrase must then not be played at all, because
+  // Fetches just the recordings such a phrase needs (the snare drum can do without: its modeled voice is a snare drum too). False if one can't be had: the phrase must then not be played at all, because
   // a piano in place of a flute would be a wrong answer, not a poorer sound. Somebody who has switched “recorded sounds” off hears
   // these all the same: which instrument is playing is the question.
   api.ready = notes => Promise.all(notes.filter(n => SAMPLE_RANGE[n.by]).flatMap(n => [].concat(n.midi).map(m => fetchNote(n.by, Math.round(m / 3) * 3))).concat(notes.some(n => n.by === 'drum') ? HITS.map(h => fetchNote('drum', h).then(() => true)) : [])).then(all => all.every(Boolean));
@@ -526,7 +526,7 @@ const Sound = (() => {
     return end;
   };
 
-  // Self-test: synthesise a chord (with overtones) straight into the analyser and return its chroma.
+  // Self-test: synthesize a chord (with overtones) straight into the analyzer and return its chroma.
   api.testChord = async (midis, harmonics = [1, 0.6, 0.35, 0.2, 0.12]) => {
     const c = nodes();
     await c.resume();
@@ -575,7 +575,7 @@ const Sound = (() => {
     for (let i = 0; i < obuf.length; i++) sum += obuf[i] * obuf[i];
     const level = Math.sqrt(sum / obuf.length) * beats(), now = performance.now();
     if (now >= pausedUntil) return onsetLevel(level, now);
-    hist.push(level); if (hist.length > 8) hist.shift();       // the app itself is playing: no stroke, and what still sounds afterwards is none either
+    hist.push(level); if (hist.length > 8) hist.shift();       // the app itself is playing: no stroke, and what still sounds afterward is none either
   }
   api._onsetLevel = onsetLevel;
 
@@ -593,7 +593,7 @@ const Sound = (() => {
       const spb = 60 / o.bpm, pulse = o.pulse || 1, barLen = o.barLen || 4, countIn = o.countIn == null ? barLen : o.countIn;
       const tA = c.currentTime + 0.25, tM = tA + countIn * spb;
       // The click sits where hearing is most sensitive and any speaker can reproduce it (2.4 kHz, 3.2 kHz on the first beat
-      // of the bar). The onset detector's low-pass filter (900 Hz) keeps it from being mistaken for a played note.
+      // of the measure). The onset detector's low-pass filter (900 Hz) keeps it from being mistaken for a played note.
       if (!api._master) { api._master = c.createGain(); api._master.connect(c.destination); }
       api._master.gain.value = api.clickVolume;
       const tick = (t, accent) => {

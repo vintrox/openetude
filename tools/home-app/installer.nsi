@@ -53,7 +53,7 @@ Var PeopleButton
 !define MUI_FINISHPAGE_TEXT_LARGE
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Install ${APPNAME}"
-!define MUI_WELCOMEPAGE_TEXT "OpenEtude teaches you to read music and to play an instrument, and listens while you practise.$\r$\n$\r$\nThis installs it on this computer for you and your family. You practise in your web browser. It needs about 70 MB of disk space and no administrator account.$\r$\n$\r$\nProfiles and progress stay on this computer.$\r$\n$\r$\nFor a school, use OpenEtude Classroom instead."
+!define MUI_WELCOMEPAGE_TEXT "OpenEtude teaches you to read music and to play an instrument, and listens while you practice.$\r$\n$\r$\nThis installs it on this computer for you and your family. You practice in your web browser. It needs about 70 MB of disk space and no administrator account.$\r$\n$\r$\nProfiles and progress stay on this computer.$\r$\n$\r$\nFor a school, use OpenEtude Classroom instead."
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_LICENSEPAGE_TEXT_TOP "OpenEtude is free for learning, teaching and personal use, but not for commercial use."
 !insertmacro MUI_PAGE_LICENSE "${STAGE}\licence.txt"
@@ -249,14 +249,14 @@ Section "${APPNAME}" SecMain
   File "${STAGE}\licence.txt"
 
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
-  CreateShortCut "$SMPROGRAMS\${APPNAME}\OpenEtude Home.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\openetude-home.py" open' "$INSTDIR\icon.ico" 0 SW_SHOWNORMAL "" "Practise in your web browser"
+  CreateShortCut "$SMPROGRAMS\${APPNAME}\OpenEtude Home.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\openetude-home.py" open' "$INSTDIR\icon.ico" 0 SW_SHOWNORMAL "" "Practice in your web browser"
   CreateShortCut "$SMPROGRAMS\${APPNAME}\Phones, backups and settings.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\openetude-home.py" panel' "$INSTDIR\icon.ico" 0 SW_SHOWNORMAL "" "OpenEtude Home's control panel"
   CreateShortCut "$SMPROGRAMS\${APPNAME}\Stop OpenEtude Home.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\openetude-home.py" stop' "$INSTDIR\icon.ico" 0 SW_SHOWNORMAL "" "Stop it running in the background"
   CreateShortCut "$SMPROGRAMS\${APPNAME}\Reset the admin password.lnk" "$INSTDIR\python\python.exe" '"$INSTDIR\openetude-home.py" reset-admin' "$INSTDIR\icon.ico" 0 SW_SHOWNORMAL "" "For a lost admin password"
   CreateShortCut "$SMPROGRAMS\${APPNAME}\Home guide.lnk" "$INSTDIR\app\editions\home\web\guides\home.html"
   CreateShortCut "$SMPROGRAMS\${APPNAME}\Uninstall OpenEtude Home.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\icon.ico"
   ${If} $New == "1"                            ; (after an update, a desktop icon that somebody removed stays away)
-    CreateShortCut "$DESKTOP\OpenEtude Home.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\openetude-home.py" open' "$INSTDIR\icon.ico" 0 SW_SHOWNORMAL "" "Practise in your web browser"
+    CreateShortCut "$DESKTOP\OpenEtude Home.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\openetude-home.py" open' "$INSTDIR\icon.ico" 0 SW_SHOWNORMAL "" "Practice in your web browser"
   ${EndIf}
 
   ; Settings > Apps
@@ -273,7 +273,7 @@ Section "${APPNAME}" SecMain
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
   WriteRegDWORD HKCU "${UNINSTKEY}" "EstimatedSize" 70000
 
-  StrCpy $FinishText "To practise, open $\"OpenEtude Home$\" from the desktop or the Start menu. It opens in your web browser.$\r$\n$\r$\nIt keeps running in the background until you sign out of Windows, or choose $\"Stop OpenEtude Home$\" in the Start menu. $\"Phones, backups and settings$\" is there too."
+  StrCpy $FinishText "To practice, open $\"OpenEtude Home$\" from the desktop or the Start menu. It opens in your web browser.$\r$\n$\r$\nIt keeps running in the background until you sign out of Windows, or choose $\"Stop OpenEtude Home$\" in the Start menu. $\"Phones, backups and settings$\" is there too."
   StrCpy $Address ""
   ${If} $Away == "0"                           ; (chosen now; profiles from an earlier installation may still say otherwise)
     nsExec::Exec '"$INSTDIR\python\python.exe" "$INSTDIR\openetude-home.py" only-here $People'

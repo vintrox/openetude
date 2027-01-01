@@ -35,16 +35,16 @@ const CLASSES = (() => {
       if (whole(n.changed)) out.push(`<b>${some(n.changed, 'result has', 'results have')}</b> no test to show for ${whole(n.changed) === 1 ? 'it' : 'them'}${names.length ? `: ${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}` : ''}. <span class="muted">OpenEtude keeps every test that it grades.</span>`);
       if (n.gone) out.push('<b>Earlier test results</b> were changed or removed. <span class="muted">OpenEtude never does that by itself.</span>');
     }
-    if (n.why.includes('late')) out.push(`${what} arrived in one go. <span class="muted">That is normal after practising without a connection.</span>`);
+    if (n.why.includes('late')) out.push(`${what} arrived in one go. <span class="muted">That is normal after practicing without a connection.</span>`);
     return out.join('<br>');
   }
   const notesBox = (ctx, s) => { const list = notesOf(s);
-    return list.length ? `<div class="notes noprint${list.some(serious) ? ' odd' : ''}"><b>${list.some(serious) ? '⚠ Worth a look' : 'Practised without a connection?'}</b> <a class="small" href="${EDITION.help('teacher')}#notes" target="_blank" rel="noopener">What is this?</a>
-      <ul>${list.map(n => `<li><span class="muted">${new Date(whole(n.at) * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}:</span> ${noteText(ctx, n)}</li>`).join('')}</ul><button class="btn ghost small" data-seen>Seen: remove</button></div>` : ''; };
+    return list.length ? `<div class="notes noprint${list.some(serious) ? ' odd' : ''}"><b>${list.some(serious) ? '⚠ Worth a look' : 'Practiced without a connection?'}</b> <a class="small" href="${EDITION.help('teacher')}#notes" target="_blank" rel="noopener">What is this?</a>
+      <ul>${list.map(n => `<li><span class="muted">${new Date(whole(n.at) * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}:</span> ${noteText(ctx, n)}</li>`).join('')}</ul><button class="btn ghost small" data-seen>Seen: remove</button></div>` : ''; };
 
   const wholeCourse = id => `all lessons, in ${C.gen.OPEN.includes(id) ? 'any ' : ''}order`;
   // Choosing courses, and optionally particular lessons within a course. value null = every course; picks =
-  // {course: [lesson ids]}: a course listed shows only those lessons, all open straight away.
+  // {course: [lesson ids]}: a course listed shows only those lessons, all open right away.
   function coursePicker(ctx, name, value, picks) {
     const all = !value, has = id => all || value.includes(id), ids = Object.keys(ctx.tracks), pk = picks || {};
     const n = id => { const s = suggested(ctx, id).length; return s ? ` <span class="gtag">${s} for ${GRADES.name(ctx.classGrade)}</span>` : ''; };
@@ -53,9 +53,9 @@ const CLASSES = (() => {
     return `<div class="courses" data-picker="${name}" data-picks="${ctx.esc(JSON.stringify(pk))}">
       <label class="chk allc"><input type="checkbox" data-all ${all ? 'checked' : ''}> <span><b>Every course</b>, including any added later</span></label>
       <div class="cgrid">${['reading', 'ear', 'theory', 'perform'].filter(id => ctx.tracks[id]).map(box).join('')}${ids.filter(id => !['reading', 'ear', 'theory', 'perform'].includes(id)).map(box).join('')}</div>
-      <p class="muted small">Open “all lessons, in order” under a course to choose particular lessons instead: only those appear for the student, and all of them are open straight away. Otherwise each lesson opens when the one before it is passed; in Preparing for an Audition/Performance they are all open from the start.${!GRADES.valid(ctx.classGrade) ? ' Set the class\'s grade level to see the lessons suggested for it first.' : ''}</p></div>`;
+      <p class="muted small">Open “all lessons, in order” under a course to choose particular lessons instead: only those appear for the student, and all of them are open right away. Otherwise each lesson opens when the one before it is passed; in Preparing for an Audition/Performance they are all open from the start.${!GRADES.valid(ctx.classGrade) ? ' Set the class\'s grade level to see the lessons suggested for it first.' : ''}</p></div>`;
   }
-  // Read a picker back; calls onChange({ allowed, picks }) whenever something is ticked or cleared.
+  // Read a picker back; calls onChange({ allowed, picks }) whenever something is checked or cleared.
   function wirePicker(root, onChange, ctx) {
     ctx = ctx || wirePicker.ctx;
     const all = $('[data-all]', root), boxes = [...root.querySelectorAll('[data-c]')];
@@ -71,13 +71,13 @@ const CLASSES = (() => {
       lbox.dataset.ok = '1';
       const list = ctx.lessons.filter(l => l.track === course), mine = picks[course] || [], first = suggested(ctx, course), G = first.length ? GRADES.name(ctx.classGrade) : '';
       const line = l => `<label class="chk"><input type="checkbox" data-l="${l.id}" ${mine.includes(l.id) ? 'checked' : ''} ${picks[course] ? '' : 'disabled'}> <span>${list.indexOf(l) + 1}. ${ctx.esc(l.title)}${first.includes(l) ? '' : gradeTag(l)}</span></label>`;
-      lbox.innerHTML = `<label class="chk"><input type="checkbox" data-only ${picks[course] ? 'checked' : ''}> <span><b>Only the lessons ticked below</b>, all open straight away</span></label>
-        <div class="llist" ${picks[course] ? '' : 'data-off'}>${first.length ? `<div class="gfirst"><p class="lvl">Suggested for ${G}</p> <button type="button" class="btn ghost small" data-gall>Tick all ${first.length}</button><div class="gl">${first.map(line).join('')}</div></div>` : GRADES.valid(ctx.classGrade) ? `<p class="muted small">No lesson in this course is suggested for ${GRADES.name(ctx.classGrade)}.</p>` : ''}${
+      lbox.innerHTML = `<label class="chk"><input type="checkbox" data-only ${picks[course] ? 'checked' : ''}> <span><b>Only the lessons checked below</b>, all open right away</span></label>
+        <div class="llist" ${picks[course] ? '' : 'data-off'}>${first.length ? `<div class="gfirst"><p class="lvl">Suggested for ${G}</p> <button type="button" class="btn ghost small" data-gall>Check all ${first.length}</button><div class="gl">${first.map(line).join('')}</div></div>` : GRADES.valid(ctx.classGrade) ? `<p class="muted small">No lesson in this course is suggested for ${GRADES.name(ctx.classGrade)}.</p>` : ''}${
           C.byLevel(list.filter(l => !first.includes(l))).map(([lv, ls]) => { const name = first.length ? 'Other lessons' + (lv ? ': ' + lv.toLowerCase() : '') : lv; return (name ? `<p class="lvl">${name}</p>` : '') + ls.map(line).join(''); }).join('')}</div><span class="fb"></span>`;
       const only = $('[data-only]', lbox), ls = [...lbox.querySelectorAll('[data-l]')], msg = $('.fb', lbox), sum = $('.lsum', d);
       const save = () => {
         const got = ls.filter(x => x.checked).map(x => x.dataset.l);
-        if (only.checked && !got.length) { msg.className = 'fb bad'; msg.textContent = 'Tick at least one lesson.'; return; }
+        if (only.checked && !got.length) { msg.className = 'fb bad'; msg.textContent = 'Check at least one lesson.'; return; }
         msg.className = 'fb'; msg.textContent = '';
         if (only.checked) picks[course] = got; else delete picks[course];
         sum.textContent = picks[course] ? lessonNums(ctx, course, picks[course]) : wholeCourse(course);
@@ -86,7 +86,7 @@ const CLASSES = (() => {
       };
       only.onchange = () => { ls.forEach(x => (x.disabled = !only.checked)); $('.llist', lbox).toggleAttribute('data-off', !only.checked); if (only.checked && !ls.some(x => x.checked)) ls[0].checked = true; save(); };
       ls.forEach(x => (x.onchange = save));
-      const every = $('[data-gall]', lbox);                  // all the lessons suggested for the class's grade, added to what is ticked
+      const every = $('[data-gall]', lbox);                  // all the lessons suggested for the class's grade, added to what is checked
       if (every) every.onclick = () => { only.checked = true; ls.forEach(x => { x.disabled = false; if (first.some(l => l.id === x.dataset.l)) x.checked = true; }); $('.llist', lbox).removeAttribute('data-off'); save(); };
     }));
     return value;
@@ -107,7 +107,7 @@ const CLASSES = (() => {
         <p class="muted">There is a private link for that. Open it on your phone, or point the phone's camera at the code beside it, and OpenEtude opens there without a login. You'll find it on the computer OpenEtude is installed on, in <b>Phones, backups and settings</b>, under <b>Phones and tablets</b>.</p></details>
       <details class="stage" id="more"><summary><b>Use OpenEtude with several people</b></summary>
         <p class="muted">This OpenEtude is set up for one person, so there are no accounts. If several people are going to use it, such as your family, set it up again:</p>
-        <ol class="muted"><li>Save a backup file on the <a href="#/progress">Progress page</a>, to be safe.</li><li>Remove OpenEtude from its computer, but keep the profiles when it asks about them.</li><li>Install it again, and check the box for a multi-person installation.</li><li>Create your account. What you have practised so far goes into it.</li></ol>
+        <ol class="muted"><li>Save a backup file on the <a href="#/progress">Progress page</a>, to be safe.</li><li>Remove OpenEtude from its computer, but keep the profiles when it asks about them.</li><li>Install it again, and check the box for a multi-person installation.</li><li>Create your account. What you have practiced so far goes into it.</li></ol>
         <p class="muted small">The <a href="${EDITION.help()}#signin" target="_blank" rel="noopener">guide</a> describes each step.</p></details>`;
   function profile(el, ctx) {
     const me = ACCOUNT.current(), r = ACCOUNT.record(me.username), teacher = me.teacher && ACCOUNT.record(me.teacher);
@@ -120,7 +120,7 @@ const CLASSES = (() => {
       <div class="stage"><table class="plain">
         ${!alone ? `<tr><th>Username</th><td>@${ctx.esc(me.username)}</td></tr>` : ''}
         ${room ? `<tr><th>Account</th><td>${kind}</td></tr>` : ''}
-        ${r.created ? `<tr><th>Created</th><td>${r.created}</td></tr>` : ''}
+        ${r.created ? `<tr><th>Created</th><td>${TUTOR.longDay(r.created.slice(0, 10))}</td></tr>` : ''}
         ${own && email ? `<tr><th>Email</th><td>${ctx.esc(email)}${mailed ? (coded ? ' <span class="muted">(confirmed)</span>' : ' <span class="muted">(not confirmed yet)</span>') : ''}</td></tr>` : ''}
         ${teacher ? `${ACCOUNT.myClass() ? `<tr><th>Class</th><td>${ctx.esc(ACCOUNT.myClass().name)}</td></tr>` : ''}<tr><th>Teacher</th><td>${ctx.esc(teacher.first)}</td></tr><tr><th>Your lessons</th><td>${courseNames(ctx, me.allowed, me.picks)}</td></tr>` : ''}
       </table>
@@ -234,12 +234,12 @@ const CLASSES = (() => {
   // ---------- teacher: their classes (#/teacher) and one class (#/teacher/<id>) ----------
   // ---------- how a class is doing (schools) ----------
   // A class page has a line for each student, and it and their cards keep up to date while the page is open: every few seconds the server
-  // is asked who is practising, and for the progress that has arrived since. (Practice arrives every 15 seconds, a test's answers one by one.)
+  // is asked who is practicing, and for the progress that has arrived since. (Practice arrives every 15 seconds, a test's answers one by one.)
   const EVERY = 10000, NOW = 45;                             // milliseconds from one question to the next; practice this many seconds ago is going on now
   let heard = { ago: {}, at: 0 }, turn = 0;                          // the last answer { now: the server's time, ago: { student: seconds }, all: [student, …] }, when it came (at), and whether the last question failed (lost)
   const isNow = u => heard.ago[u] + (performance.now() - heard.at) / 1000 <= NOW;
   const nowIn = list => list.filter(s => isNow(s.username)).length;
-  // Asks once. The reply's `students` holds what is new since the last answer (since: null for nothing but who is practising). An answer
+  // Asks once. The reply's `students` holds what is new since the last answer (since: null for nothing but who is practicing). An answer
   // that comes after 20 seconds, or after another question was asked (for another class), is not used.
   async function ask(cls, since) {
     const mine = ++turn, late = new Promise((_, no) => setTimeout(no, 20000));
@@ -266,16 +266,16 @@ const CLASSES = (() => {
     poke = go; next();
   }
   const weekOf = s => { const w = readFrom(s.username, () => EXTRAS.weekStats(), noWeek); return { ...w, met: w.min >= w.goal.min && w.days >= w.goal.days }; };
-  // One student's cells in the table: when they last practised and this week's total, what they missed most, and their last test.
+  // One student's cells in the table: when they last practiced and this week's total, what they missed most, and their last test.
   function cells(ctx, s) {
     const g = s.trouble ? null : readFrom(s.username, () => EXTRAS.glance({ ...ctx, tracks: only(ctx.tracks, s.allowed) }), null), w = weekOf(s), now = isNow(s.username);
     if (!g) return '<td colspan="3" class="muted">This student\'s saved progress is damaged, so it can\'t be shown.</td>';
-    const when = now ? `<b class="live">Practising now</b>${g.here ? `<br>${g.here}` : ''}` : g.last == null ? '<span class="muted">Not started yet</span>' : g.last === 0 ? 'Today' : g.last === 1 ? 'Yesterday' : `${g.last} days ago`;
+    const when = now ? `<b class="live">Practicing now</b>${g.here ? `<br>${g.here}` : ''}` : g.last == null ? '<span class="muted">Not started yet</span>' : g.last === 0 ? 'Today' : g.last === 1 ? 'Yesterday' : `${g.last} days ago`;
     const o = g.open, going = o && now && g.at === o.id, count = o ? `${o.answered} of ${o.of} answered, ${o.right} right` : '', small = t => `<br><span class="muted small">${t}</span>`;
     const test = going ? `<b class="live">In a test</b><br>${o.title}${small(count)}` : [g.test ? `<span class="badge g${ctx.grade(g.test.pct)}">${g.test.pct}%</span> ${g.test.title}` : o ? '' : '<span class="muted">None yet</span>', o ? `<span class="muted small">Unfinished: ${o.title}, ${count}</span>` : ''].filter(Boolean).join('<br>');
     return `<td data-label="Practice">${when}${small(`${w.min} of ${w.goal.min} min this week, ${w.days} of ${w.goal.days} days${w.met ? '&nbsp;✓' : ''}`)}</td><td data-label="Needs work">${g.weak.join('<br>') || '<span class="muted">Nothing so far</span>'}</td><td data-label="Latest test">${test}</td>`;
   }
-  const liveLine = list => (heard.lost ? '<b>The server can\'t be reached just now</b>, so this may be out of date.' : `${nowIn(list) ? `<b class="live">${nowIn(list)} practising now</b>. ` : 'Nobody is practising just now. '}This page keeps itself up to date.`)
+  const liveLine = list => (heard.lost ? '<b>The server can\'t be reached just now</b>, so this may be out of date.' : `${nowIn(list) ? `<b class="live">${nowIn(list)} practicing now</b>. ` : 'Nobody is practicing just now. '}This page keeps itself up to date.`)
     + (heard.all && heard.all.join() !== list.map(s => s.username).sort().join() ? ' <b>The class list has changed:</b> press ↻ Refresh.' : '');
 
   async function teacher(el, ctx, cls) {
@@ -299,7 +299,7 @@ const CLASSES = (() => {
           <p>${kids.length} student${kids.length === 1 ? '' : 's'}${kids.length ? ` · <b>${met}</b> met this week's goal` : ''}<span data-now="${ctx.esc(k.id)}"></span>${(n => (n ? ` · <b class="oddcount">⚠ ${n} to look at</b>` : ''))(kids.filter(s => notesOf(s).some(serious)).length)}</p>
           <p class="muted small">${GRADES.valid(k.grade) ? GRADES.name(k.grade) + ' · ' : ''}Goal: ${k.classGoal ? `${k.classGoal.min} min on ${k.classGoal.days} days a week` : 'not set'} · Lessons: ${courseNames(ctx, Array.isArray(k.classDefault) ? k.classDefault : null, k.classPicks)}</p></a>`; }).join('') || '<div class="stage"><p>No classes yet. Create your first one below.</p></div>'}
       <form class="stage noprint" id="ncf"><h2>New class</h2><div class="row"><input id="ncname" class="wide" maxlength="60" placeholder="Class name, such as Grade 5 Violin"><label class="chk">Grade level ${gradeSelect('ncgrade')}</label><button class="btn" type="submit">Create class</button></div><div class="fb" id="ncmsg"></div></form>`;
-    const show = () => el.querySelectorAll('[data-now]').forEach(x => { const n = nowIn(ACCOUNT.studentsOf(me.username, x.dataset.now)); x.innerHTML = n ? ` · <b class="live">${n} practising now</b>` : ''; });
+    const show = () => el.querySelectorAll('[data-now]').forEach(x => { const n = nowIn(ACCOUNT.studentsOf(me.username, x.dataset.now)); x.innerHTML = n ? ` · <b class="live">${n} practicing now</b>` : ''; });
     show(); follow(null, $('#ncf', el), show);
     $('#ncf', el).onsubmit = async e => { e.preventDefault(); try { const g = ($('#ncgrade', el) || {}).value, id = await ACCOUNT.createClass($('#ncname', el).value, g ? +g : null); location.hash = '#/teacher/' + id; } catch (err) { flash($('#ncmsg', el), err.message, false); } };
   }
@@ -308,7 +308,7 @@ const CLASSES = (() => {
     if (!k) return classList(el, ctx);
     ctx = { ...ctx, classGrade: GRADES.valid(k.grade) ? k.grade : null };
     const sctx = { ...ctx, compact: true }, others = all.filter(c => c.id !== cls);
-    const headOf = s => { const w = weekOf(s); return `<span class="${w.met ? 'met' : ''}">${isNow(s.username) ? '<b class="live">Practising now</b> · ' : ''}This week: <b>${w.min} min</b> on <b>${w.days}</b> day${w.days === 1 ? '' : 's'} <span class="muted">(goal ${w.goal.min} min, ${w.goal.days} days)</span>${w.met ? ' ✓' : ''}</span>`; };
+    const headOf = s => { const w = weekOf(s); return `<span class="${w.met ? 'met' : ''}">${isNow(s.username) ? '<b class="live">Practicing now</b> · ' : ''}This week: <b>${w.min} min</b> on <b>${w.days}</b> day${w.days === 1 ? '' : 's'} <span class="muted">(goal ${w.goal.min} min, ${w.goal.days} days)</span>${w.met ? ' ✓' : ''}</span>`; };
     const summaryOf = s => (s.trouble ? unreadable : readFrom(s.username, () => EXTRAS.summaryHtml({ ...sctx, tracks: only(ctx.tracks, s.allowed) }), unreadable));
     const card = s => {
       return `<div class="stage student" data-u="${ctx.esc(s.username)}">
@@ -317,7 +317,7 @@ const CLASSES = (() => {
         <details><summary>Weekly summary</summary><div class="summary">${summaryOf(s)}</div></details>
         <details class="tests"><summary>Recent tests: questions and answers</summary><div></div></details>
         <details class="lessonsbox"><summary>Lessons available to ${ctx.esc(s.first)}: ${courseNames(ctx, s.allowed || null, s.picks)}</summary><p class="muted small">Set here for ${ctx.esc(s.first)} alone; students cannot change their own lessons.</p>${coursePicker(ctx, s.username, s.allowed || null, s.picks)}<div class="fb"></div></details>
-        <div class="row"><span class="muted small">Joined ${s.created || 'before this was recorded'}</span><span class="grow"></span>
+        <div class="row"><span class="muted small">Joined ${/^\d{4}-\d\d-\d\d$/.test(s.created || '') ? new Date(s.created + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'before this was recorded'}</span><span class="grow"></span>
           ${others.length ? `<label class="chk small">Move to <select data-move><option value="">…</option>${others.map(o => `<option value="${ctx.esc(o.id)}">${ctx.esc(o.name)}</option>`).join('')}</select></label>` : ''}
           ${ACCOUNT.classroom() && (s.login === 'sso' || ACCOUNT.providers().length) ? '<span class="muted small">Signs in with their school account</span>' : '<button class="btn ghost small" data-pw>Reset password</button>'}<button class="btn ghost danger small" data-del>Delete profile</button></div><div class="fb"></div></div>`;
     };
@@ -336,7 +336,7 @@ const CLASSES = (() => {
         <p class="muted">The school grade this class is in. When you choose lessons, below or on a student's card, the ones suggested for that grade come first. Students don't see it. <a href="${EDITION.help('teacher')}#grades" target="_blank" rel="noopener">Where the suggestions come from</a></p>
         <div class="row"><label class="chk">Grade level ${gradeSelect('cgrade', k.grade)}</label><span class="fb" id="cgrmsg"></span></div></div>
       <div class="stage noprint"><h2>Lessons available</h2>
-        <p class="muted">Students see only the courses you tick; everything else is hidden and cannot be opened. This sets what new students in this class start with; <b>Apply to everyone</b> also sets it for every student in the class now. You can also give one student different lessons on their card below.</p>
+        <p class="muted">Students see only the courses you check; everything else is hidden and cannot be opened. This sets what new students in this class start with; <b>Apply to everyone</b> also sets it for every student in the class now. You can also give one student different lessons on their card below.</p>
         ${coursePicker(ctx, '__default', Array.isArray(k.classDefault) ? k.classDefault : null, k.classPicks)}
         <div class="row"><button class="btn ghost" id="applyall" ${list.length ? '' : 'disabled'}>Apply to everyone</button><span class="fb" id="dmsg"></span></div></div>
       <h2 class="rosterhead">Students${list.length ? ` (${list.length})` : ''}</h2>
@@ -406,7 +406,7 @@ const CLASSES = (() => {
   // ---------- an invite link, opened while signed in ----------
   function join(el, ctx, code) {
     const me = ACCOUNT.current(), t = ACCOUNT.teacherByInvite(code);
-    if (!t) { el.innerHTML = `<section class="hero"><h1>Invite link</h1><p>This invite link is not valid any more. Ask your teacher for a new one.</p><p><a class="btn" href="#/">Home</a></p></section>`; return; }
+    if (!t) { el.innerHTML = `<section class="hero"><h1>Invite link</h1><p>This invite link is not valid anymore. Ask your teacher for a new one.</p><p><a class="btn" href="#/">Home</a></p></section>`; return; }
     const already = !!me.teacher && (ACCOUNT.myClass() || {}).name === t.className && (ACCOUNT.record(me.teacher) || {}).first === t.first;
     el.innerHTML = `<section class="hero"><h1>${ctx.esc(t.className || t.first + "'s class")}</h1><p class="muted">${ctx.esc(t.first)}'s class</p>
       <p>You are signed in as <b>${ctx.esc(me.first)}</b> (@${ctx.esc(me.username)}).</p>
@@ -429,7 +429,7 @@ const CLASSES = (() => {
       <label>Web address students use<input id="sbase" value="${e(st.base_url || location.origin)}" spellcheck="false"></label>
       <p class="muted small">The address of this OpenEtude as students will reach it, for example https://music.your-school.org. Single sign-on sends people back to it, so it must not change.</p>
       ${prov('google', () => '<p class="muted small">Google Cloud Console → APIs &amp; Services → Credentials → Create OAuth client ID (Web application).</p>')}
-      ${prov('microsoft', p => `<p class="muted small">Microsoft Entra admin centre → App registrations → New registration (Web).</p><label>Tenant (directory) ID, or "organizations"<input data-f="tenant" value="${e(p.tenant || 'organizations')}" spellcheck="false"></label>`)}
+      ${prov('microsoft', p => `<p class="muted small">Microsoft Entra admin center → App registrations → New registration (Web).</p><label>Tenant (directory) ID, or "organizations"<input data-f="tenant" value="${e(p.tenant || 'organizations')}" spellcheck="false"></label>`)}
       ${prov('oidc', p => `<label>Name shown on the button<input data-f="name" value="${e(p.name || '')}"></label><label>Issuer address<input data-f="issuer" value="${e(p.issuer || '')}" placeholder="https://…" spellcheck="false"></label>`)}
       <label>Allowed email domains <small class="muted">(optional, comma-separated; e.g. your-school.org)</small><input id="sdomains" value="${e((st.domains || []).join(', '))}" spellcheck="false"></label>
       <label class="chk"><input type="checkbox" id="spass" ${st.passwords !== false ? 'checked' : ''}> Students and teachers may also sign in with an OpenEtude password (for schools without single sign-on). The admin can always use a password.</label>
@@ -453,8 +453,8 @@ const CLASSES = (() => {
   function wireRoster(root) { root.querySelectorAll('input[type=file][data-for]').forEach(i => (i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => ($('#' + i.dataset.for, root).value = r.result); r.readAsText(f); })); }
   const rosterResult = r => r ? `${r.created.length} added, ${r.updated.length} updated${r.errors.length ? `, ${r.errors.length} not imported: ${r.errors.slice(0, 8).join('; ')}${r.errors.length > 8 ? '…' : ''}` : ''}.` : '';
 
-  // ---------- classroom copy: the school's name, logo, colour and options ----------
-  // part 'look' (name, logo, colour), 'options' (sign-in note, support email) or both. Courses and the weekly goal
+  // ---------- classroom copy: the school's name, logo, color and options ----------
+  // part 'look' (name, logo, color), 'options' (sign-in note, support email) or both. Courses and the weekly goal
   // are each teacher's to choose for their class (the class page).
   function schoolFields(ctx, sc, part) {
     const e = ctx.esc, look = part !== 'options', opts = part !== 'look';
@@ -464,7 +464,7 @@ const CLASSES = (() => {
         <div><label class="btn ghost small">Choose a logo<input type="file" id="sclogo" accept="image/png,image/jpeg,image/webp" hidden></label>
         <button type="button" class="btn ghost small" id="sclogorm" ${sc.logo ? '' : 'hidden'}>Remove</button>
         <p class="muted small">PNG, JPEG or WebP, under 600 KB. Shown on the sign-in page and at the top of every page.</p></div></div>
-      <label>School colour <input type="color" id="sccolor" value="${e(sc.color || '#b24a22')}"> <span class="muted small">used for buttons and links, a little lighter or darker where it would be hard to read</span></label>` : ''}${opts ? `
+      <label>School color <input type="color" id="sccolor" value="${e(sc.color || '#b24a22')}"> <span class="muted small">used for buttons and links, a little lighter or darker where it would be hard to read</span></label>` : ''}${opts ? `
       <label>Note on the sign-in page <small class="muted">(optional)</small><textarea id="scwelcome" rows="2" maxlength="300" placeholder="Welcome to music practice at Riverside! Sign in with your school account.">${e(sc.welcome || '')}</textarea></label>
       <label>Support email <small class="muted">(offered to anyone who cannot sign in)</small><input id="scsupport" type="email" maxlength="120" value="${e(sc.support || '')}" placeholder="helpdesk@your-school.org" spellcheck="false" autocapitalize="none"></label>` : ''}</div>`;
   }
@@ -514,7 +514,7 @@ const CLASSES = (() => {
           <label>Web address students will use<input id="sbase" value="${e(location.origin)}" spellcheck="false"></label>
           <p class="muted small">For example https://music.your-school.org. Sign-in services send people back here, so it must stay the same.</p>
           ${svc('google', 'Google Workspace', 'Google Cloud Console → APIs &amp; Services → Credentials → Create OAuth client ID (Web application); OAuth consent screen: Internal.', '')}
-          ${svc('microsoft', 'Microsoft 365', 'Microsoft Entra admin centre → App registrations → New registration (Web); add a client secret.', '<label>Directory (tenant) ID <small class="muted">(paste yours so that only your school\'s accounts can sign in; “organizations” accepts any organisation)</small><input data-f="tenant" value="organizations" spellcheck="false"></label>')}
+          ${svc('microsoft', 'Microsoft 365', 'Microsoft Entra admin center → App registrations → New registration (Web); add a client secret.', '<label>Directory (tenant) ID <small class="muted">(paste yours so that only your school\'s accounts can sign in; “organizations” accepts any organization)</small><input data-f="tenant" value="organizations" spellcheck="false"></label>')}
           ${svc('oidc', 'Another OpenID Connect service', 'Its issuer address, client ID and client secret.', '<label>Name shown on the button<input data-f="name" placeholder="School login"></label><label>Issuer address<input data-f="issuer" placeholder="https://…" spellcheck="false"></label>')}
           ${svc('none', 'No single sign-on: OpenEtude passwords only', 'Teachers and students sign in with a username and password from the roster or an invite link. Single sign-on can be added later.', '')}
           <label>School email domains <small class="muted">(optional, comma-separated; only these accounts are accepted)</small><input id="sdomains" placeholder="your-school.org" spellcheck="false"></label>
@@ -675,7 +675,7 @@ const CLASSES = (() => {
         <td><b>${ctx.esc(a.first)}</b><br><small class="muted">@${ctx.esc(a.username)}${a.email ? ' · ' + ctx.esc(a.email) : ''}</small></td>
         <td>${a.role === 'admin' ? 'Admin' : `<select data-role><option value="student" ${a.role === 'student' ? 'selected' : ''}>Learner</option><option value="teacher" ${a.role === 'teacher' ? 'selected' : ''}>Teacher</option></select>`}</td>
         <td>${a.role === 'student' ? `<select data-class><option value="">No class</option>${teachers.map(t => t.classes.length ? `<optgroup label="${ctx.esc(t.first)}">${t.classes.map(k => `<option value="${ctx.esc(t.username + '|' + k.id)}" ${a.teacher === t.username && a.cls === k.id ? 'selected' : ''}>${ctx.esc(k.name)} — ${ctx.esc(t.first)}</option>`).join('')}</optgroup>` : '').join('')}</select>` : a.role === 'teacher' ? `${a.classes.length} class${a.classes.length === 1 ? '' : 'es'}, ${a.students} student${a.students === 1 ? '' : 's'}` : ''}</td>
-        <td class="small">${a.created || ''}</td>
+        <td class="small">${TUTOR.longDay((a.created || '').slice(0, 10))}</td>
         <td class="acts">${(a.login === 'sso' || ACCOUNT.providers().length) && a.username !== me.username ? '<span class="muted small">school account</span> ' : `<button class="btn ghost small" data-pw>${a.username === me.username ? 'Change my password' : a.login === 'sso' ? 'Add a password' : 'Reset password'}</button>`}${a.username === me.username ? '' : '<button class="btn ghost danger small" data-del>Delete</button>'}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No accounts match.</td></tr>';
       $('#acount', el).textContent = `${all.length} account${all.length === 1 ? '' : 's'}: ${teachers.length} teacher${teachers.length === 1 ? '' : 's'}, ${all.filter(a => a.role === 'student').length} learner${all.filter(a => a.role === 'student').length === 1 ? '' : 's'} (${all.filter(a => a.teacher).length} in a class), 1 admin.`;
       el.querySelectorAll('#arows tr[data-u]').forEach(tr => {
@@ -704,7 +704,7 @@ const CLASSES = (() => {
     el.innerHTML = `<h1>🛠 Account admin</h1>
       <p class="muted" id="acount"></p>
       <details class="stage"><summary><b>Import a roster</b></summary><form id="rosf" class="loginform wideform" style="margin-top:12px">${rosterBox('aroster')}<div class="fb" id="rmsg"></div><button class="btn" type="submit">Import</button></form></details>
-      <details class="stage" id="schoolbox"><summary><b>School settings</b> <span class="muted">— name, logo, colour, sign-in note, support email</span></summary><div class="loginform wideform" style="margin-top:12px">${schoolFields(ctx, ACCOUNT.school(), 'all')}<div class="fb" id="scmsg"></div><button class="btn" id="scsave">Save school settings</button></div></details>
+      <details class="stage" id="schoolbox"><summary><b>School settings</b> <span class="muted">— name, logo, color, sign-in note, support email</span></summary><div class="loginform wideform" style="margin-top:12px">${schoolFields(ctx, ACCOUNT.school(), 'all')}<div class="fb" id="scmsg"></div><button class="btn" id="scsave">Save school settings</button></div></details>
       ${passwordBox()}
       <details class="stage" id="setbox"><summary><b>Sign-in settings</b></summary><div id="setform" class="loginform wideform" style="margin-top:12px"><p class="muted">Loading…</p></div></details>
       <details class="stage" ${ACCOUNT.accounts().length <= 1 ? 'open' : ''}><summary><b>Add a teacher</b></summary>

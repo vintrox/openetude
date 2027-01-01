@@ -157,6 +157,7 @@ class Child:
             self.wanted = True
             if self.running():
                 return
+            self._end_the_rest()
             conf = STATE["conf"]
             self.trouble = None
             if HOME:
@@ -180,15 +181,15 @@ class Child:
         with self.lock:
             self.wanted = False
             p = self.proc
-            if not p or p.poll() is not None:
-                return
-            p.terminate()
-            try:
-                p.wait(8)
-            except subprocess.TimeoutExpired:
-                p.kill()
-                p.wait(5)
-            self.note("— OpenEtude stopped —")
+            if p and p.poll() is None:
+                p.terminate()
+                try:
+                    p.wait(8)
+                except subprocess.TimeoutExpired:
+                    p.kill()
+                    p.wait(5)
+                self.note("— OpenEtude stopped —")
+            self._end_the_rest()
 
     def restart(self):
         with self.lock:
@@ -309,6 +310,14 @@ class Child:
             k32.CloseHandle(h)
         except (OSError, AttributeError):
             pass
+
+    def _end_the_rest(self):
+        """On Windows, ending server.py leaves what it has started: Cloudflare's program would go on, and with it the address on the internet.
+        Closing their job object ends all of them. (Elsewhere server.py ends Cloudflare's program itself.)"""
+        job, self.job = self.job, None
+        if job:
+            import ctypes
+            ctypes.windll.kernel32.CloseHandle(job)
 
     # ---- asking the running server things, as the admin account ----
     def call(self, method, path, body=None, timeout=10):

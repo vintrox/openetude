@@ -3,6 +3,7 @@
   'use strict';
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const usDate = s => { const m = /^(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d))?/.exec(s || ''), d = m && new Date(m[1], m[2] - 1, m[3], m[4] || 12, m[5] || 0); return m ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + (m[4] ? ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '') : s || ''; };      // (the server says 2026-12-31 14:05)
   const say = (el, text, good) => { el.className = 'fb ' + (good ? 'good' : 'bad'); el.textContent = text || ''; };
   const quiet = el => { el.className = 'fb'; el.textContent = ''; };
   const bytes = n => n == null ? '—' : n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? Math.round(n / 1e6) + ' MB' : Math.round(n / 1e3) + ' KB';
@@ -88,7 +89,7 @@
     const cross = $('.cross', svg), dot = $('.dot', svg);
     cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.removeAttribute('hidden');
     dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.removeAttribute('hidden');
-    const t = times[i] ? new Date(times[i] * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+    const t = times[i] ? new Date(times[i] * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '';
     tip.textContent = `${FMT[svg.dataset.fmt](vals[i])} · ${t}`; tip.hidden = false;
     tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY - 34) + 'px';
   });
@@ -106,7 +107,7 @@
     const st = s.server, state = $('#state');
     state.className = 'pill ' + st.state;
     state.textContent = { running: '● Running', stopped: '■ Stopped', restarting: '↻ Restarting' }[st.state];
-    $('#state-detail').textContent = st.state === 'running' ? `${st.answering ? 'answering' : 'starting up…'} · up ${ago(Date.now() / 1000 - st.since)}${st.restarts ? ` · restarted itself ${st.restarts}×` : ''}` : st.state === 'stopped' ? (s.mode === 'home' ? 'Nobody can practise until it is started again.' : 'Teachers and students can\'t use OpenEtude until it is started.') : 'It stopped unexpectedly and is being started again; see the log below.';
+    $('#state-detail').textContent = st.state === 'running' ? `${st.answering ? 'answering' : 'starting up…'} · up ${ago(Date.now() / 1000 - st.since)}${st.restarts ? ` · restarted itself ${st.restarts}×` : ''}` : st.state === 'stopped' ? (s.mode === 'home' ? 'Nobody can practice until it is started again.' : 'Teachers and students can\'t use OpenEtude until it is started.') : 'It stopped unexpectedly and is being started again; see the log below.';
     document.querySelector('[data-act=start]').disabled = st.state === 'running';
     document.querySelector('[data-act=stop]').disabled = st.state === 'stopped';
     $('#urls').innerHTML = 'Open OpenEtude: ' + st.urls.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join(' · ') + (s.mode === 'home' ? addressLinks(s) : '');
@@ -125,7 +126,7 @@
       `<div class="tile"><div class="label">Computer CPU</div><div class="value">${pct(now.sys_cpu)}</div>${spark(h.map(p => p.sys_cpu), 'pct')}</div>`,
       `<div class="tile"><div class="label">Computer memory</div><div class="value">${bytes(mem)}</div>${meter(mem, now.mem_total)}<div class="sub">used of ${bytes(now.mem_total)}</div></div>`,
       `<div class="tile"><div class="label">Disk free</div><div class="value">${bytes(disk.free)}</div>${meter(disk.total - disk.free, disk.total)}<div class="sub">of ${bytes(disk.total)} · data ${bytes(s.data.size)}</div></div>`,
-      s.mode === 'home' ? `<div class="tile"><div class="label">Profiles</div><div class="value">${c.profiles}</div><div class="sub">${c.active_week} practised in the last 7 days</div></div>`
+      s.mode === 'home' ? `<div class="tile"><div class="label">Profiles</div><div class="value">${c.profiles}</div><div class="sub">${c.active_week} practiced in the last 7 days</div></div>`
         : `<div class="tile"><div class="label">People</div><div class="value">${c.students} <small class="muted">students</small></div><div class="sub">${c.teachers} teacher${c.teachers === 1 ? '' : 's'} · ${c.classes} class${c.classes === 1 ? '' : 'es'} · ${c.signed_in} signed in</div></div>`,
     ].join('');
     if ($('#log-follow').checked) loadLog();
@@ -321,7 +322,7 @@
     $('#panel-remote').checked = !!c.panel_remote;
     const t = s.tls;
     $('#tls-remove').hidden = !c.tls;
-    $('#tls-now').innerHTML = c.tls && t ? `<p><b class="${t.days_left < 0 ? 'cert-bad' : t.days_left < 30 ? 'cert-warn' : 'cert-ok'}">${t.days_left < 0 ? '✗ Expired' : t.days_left < 30 ? '⚠ Runs out soon' : '✓ In use'}</b> — for ${esc(t.names.join(', '))}, from ${esc(t.issuer || 'unknown')}${t.self_signed ? ' (self-signed: browsers will warn)' : ''}. Valid until ${esc(t.expires)} (${t.days_left} days).</p>` : '<p class="muted">No certificate: OpenEtude serves plain HTTP. Use your reverse proxy for HTTPS, or add the school\'s certificate here.</p>';
+    $('#tls-now').innerHTML = c.tls && t ? `<p><b class="${t.days_left < 0 ? 'cert-bad' : t.days_left < 30 ? 'cert-warn' : 'cert-ok'}">${t.days_left < 0 ? '✗ Expired' : t.days_left < 30 ? '⚠ Runs out soon' : '✓ In use'}</b> — for ${esc(t.names.join(', '))}, from ${esc(t.issuer || 'unknown')}${t.self_signed ? ' (self-signed: browsers will warn)' : ''}. Valid until ${esc(usDate(t.expires))} (${t.days_left} days).</p>` : '<p class="muted">No certificate: OpenEtude serves plain HTTP. Use your reverse proxy for HTTPS, or add the school\'s certificate here.</p>';
   }
   $('#addr-form').onsubmit = async e => {
     e.preventDefault();
@@ -355,7 +356,7 @@
     let j;
     try { j = await api('/api/backups'); } catch (e) { return say($('#backups-msg'), e.message); }
     $('#daily').innerHTML = j.daily.length ? `<tr><th>Day</th><th>Size</th><th></th></tr>` + j.daily.map(b => `<tr><td>${esc(b.name.slice(9, 19))}</td><td>${bytes(b.size)}</td><td class="acts"><button class="btn ghost small" data-roll="${esc(b.name)}" data-kind="daily">Roll back to this day</button></td></tr>`).join('') : '<tr><td class="muted">No daily copies yet: the first is made the day after the first change.</td></tr>';
-    $('#points').innerHTML = j.points.length ? `<tr><th>Made</th><th>Why</th><th>Size</th><th></th></tr>` + j.points.map(b => `<tr><td>${esc(b.when)}</td><td>${esc(b.name.replace(/^[\d-]+-|\.zip$/g, '').replace(/-/g, ' '))}</td><td>${bytes(b.size)}</td><td class="acts"><button class="btn ghost small" data-roll="${esc(b.name)}" data-kind="point">Restore</button></td></tr>`).join('') : '<tr><td class="muted">None yet.</td></tr>';
+    $('#points').innerHTML = j.points.length ? `<tr><th>Made</th><th>Why</th><th>Size</th><th></th></tr>` + j.points.map(b => `<tr><td>${esc(usDate(b.when))}</td><td>${esc(b.name.replace(/^[\d-]+-|\.zip$/g, '').replace(/-/g, ' '))}</td><td>${bytes(b.size)}</td><td class="acts"><button class="btn ghost small" data-roll="${esc(b.name)}" data-kind="point">Restore</button></td></tr>`).join('') : '<tr><td class="muted">None yet.</td></tr>';
   }
   $('[data-pane=backups]').addEventListener('click', async e => {
     const b = e.target.closest('[data-roll]'); if (!b) return;

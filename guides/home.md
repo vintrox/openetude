@@ -1,14 +1,14 @@
 <!-- Made from editions/home/web/guides/home.html by tools/guides.js: change that one. -->
 For home users
 <h1>OpenEtude Home — Guide</h1>
-<p>How to sign in, work through lessons, practise with the app listening, set up your computer, phone or tablet, look after your copy, and sort out the problems people run into most.</p>
+<p>How to sign in, work through lessons, practice with the app listening, set up your computer, phone or tablet, look after your copy, and sort out the problems people run into most.</p>
 <b>Contents</b>
 <ol>
 <li><a href="#signin">Your profile</a></li>
 <li><a href="#around">Finding your way around</a></li>
 <li><a href="#lesson">Doing a lesson</a></li>
 <li><a href="#listen">Playing with the app listening</a></li>
-<li><a href="#more">More ways to practise</a></li>
+<li><a href="#more">More ways to practice</a></li>
 <li><a href="#devices">Setting up your computer, phone or tablet</a></li>
 <li><a href="#admin">Looking after OpenEtude</a></li>
 <li><a href="#trouble">If something goes wrong</a></li>
@@ -24,14 +24,14 @@ For home users
 <li>Save a backup file, on the <b>📈 Progress</b> page under <b>Back up and restore</b>.</li>
 <li><a href="#remove">Remove OpenEtude</a>, but keep the profiles when it asks about them.</li>
 <li>Install it again, and check the box for a multi-person installation.</li>
-<li>Create your account on that computer. What you have practised so far goes into it. (If you deleted the profiles, or have a new computer, restore the backup file on the <b>📈 Progress</b> page.)</li>
+<li>Create your account on that computer. What you have practiced so far goes into it. (If you deleted the profiles, or have a new computer, restore the backup file on the <b>📈 Progress</b> page.)</li>
 </ol></li>
 <li><b>To change from several people to one,</b> do the same, but leave the box empty. That works when only one account is left: the others are deleted first, each on its own profile page.</li>
 <li><b>If it asks for your email address,</b> a 9-digit code is sent to it. Type the code in to finish. It can take a minute; check the spam folder too.</li>
 <li><b>The first time you sign in,</b> a short tour shows you where everything is. You can skip it at any point, and take it whenever you like with <b>👋 Take the tour</b> on your profile page.</li>
 <li><b>Forgotten your password?</b> Choose <b>Forgot password?</b> on the sign-in page. If your copy sends emails, you get a code. If not, reset it on the computer that runs OpenEtude, or ask whoever looks after it.</li>
 <li><b>Your name</b> at the top (or <b>Profile</b>, if you haven't given one) opens your profile. There you can change your name, email address or password, or delete your profile.</li>
-<li><b>Colours and accessibility</b>, also on your profile page, has nine colour themes (two of them high contrast), larger text and music, plain letters with more space, and blue and orange instead of green and red for right and wrong. Everybody chooses for themselves, and the choice follows them to every device they sign in on. This guide changes with it. Paper is always printed in dark on white.</li>
+<li><b>Colors and accessibility</b>, also on your profile page, has nine color themes (two of them high contrast), larger text and music, plain letters with more space, and blue and orange instead of green and red for right and wrong. Everybody chooses for themselves, and the choice follows them to every device they sign in on. This guide changes with it. Paper is always printed in dark on white.</li>
 <li>On a shared computer, press <b>Sign out</b> when you finish.</li>
 </ul>
 <h2 id="around">2. Finding your way around</h2>
@@ -64,18 +64,18 @@ For home users
 <li><b>Your instrument and the microphone:</b> press <b>🎤 Turn on microphone</b> and allow it when the browser asks.</li>
 <li><b>A USB MIDI keyboard:</b> connect it on the <b>Input</b> page. It's the most accurate option for piano.</li>
 <li><b>The on-screen keys or fretboard:</b> click or tap them. Handy when your instrument isn't nearby.</li>
-<li>Practise in a <b>quiet room</b>, and <b>tune first</b> with the <b>Tuner</b>. It takes one string at a time and shows which peg to turn, and which way.</li>
+<li>Practice in a <b>quiet room</b>, and <b>tune first</b> with the <b>Tuner</b>. It takes one string at a time and shows which peg to turn, and which way.</li>
 <li>Wear <b>headphones</b> when an exercise plays a backing track, so the app only hears you.</li>
 <li>Run <b>✅ Check my set-up</b> on the <b>Input</b> page once. It takes a minute.</li>
 <li>In metronome exercises, <b>▶ Listen first</b> plays the example, and <b>⏺ Record yourself</b> lets you listen back.</li>
 </ul>
-<h2 id="more">5. More ways to practise</h2>
+<h2 id="more">5. More ways to practice</h2>
 <ul>
 <li><b>🔁 Today's review</b> brings back what you got wrong before, until you've got it.</li>
 <li><b>🎲 Practice room</b>, on the front page, makes new exercises at your level for any course. You can also paste a tune in ABC notation there, for example one copied from a website or a chat, and play it.</li>
 <li><b>🎼 Repertoire</b> has real pieces to play along with.</li>
 <li><b>Ear Training</b> is a course of its own, and needs no instrument. It teaches you to tell notes, rhythms, chords and instruments apart by listening. Its first lessons also suit small children, with a grown-up reading aloud. A lesson a week beside your main course is a good pace.</li>
-<li><b>Preparing for an Audition/Performance</b> goes with every instrument: how to practise, learn by heart, stay calm on a stage, play with others, choose your pieces, and what to do on the day.</li>
+<li><b>Preparing for an Audition/Performance</b> goes with every instrument: how to practice, learn by heart, stay calm on a stage, play with others, choose your pieces, and what to do on the day.</li>
 <li><b>In the upper units</b> the app hears your notes, your timing, your speed and your tuning. It can't hear a beautiful tone or see a tight shoulder, so take lessons from an experienced player as well.</li>
 </ul>
 <blockquote><b>Tip:</b> 15 minutes most days beats one long session a week.</blockquote>
@@ -128,12 +128,12 @@ For home users
 <ul>
 <li><b>Installed on Windows:</b> open <b>OpenEtude Home</b> from the desktop or the Start menu. It keeps running in the background until you choose <b>Stop OpenEtude Home</b> in the Start menu, or sign out of Windows. <b>To update,</b> run the newer installer. <b id="remove">To remove it,</b> open Windows <b>Settings</b> → <b>Apps</b>; it asks whether to delete the profiles too.</li>
 <li><b>Installed on a Mac:</b> open <b>OpenEtude Home</b> from Applications, and quit it to stop. <b>To update,</b> quit it, then drag the newer app onto Applications. <b>To remove it,</b> choose <b>Remove OpenEtude Home…</b> in the app's menu, at the top left of the screen; it asks whether to delete the profiles too.</li>
-<li><b>From the zip:</b> double-click <b>Start OpenEtude</b>, and close its window to stop. <b>To update,</b> replace everything except the <code>data</code> folder. <b>To set it up again,</b> unpack the zip into a new folder; what you have practised comes along with your backup file.</li>
+<li><b>From the zip:</b> double-click <b>Start OpenEtude</b>, and close its window to stop. <b>To update,</b> replace everything except the <code>data</code> folder. <b>To set it up again,</b> unpack the zip into a new folder; what you have practiced comes along with your backup file.</li>
 <li><b>Where profiles and progress are kept:</b> in one folder, apart from the program, so updating never touches them. On Windows it is <code>%LOCALAPPDATA%\OpenEtude Home</code>, on a Mac <code>Library/Application Support/OpenEtude Home</code> in your home folder, and from the zip the <code>data</code> folder. Its <code>backups</code> folder has a dated copy for each of the last 14 days it was used.</li>
 <li><b>The control panel</b> lets phones and tablets use OpenEtude too, makes and restores backups, and shows the log. On Windows, choose <b>Phones, backups and settings</b> in the Start menu; on a Mac, use the same button in the app's window. From the zip, run <code>python3 manager.py --home</code>, then open <code>http://localhost:8798</code>. It only opens on that computer, for anyone who uses it. Download a backup now and then, and keep it somewhere else.</li>
-<li><b>On a tablet or phone at home:</b> in the control panel, open <b>Phones and tablets</b>, tick <b>Other devices on your home network</b> and save. If the computer asks whether Python may be reached from the network, allow it for private networks. Then open the address shown there, which begins with <code>https</code>, on the tablet, or point its camera at the code. The first time, the tablet warns about the certificate, because your own computer made it. On an iPhone or iPad tap <b>Show Details</b>, then <b>visit this website</b>; in Chrome tap <b>Advanced</b>, then <b>Proceed</b>. The computer has to stay on, in the same Wi-Fi.</li>
+<li><b>On a tablet or phone at home:</b> in the control panel, open <b>Phones and tablets</b>, check <b>Other devices on your home network</b> and save. If the computer asks whether Python may be reached from the network, allow it for private networks. Then open the address shown there, which begins with <code>https</code>, on the tablet, or point its camera at the code. The first time, the tablet warns about the certificate, because your own computer made it. On an iPhone or iPad tap <b>Show Details</b>, then <b>visit this website</b>; in Chrome tap <b>Advanced</b>, then <b>Proceed</b>. The computer has to stay on, in the same Wi-Fi.</li>
 <li><b>Remote connectivity:</b> with it, you can use OpenEtude away from home, such as on your phone, while the computer is on. It's off unless you allow it. The installer asks (on a Mac, the app does when you first open it), and in the control panel you can switch it on and off at any time: <b>Phones and tablets</b>, <b>Allow remote connectivity</b>. It uses a Cloudflare tunnel to connect to your system, free and without a Cloudflare account. Please review their <a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a>; their <a href="https://www.cloudflare.com/website-terms/">terms of use</a> apply, too.<br>The control panel shows the address, to copy and send to your phone, and a code for the phone's camera. It's a new one each time OpenEtude starts. With several people, anyone who has the address can open the sign-in page, so give every profile a good password. New profiles are made at home, unless you allow it there, too. What you do at that address, passwords too, passes through Cloudflare's computers. Cloudflare offers such addresses for trying things out and promises nothing about them; for a lasting one, you need a domain of your own. If a web server of yours passes visitors on to OpenEtude, it has to say so (with the header <code>X-Forwarded-For</code>): otherwise OpenEtude takes them for somebody at this computer, who may come in without a password.</li>
-<li id="private"><b>The private link, for one person:</b> the addresses above then end in a long code, and that makes them private. Open the link on your phone or tablet, or point its camera at the code beside it, and OpenEtude opens there without a login. On your home network once is enough. Without the code at its end, the address lets nobody in. Whoever has the whole link can use your OpenEtude, so don't pass it on. If somebody else has got hold of it, choose <b>Make a new link</b>: the old one stops working, and each of your devices has to open the new one.</li>
+<li id="private"><b>The private link, for one person:</b> the addresses above then end in a long code, and that makes them private. Open the link on your phone or tablet, or point its camera at the code beside it, and OpenEtude opens there without a login. On your home network once is enough. Without the code at its end, the address lets nobody in. Whoever has the whole link can use your OpenEtude, so don't pass it on. If somebody else has gotten hold of it, choose <b>Make a new link</b>: the old one stops working, and each of your devices has to open the new one.</li>
 <li><b>Which release you have</b> is shown at the bottom of your profile page: click your name at the top.</li>
 <li><b>The admin account</b> is for several people; an installation for one person has none. It has one page, with everybody's username. It can send somebody a password reset, and delete a profile. It can't open lessons or see anyone's progress, name or email address. There is one, and it can only be created on the computer running OpenEtude, at <code>http://localhost:8790/#/admin</code>.</li>
 <li><b><b>Send password reset</b></b> emails the person a link and a code. They choose the new password themselves; the code works once, for 24 hours, and their old password works until then. If your copy sends no emails, or somebody has no confirmed address, the button is <b>Set a new password</b>: you choose one and tell them.</li>
@@ -148,7 +148,7 @@ For home users
 <tr><td>I can't hear anything</td><td>Turn the volume up and check the output device (see <a href="#devices">set-up</a>). Press <b>Test the click</b> in a metronome exercise. Some browsers only allow sound after you've clicked the page once.</td></tr>
 <tr><td>I can't use sound just now</td><td>Under any listening question in Practice, choose <b>No sound? Leave out listening questions</b>. They are skipped until you press <b>👂 Listening questions off</b>. For a test, choose on the page before you start. The questions you leave out aren't counted, and the result says how many there were. (The Ear Training course always asks them.) To stop notes sounding as you name them, press <b>🔊 Note sounds on</b>.</td></tr>
 <tr><td>The app doesn't hear me</td><td>Is <b>🎤</b> showing “Listening”? Allow the microphone for the browser and the device (see <a href="#devices">set-up</a>). Move closer: with a digital piano, lay the phone or tablet right beside its loudspeaker. Find a quieter room, tune your instrument, and press <b>Test the microphone</b> or <b>Check my set-up</b>. You can always use the on-screen keys instead.</td></tr>
-<tr><td>It says the wrong note</td><td>Tune your instrument first. If you played the right note in a different octave, tick <b>Accept any octave</b>. If the app is wrong, press <b>🚩 The app got that wrong</b>.</td></tr>
+<tr><td>It says the wrong note</td><td>Tune your instrument first. If you played the right note in a different octave, check <b>Accept any octave</b>. If the app is wrong, press <b>🚩 The app got that wrong</b>.</td></tr>
 <tr><td>It says I'm late or early when I'm not</td><td>Run <b>Calibrate timing</b> in any metronome exercise and tap along to the 8 clicks.</td></tr>
 <tr><td>I can't open a lesson</td><td>It opens when you pass the one before it with a C or better. If the lessons are too easy for you, take a placement test: it is on your profile page.</td></tr>
 <tr><td>“OpenEtude didn't finish loading”</td><td>Press <b>Try again</b>. It usually means a weak connection.</td></tr>

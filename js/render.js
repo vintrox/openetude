@@ -5,17 +5,17 @@ const R = (() => {
   // staff({ clef: 'treble' | 'bass' | 'alto' | 'tenor' | 'soprano' | 'mezzo' | 'baritone' | 'none' (rhythm only), notes:[{name|names, dur:'w|h|q|e|s' (+'.'), state, label} | {bar:true}], keySig, time, width })
   // The neutral (percussion) clef: two upright bars. No pitches, only rhythm.
   const nClef = (x, top) => `<g class="cclef"><rect x="${x}" y="${top + 10}" width="4.5" height="20"/><rect x="${x + 8}" y="${top + 10}" width="4.5" height="20"/></g>`;
-  // The C clef, drawn rather than taken from a font (few fonts have it): two bars and a bracket whose centre marks middle C.
+  // The C clef, drawn rather than taken from a font (few fonts have it): two measures and a bracket whose center marks middle C.
   const cClef = (x, cy) => `<g class="cclef"><rect x="${x}" y="${cy - 20}" width="4.5" height="40"/><rect x="${x + 7}" y="${cy - 20}" width="1.6" height="40"/>
     <path d="M${x + 9},${cy} l5,-5 M${x + 9},${cy} l5,5" fill="none" stroke-width="2.2"/>
     <path d="M${x + 13.5},${cy - 5} c7,2 11,-2 10,-8 c-1,-7 -8,-8 -11,-4" fill="none" stroke-width="2.6"/><path d="M${x + 13.5},${cy + 5} c7,-2 11,2 10,8 c-1,7 -8,8 -11,4" fill="none" stroke-width="2.6"/>
     <circle cx="${x + 13.5}" cy="${cy - 16.5}" r="2.6"/><circle cx="${x + 13.5}" cy="${cy + 16.5}" r="2.6"/></g>`;
   // accidental sign for a parsed note: sharps, flats, doubles (× and ♭♭) and an explicit natural
   const accText = p => (p.nat ? '♮' : p.acc === 2 ? '×' : p.acc === -2 ? '♭♭' : p.acc > 0 ? '♯' : p.acc < 0 ? '♭' : '');
-  // Which signs have to be printed. A sharp, flat or natural lasts to the end of its bar, for its own line or space, so what
-  // counts is what that place on the staff means at that moment: a B after a B♭ in the same bar needs its ♮.
+  // Which signs have to be printed. A sharp, flat or natural lasts to the end of its measure, for its own line or space, so what
+  // counts is what that place on the staff means at that moment: a B after a B♭ in the same measure needs its ♮.
   //   list: the notes in order, [{ p: parsed note, bar: number, tied, carried }]   carried: meant to be read from the sign before it
-  //   everyTime: repeat the sign for each note that needs one (rows of single notes that are not divided into bars)
+  //   everyTime: repeat the sign for each note that needs one (rows of single notes that are not divided into measures)
   // Returns the sign of each entry, '' for none.
   function signs(list, ks, everyTime) {
     const sig = ks > 0 ? 'FCGDAEB'.slice(0, ks) : 'BEADGCF'.slice(0, -ks);
@@ -34,17 +34,17 @@ const R = (() => {
   // ---------- a drawing as one line of text, and back ----------
   // Every staff and guitar tab carries what it shows as text (data-m), so that a test can be kept and looked at again later
   // without saving any page code (js/papers.js):      clef;key;time;beams;notes
-  //   C4:q   F#4:e.   C4+E4+G4:w (a chord)   r:h (a rest)   % (repeat the bar)   | (a bar line)
+  //   C4:q   F#4:e.   C4+E4+G4:w (a chord)   r:h (a rest)   % (repeat the measure)   | (a bar line)
   //   clef “tab”: 6.3:q (string 6, fret 3), 6.0+1.3:q (two strings at once)     clef “strum”: x:q (a strum)  m:q (a muted one)
   //   after a note:  ~ tied to the one before   = covered by the sign before it   ^ a fermata
   //   _ tied on into the next line
   const noteText = (n, clef) => (n.bar ? '|' : n.simile ? '%' : (n.rest ? 'r' : clef === 'strum' ? (n.mute ? 'm' : 'x') : clef === 'tab' ? [n, ...(n.also || [])].map(x => `${x.s}.${x.f}`).join('+') : (n.names || [n.name]).join('+')) + (n.dur ? ':' + n.dur : '') + (n.tied ? '~' : '') + (n.carried ? '=' : '') + (n.ferm ? '^' : '') + (n.tieOn ? '_' : ''));
   const asText = (clef, o, notes) => ` data-m="${esc([clef, o.keySig || 0, o.time || '', [].concat(o.beam || []).join(), notes.map(n => noteText(n, clef)).join(' ')].join(';')).replace(/"/g, '&quot;')}"`;
   // The same line in words, for people who have the page read to them: “Music staff, treble clef, 4/4: C4 quarter note, F sharp 4 dotted eighth
-  // note, bar line”. Only for pages that explain: in a question it would give the answer away.
+  // note, bar line.” Only for pages that explain: in a question it would give the answer away.
   function inWords(line) {
     const [clef, , time, , notes] = String(line).split(';'), LONG = { w: 'whole', h: 'half', q: 'quarter', e: 'eighth', s: 'sixteenth', z: 'thirty-second' }, SIGN = { '#': ' sharp', b: ' flat', n: ' natural', x: ' double sharp', '##': ' double sharp', bb: ' double flat' };
-    const say = t => { if (t === '|') return 'bar line'; if (t === '%') return 'repeat the bar';
+    const say = t => { if (t === '|') return 'bar line'; if (t === '%') return 'repeat the measure';
       const [what, d = ''] = t.replace(/[~=^_]/g, '').split(':'), rest = what === 'r', long = d && LONG[d[0]] ? `${'double '.repeat(d.includes('..') ? 1 : 0)}${d.includes('.') ? 'dotted ' : ''}${LONG[d[0]]}${d.endsWith('t') ? ' triplet' : ''}` : '';
       if (clef === 'tab') return rest ? `${long} rest`.trim() : what.split('+').map(w => w.replace(/^(\d+)\.(\d+)$/, 'string $1 fret $2')).join(' and ');
       if (rest) return `${long} rest`.trim();
@@ -77,7 +77,7 @@ const R = (() => {
     return staff({ clef: m[1], keySig: +m[2], time: m[3], beam: m[4] ? (m[4].includes(',') ? m[4].split(',').map(Number) : +m[4]) : undefined, gap: 36, min: 120, notes: items.map(x => (x.names && x.names.length === 1 ? { ...x, names: undefined, name: x.names[0] } : x)) });
   }
   const fermata = (cx, y) => `<path d="M${cx - 9} ${y} a9 8 0 0 1 18 0" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="${cx}" cy="${y - 2}" r="1.8" class="hd"/>`;
-  // Notes struck together share a stem. Two on neighbouring steps cannot sit on the same side of it: with the stem up the upper one goes to the
+  // Notes struck together share a stem. Two on neighboring steps cannot sit on the same side of it: with the stem up the upper one goes to the
   // right, with the stem down the lower one goes to the left. Signs that would touch are moved one column further out.  ps: low to high
   const sides = (ps, up) => { const d = ps.map(() => 0); if (up) for (let i = 1; i < ps.length; i++) { if (ps[i].step - ps[i - 1].step === 1 && !d[i - 1]) d[i] = 11.8; } else for (let i = ps.length - 2; i >= 0; i--) { if (ps[i + 1].step - ps[i].step === 1 && !d[i + 1]) d[i] = -11.8; } return d; };
   const signCols = (ps, marks) => { const cols = ps.map(() => 0), last = []; for (let i = ps.length - 1; i >= 0; i--) { if (!marks[i]) continue; let c = 0; while (last[c] != null && last[c] - ps[i].step < 6) c++; last[c] = ps[i].step; cols[i] = c; } return cols; };
@@ -372,7 +372,7 @@ const R = (() => {
   // grandStaff({ rh, lh, from, to, barLen, ppb, time, meter, keySig }) — time is drawn; meter (default time) sets the beaming. — rh/lh are events { at, beats, dur, spelled|rest, i, count }.
   // Beams for the two-staff and score displays: eighth notes and shorter in the same beat (beamBy beats) share a beam.
   // Events carry absolute positions (e.at); a group's stem direction is fixed by the voice (up) or by the average pitch.
-  // In 2/4 (wideBy 2) a bar of eighth notes shares one beam, as printed scores do; groups with shorter notes split at the beat.
+  // In 2/4 (wideBy 2) a measure of eighth notes shares one beam, as printed scores do; groups with shorter notes split at the beat.
   function beamGroups(evs, beamBy, stepOf, yOf, bottom, fixedUp, wideBy) {
     const raw = [];
     const collect = (list, by) => { let c = null; const out = [];
@@ -403,12 +403,12 @@ const R = (() => {
     });
     return out;
   }
-  // names: several notes struck together in one hand.  autoClef: a bar that lies far from its staff is written in the other clef, as in printed music.
+  // names: several notes struck together in one hand.  autoClef: a measure that lies far from its staff is written in the other clef, as in printed music.
   const chordSteps = e => (e.names || [e.spelled]).map(n => M.parse(n).step);
   function grandStaff(o) {
     const T = { bottom: 30, top: 40 }, B = { bottom: 18, top: 130 }, ks = o.keySig || 0, ppb = o.ppb || 44, barOf = at => Math.floor(at / o.barLen + 1e-6), first = barOf(o.from), end = Math.ceil(o.to / o.barLen - 1e-6);
     const yOf = (S, st) => S.top + 40 - (st - S.bottom) * 5, two = [[T, o.rh || []], [B, o.lh || []]];
-    // S.clef[bar] is the step of the bottom line in that bar: 30 in treble clef, 18 in bass clef
+    // S.clef[measure] is the step of the bottom line in that bar: 30 in treble clef, 18 in bass clef
     two.forEach(([S, evs]) => { const by = {}; let now = S.bottom; S.clef = {}; evs.forEach(e => { if (!e.rest) (by[barOf(e.at)] = by[barOf(e.at)] || []).push(...chordSteps(e)); });
       for (let k = first; k < end; k++) { const st = by[k]; if (o.autoClef && st) { const avg = st.reduce((x, y) => x + y, 0) / st.length; now = S === B ? (avg >= 30 && Math.min(...st) >= 22 ? 30 : 18) : avg <= 23 && Math.max(...st) <= 31 ? 18 : 30; } S.clef[k] = now; } });
     const turns = []; for (let k = first + 1; k < end; k++) if (two.some(([S]) => S.clef[k] !== S.clef[k - 1])) turns.push(k * o.barLen);
@@ -559,7 +559,7 @@ const R = (() => {
   const frettingHand = () => hand('Fretting hand', ['T', '1', '2', '3', '4'], true);
   const pickingHand = () => hand('Picking hand', ['p', 'i', 'm', 'a', ''], false);
 
-  // Labelled acoustic guitar.
+  // Labeled acoustic guitar.
   function guitarParts() {
     let s = `<path d="M324 120 C324 76 344 56 378 56 C404 56 414 68 432 66 C452 62 462 40 498 40 C540 40 558 78 558 120 C558 162 540 200 498 200 C462 200 452 178 432 174 C414 172 404 184 378 184 C344 184 324 164 324 120 Z" class="wood"/><circle cx="384" cy="120" r="29" fill="none" stroke="#7a4d24" stroke-width="2.5"/>`;
     s += `<circle cx="384" cy="120" r="24" class="hole"/><rect x="484" y="98" width="11" height="44" rx="2" class="hole"/>`;
@@ -574,7 +574,7 @@ const R = (() => {
     return `<svg class="diagram" width="570" height="230" viewBox="0 0 570 230" role="img" aria-label="Parts of the guitar">${s}</svg>`;
   }
 
-  // Labelled electric guitar: the body is solid, with pickups under the strings, and the pegs stand in a row.
+  // Labeled electric guitar: the body is solid, with pickups under the strings, and the pegs stand in a row.
   function electricParts() {
     let s = `<g transform="matrix(1 0 0 -1 0 240)"><path d="M330 92 C322 74 300 66 292 54 C288 46 298 40 314 42 C350 46 372 52 404 48 C450 42 512 34 540 62 C564 86 562 150 538 178 C512 206 452 192 410 186 C376 182 344 194 318 194 C300 194 294 184 304 176 C320 166 334 160 342 146 Z" class="ebody"/>`;
     s += `<path d="M334 100 C334 84 340 74 356 74 C386 74 410 84 440 92 L446 146 C462 154 492 160 500 172 C496 184 470 182 448 176 C410 168 372 176 344 176 C334 174 340 160 346 146 Z" class="eguard"/>`;

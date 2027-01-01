@@ -16,7 +16,7 @@ You only do this once for each version you download.
 Your profiles and progress are kept in your own Library folder, not in the app:
    Library/Application Support/OpenEtude Home
 To update, quit OpenEtude Home and drag the new version onto Applications. Your profiles stay.
-To remove it, drag the app to the Trash (and that folder too, if you don't want your progress any more).
+To remove it, drag the app to the Trash (and that folder too, if you don't want your progress anymore).
 
-OpenEtude is free for learning, teaching and personal use, but not for commercial use. The licences are
-inside the app: right-click it > Show Package Contents > Contents > Resources > licences.
+OpenEtude is free for learning, teaching and personal use, but not for commercial use. The licenses are
+inside the app: right-click it > Show Package Contents > Contents > Resources > licenses.

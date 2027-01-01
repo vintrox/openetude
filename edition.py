@@ -117,7 +117,7 @@ def claim(data, name):
 def for_one(users, people):
     """Is this home copy for one person, without any accounts (True), or does everybody sign in (False)? `people` is what was chosen while
     installing: "one", "several", or nothing if nobody has been asked. None: it still has to be asked, because there is nobody here yet, or
-    only what somebody practised without an account (put back from a backup). As soon as two people are here, everybody signs in, whatever
+    only what somebody practiced without an account (put back from a backup). As soon as two people are here, everybody signs in, whatever
     was chosen."""
     mine = [r for r in users.values() if r.get("role") != "admin"]
     if len(mine) > 1 or people == "several":

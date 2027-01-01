@@ -28,10 +28,10 @@ function checkItem(where, it, I, upper) {
   if (it.kind === 'play') { ok(it.notes.length > 0, `${where}: “${it.title}” has no notes`);
     it.notes.forEach(n => { ok(Number.isFinite(n.midi), `${where}: bad note in “${it.title}”`); if (can) ok(can(n.midi), `${where}: ${M.midiName(n.midi)} cannot be fingered on ${I.name}`); }); }
   if (it.kind === 'timed') { const ev = it.seq.filter(x => !x.bar), sum = ev.reduce((a, e) => a + e.beats, 0);
-    ok(ev.length > 0, `${where}: “${it.title}” is empty`); ok(sum <= it.totalBeats + 1e-6 && it.totalBeats - sum < it.barLen + 1e-6, `${where}: “${it.title}” has ${sum} beats of notes in ${it.totalBeats} beats of bars`);
+    ok(ev.length > 0, `${where}: “${it.title}” is empty`); ok(sum <= it.totalBeats + 1e-6 && it.totalBeats - sum < it.barLen + 1e-6, `${where}: “${it.title}” has ${sum} beats of notes in ${it.totalBeats} beats of measures`);
     if (it.lh) { const l = it.lh.filter(x => !x.bar).reduce((a, e) => a + e.beats, 0); ok(Math.abs(l - it.totalBeats) < it.barLen + 1e-6, `${where}: left hand of “${it.title}” is ${l} beats against ${it.totalBeats}`); }
-    // every bar is full, in both hands; the last one may be short
-    for (const line of [it.seq, it.lh]) if (line && !it.byEar) { let at = 0, bar = 1; line.forEach(e => { if (e.bar) { ok(Math.abs(at - it.barLen) < 0.02 || (bar === 1 && at < it.barLen), `${where}: bar ${bar} of “${it.title}” has ${+at.toFixed(3)} beats`); at = 0; bar++; } else at += e.beats; }); ok(at < it.barLen + 0.02, `${where}: the last bar of “${it.title}” has ${+at.toFixed(3)} beats`); }
+    // every measure is full, in both hands; the last one may be short
+    for (const line of [it.seq, it.lh]) if (line && !it.byEar) { let at = 0, bar = 1; line.forEach(e => { if (e.bar) { ok(Math.abs(at - it.barLen) < 0.02 || (bar === 1 && at < it.barLen), `${where}: measure ${bar} of “${it.title}” has ${+at.toFixed(3)} beats`); at = 0; bar++; } else at += e.beats; }); ok(at < it.barLen + 0.02, `${where}: the last measure of “${it.title}” has ${+at.toFixed(3)} beats`); }
     if (it.pitch && can) ev.forEach(e => { if (e.midi != null) ok(can(e.midi), `${where}: ${M.midiName(e.midi)} in “${it.title}” cannot be fingered on ${I.name}`); }); }
   if (it.kind === 'place') { ok(it.targets.length >= 3, `${where}: place exercise with ${it.targets.length} notes`); ok(new Set(it.exact ? it.targets : it.targets.map(n => n[0])).size === it.targets.length, `${where}: place exercise repeats a note`); ok(it.targets.every(n => Number.isFinite(M.parse(n).midi)), `${where}: place exercise has a bad note name`); }
   if (it.kind === 'follow') { const sc = C.scores.build(it.score); ok(sc.bars >= 2 && sc.staves.length >= 2, `${where}: score excerpt ${it.score} is too small`); sc.staves.forEach(t => { const sum = t.ev.reduce((m, e) => m + e.beats, 0); ok(Math.abs(sum - sc.total) < 1e-6, `${where}: ${t.label} in ${it.score} has ${sum} beats, the excerpt has ${sc.total}`); }); }
@@ -68,8 +68,8 @@ for (const t of tracks) {
   try { PRACTICE.repertoire(t).forEach(r => PRACTICE.repItems(t, r.key).forEach(it => checkItem(`${t} repertoire, ${r.key}`, it, I))); } catch (e) { fail(`${t} repertoire: ${e.message}`); }
   console.log(`  ${failures === before ? 'ok  ' : 'FAIL'} ${t} (${ls.length} lessons)`);
 }
-// pieces: every chord chart has one entry per bar
-Object.entries(PIECES).forEach(([k, P]) => { if (!P.chords) return; const it = C.timed(k, P.notes, { inst: 'piano', time: P.time }); ok(Math.abs(it.totalBeats / it.barLen - P.chords.split('|').length) < 1e-6, `piece ${k}: ${it.totalBeats / it.barLen} bars of melody but ${P.chords.split('|').length} bars of chords`); });
+// pieces: every chord chart has one entry per measure
+Object.entries(PIECES).forEach(([k, P]) => { if (!P.chords) return; const it = C.timed(k, P.notes, { inst: 'piano', time: P.time }); ok(Math.abs(it.totalBeats / it.barLen - P.chords.split('|').length) < 1e-6, `piece ${k}: ${it.totalBeats / it.barLen} measures of melody but ${P.chords.split('|').length} measures of chords`); });
 // tune importer
 try { ok(PRACTICE.abc(PRACTICE.SAMPLE).count > 5, 'importer: sample tune did not load'); } catch (e) { fail('importer: ' + e.message); }
 try { PRACTICE.abc('hello, this is not a tune'); fail('importer accepted plain text'); } catch (e) { checks++; }
@@ -89,11 +89,11 @@ try { PRACTICE.abc('hello, this is not a tune'); fail('importer accepted plain t
   const grace = PRACTICE.abc(CHAT), jig = PRACTICE.abc(JIG); ok(grace.title === 'Amazing Grace' && grace.bpm === 84 && grace.time === '3/4' && grace.count === 33, `importer: Amazing Grace is ${grace.count} notes at ${grace.bpm}`); ok(jig.bpm === 174 && jig.time === '6/8', `importer: a jig at 3/8=116 plays at ${jig.bpm} quarter notes a minute`);
   ok(PRACTICE.abc('X:1\nT:A\nM:4/4\nL:1/8\nQ:120\nK:C\nC2 D2 E2 F2|').bpm === 120 && PRACTICE.abc('X:1\nT:A\nM:4/4\nQ:"Allegro" 1/4=132\nK:C\nC2 D2|').bpm === 132, 'importer: other ways to write the tempo');
   ok(PRACTICE.readable('T:%E9t%E9%0AK:C%0ACDEF') === 'T:\u00e9t\u00e9\nK:C\nCDEF', 'importer: old codes for accents'); ok(!/[<>]/.test(PRACTICE.abc('X:1\nT:<img src=x>\nK:C\nCDEF|').title), 'importer: a title can hold a tag');
-  // written out as it was meant: every bar full, a held note joined by a tie and never turned into a rest, and the key at the start
+  // written out as it was meant: every measure full, a held note joined by a tie and never turned into a rest, and the key at the start
   ok(/D5\/h\.~ \| D5\/h B4 \|/.test(grace.notes) && /G4\/h\.~ \| G4\/h$/.test(grace.notes) && grace.keySig === 1, `importer: Amazing Grace is written ${grace.notes}`);
   for (const [name, t] of Object.entries({ REEL, CHAT, JIG, NOTE, SAMPLE: PRACTICE.SAMPLE, LONG: 'X:1\nT:L\nM:4/4\nL:1/4\nK:Bb\nB5 A3 | G7/2 F/2 z6 |', SMALL: 'X:1\nT:S\nM:2/4\nL:1/16\nK:C\nC5 D3 | (3E2F2G2 A4- | A8 |' })) {
     const x = PRACTICE.abc(t), [n, d] = x.time.split('/').map(Number), bar = (n * 4) / d, sq = C.seq(x.notes, { barLen: bar }), sum = b => C.seq(b, { barLen: bar }).filter(e => !e.bar).reduce((a, e) => a + e.beats, 0), bars = x.notes.split('|');
-    ok(bars.every((b, k) => Math.abs(sum(b) - bar) < 0.02 || (k === bars.length - 1 && sum(b) < bar)), `importer: ${name} has bars of ${bars.map(b => +sum(b).toFixed(2))} beats in ${x.time}`);
+    ok(bars.every((b, k) => Math.abs(sum(b) - bar) < 0.02 || (k === bars.length - 1 && sum(b) < bar)), `importer: ${name} has measures of ${bars.map(b => +sum(b).toFixed(2))} beats in ${x.time}`);
     ok(sq.filter(e => e.midi != null && !e.tied).length === x.count, `importer: ${name} has ${x.count} notes, but ${sq.filter(e => e.midi != null && !e.tied).length} are to be played`); }
   { const held = C.seq(PRACTICE.abc('X:1\nT:L\nM:4/4\nL:1/4\nK:Bb\nB5 A3 | G7/2 F/2 z6 |').notes).filter(e => e.midi != null && !e.tied).map(e => e.hold || e.beats).join(); ok(held === '5,3,3.5,0.5', `importer: long notes last ${held} beats`); }
   for (const t of tracks) { const got = PRACTICE.fromAbc(t, CHAT); got.items.forEach(i => checkItem(`importer, ${t}`, i, INSTRUMENTS.has(t) && !/outside what this course teaches/.test(i.prompt) ? INSTRUMENTS.of(t) : null)); ok(/outside what/.test(got.items[0].prompt) === (t === 'bass'), `importer, ${t}: says “${got.items[0].prompt}”`); ok(got.items.length > 0, `importer: nothing for ${t}`); }
@@ -122,7 +122,7 @@ try {
   ok(n === 3, `adaptive: expected 4 extra questions in all, got ${n + 1}`);
   const top = TUTOR.adaptive('reading', 99); top.answer(true); top.answer(true); ok(top.level() === 99, 'adaptive: level went past the last unit');
 } catch (e) { fail('adaptive: ' + e.message); }
-// credits: every picture exists, has alt text and names how it was made and its licence; every lesson video has a
+// credits: every picture exists, has alt text and names how it was made and its license; every lesson video has a
 // title and a creator, for the credit shown under it (or on the About page: tests/about.js)
 try {
   const PH = vm.runInContext('PHOTOS', sandbox), there = f => fs.existsSync(path.join(__dirname, '..', 'photos', f));
@@ -132,7 +132,7 @@ try {
     ok(there(file) && html.includes(`src="photos/${file}?v=`), `${what}: photos/${file} is missing or not shown`);
     ok(alt && alt.trim() && !/["<>]/.test(alt), `${what}: no alt text, or it holds a character that breaks the page`);
     ok(credit.includes(how), `${what}: the credit doesn't say it was made with ${how}`);
-    ok(/<a href="https:\/\/creativecommons\.org\/licenses\/by-nc-sa\/4\.0\/"[^>]*>CC BY-NC-SA 4\.0<\/a>/.test(credit), `${what}: the credit has no licence link`);
+    ok(/<a href="https:\/\/creativecommons\.org\/licenses\/by-nc-sa\/4\.0\/"[^>]*>CC BY-NC-SA 4\.0<\/a>/.test(credit), `${what}: the credit has no license link`);
   };
   Object.entries(PH.list).forEach(([key, [file, alt]]) => check(`picture ${key}`, PH.photo(key), file, alt, '3D model'));
   Object.entries(PH.illus).forEach(([n, alt]) => check(`illustration ${n}`, PH.ill(n), `ill-${n}.jpg`, alt, CHATGPT.includes(n) ? 'ChatGPT' : '3D model'));

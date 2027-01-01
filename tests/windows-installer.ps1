@@ -40,7 +40,7 @@ function Test-HomeApp {
   $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenEtudeHome"; $py = "$dir\python\python.exe"; $run = "$dir\openetude-home.py"
   if ($Pictures) {                                     # the pages, as somebody sees them
     $p = Start-Process $HomeSetup -PassThru; Start-Sleep 5; Picture "home-1-welcome"
-    foreach ($n in "2-licence") { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Picture "home-$n" }
+    foreach ($n in "2-license") { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Picture "home-$n" }
     [System.Windows.Forms.SendKeys]::SendWait("%a"); Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Picture "home-3-who"      # (not ticked: for one person)
     [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Picture "home-3b-remote"      # (not ticked, and it stays so)
     [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 25; Picture "home-4-finished"
@@ -88,27 +88,39 @@ function Test-HomeApp {
   Ok (-not (Test-Path $menu) -and (Test-Path "$data\profiles.json")) "and its Start-menu items, but no profile"
   Remove-Item -Recurse -Force $data
 
-  # with remote connectivity. A stand-in plays Cloudflare's program, so nothing here is opened to the internet.
-  $play = "$env:TEMP\cloudflared-stand-in.cmd"; Set-Content $play "@echo off`r`necho INF ^|  https://made-up-words-7.trycloudflare.com  ^|`r`nping -n 900 127.0.0.1 >nul"; $env:MUSIC_TUTOR_CLOUDFLARED = $play
+  # With remote connectivity. A stand-in plays Cloudflare's program: OpenEtude finds it like one that somebody has installed (it takes no MUSIC_TUTOR_ settings
+  # from outside). Nothing here may be opened to the internet, so until the end this computer also takes itself for the place that gives out the addresses:
+  # not even the real program would get one.
+  $play = "$env:TEMP\cloudflared-stand-in"; New-Item -ItemType Directory -Force $play | Out-Null; $path = $env:PATH; $names = "$env:SystemRoot\System32\drivers\etc\hosts"; $known = Get-Content $names -Raw
+  Set-Content "$play\cloudflared.cmd" "@echo off`r`necho INF ^|  https://made-up-words-7.trycloudflare.com  ^|`r`nping -n 900 127.0.0.1 >nul"
+  function Playing { @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match "cloudflared.*tunnel|ping.* -n 900 " }) }
   try {
+    Add-Content $names "`r`n127.0.0.1 api.trycloudflare.com`r`n::1 api.trycloudflare.com"; $env:PATH = "$play;$path"
+    if ([System.Net.Dns]::GetHostAddresses("api.trycloudflare.com") | Where-Object { -not [System.Net.IPAddress]::IsLoopback($_) }) { throw "Cloudflare can still be reached from here, so remote connectivity isn't tried." }
     Ok ((Run $HomeSetup "/S /MULTI") -eq 0 -and (Get-Content "$data\server-config.json" -Raw | ConvertFrom-Json).people -eq "several") "for several people, without questions"
     Start-Process "$dir\Uninstall.exe" "/S"; Ok (Until { -not (Test-Path $key) -and -not (Test-Path $dir) } 60) "and away with it"; if (Test-Path $data) { Remove-Item -Recurse -Force $data }
     Ok ((Run $HomeSetup "/S /AWAY") -eq 0) "the installer runs without questions with remote connectivity, too"
     $s = Until { $x = Ask 8798 "/api/status"; if ($x.access.remote) { $x } } 60; Ok ($s.config.remote -and $s.access.remote -eq "https://made-up-words-7.trycloudflare.com/") "OpenEtude runs, and the control panel shows the address: $($s.access.remote) $($s.access.trouble)"
     Ok ((Get-Content "$data\remote-address.txt" -TotalCount 1) -eq "https://made-up-words-7.trycloudflare.com") "the installer finds it where it reads it for its last page"
+    Ok ((Playing) -and -not (Test-Path "$data\cloudflared")) "it takes the Cloudflare program that is on the computer already, and fetches none"
     Ok ((Run $HomeSetup "/S") -eq 0) "an update that doesn't mention it"; & $py $run start | Out-Null
     $s = Until { $x = Ask 8798 "/api/status"; if ($x.access.remote) { $x } } 60; Ok $s.config.remote "keeps what was chosen"
+    $n = @(Playing | Where-Object Name -eq "PING.EXE").Count; Ok ($n -eq 1) "and Cloudflare's program runs once, not twice: $n"
     $s = Ask 8798 "/api/config" @{ remote = $false }; Ok (Until { $x = Ask 8798 "/api/status"; $x.server.answering -and -not $x.config.remote -and -not $x.access.remote } 30) "and it can be switched off in the control panel"
+    Ok (Until { -not (Playing) } 15) "which ends Cloudflare's program, too: $((Playing).CommandLine -join ', ')"
     New-Item -ItemType Directory -Force "$data\cloudflared\1" | Out-Null; Set-Content "$data\cloudflared\1\cloudflared.exe" "x"
     Start-Process "$dir\Uninstall.exe" "/S"; Ok (Until { -not (Test-Path $key) -and -not (Test-Path $dir) } 60) "uninstalling works as before"; Ok (-not (Test-Path "$data\cloudflared")) "and takes Cloudflare's program with it"
-  } finally { Remove-Item Env:MUSIC_TUTOR_CLOUDFLARED; Remove-Item -Force $play; if (Test-Path $data) { Remove-Item -Recurse -Force $data } }
+  } finally {
+    $env:PATH = $path; [IO.File]::WriteAllText($names, "$known"); Playing | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Remove-Item -Recurse -Force $play -ErrorAction SilentlyContinue; if (Test-Path $data) { Remove-Item -Recurse -Force $data }
+  }
 }
 
 function Test-Classroom {
   Write-Host "OpenEtude Classroom"
   $dir = "$env:ProgramFiles\OpenEtude Classroom"; $data = "$env:ProgramData\OpenEtude Classroom"; $task = "OpenEtude Classroom"; $py = "$dir\python\python.exe"; $key = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenEtudeClassroom"
   if ($Pictures) {                                     # every page, then away with it again, so the checks begin on a clean computer
-    $p = Start-Process $ClassroomSetup -PassThru; Start-Sleep 5; Picture "classroom-1-welcome"; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Picture "classroom-2-licence"
+    $p = Start-Process $ClassroomSetup -PassThru; Start-Sleep 5; Picture "classroom-1-welcome"; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Picture "classroom-2-license"
     [System.Windows.Forms.SendKeys]::SendWait("%a"); Start-Sleep 2; Picture "classroom-3-folder"; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Picture "classroom-4-who"
     [System.Windows.Forms.SendKeys]::SendWait("%i"); Start-Sleep 25; Picture "classroom-5-finished"; if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
     Start-Process "$dir\Uninstall.exe" "/S"; Until { -not (Test-Path $dir) } 60 | Out-Null; Remove-Item -Recurse -Force $data

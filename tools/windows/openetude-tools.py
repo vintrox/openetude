@@ -54,7 +54,7 @@ def setup_code():
     except (OSError, ValueError):
         return None, "OpenEtude hasn't written its settings yet. Start it (Start menu: Start OpenEtude) and try again."
     if conf.get("setup_done"):
-        return None, "OpenEtude is already set up, so there is no set-up code any more. Sign in as the admin."
+        return None, "OpenEtude is already set up, so there is no set-up code anymore. Sign in as the admin."
     return conf.get("setup_code"), None
 
 

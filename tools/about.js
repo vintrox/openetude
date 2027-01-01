@@ -48,10 +48,10 @@ function page(edition, { LESSONS, PIECES, INSTRUMENTS, COURSES, S }) {
   const named = tracks.flatMap(t => shown(t).filter(x => x.vid.about).map(x => ({ ...x, t }))), count = new Set(LESSONS.filter(l => l.vid).map(l => l.vid.id)).size;
   const once = named.filter((x, i) => named.findIndex(y => y.vid.id === x.vid.id) === i);
 
-  const toc = [['outlines', 'Course material references'], ['steps', 'The ten steps'], ['music', 'The music'], ['videos', 'The videos'], ['media', 'Sounds and pictures'], ['licence', 'Software and licences'], ['pieces', 'Every piece and its source'], ['creators', 'Every video and its creator']];
+  const toc = [['outlines', 'Course material references'], ['steps', 'The ten steps'], ['music', 'The music'], ['videos', 'The videos'], ['media', 'Sounds and pictures'], ['licence', 'Software and licenses'], ['pieces', 'Every piece and its source'], ['creators', 'Every video and its creator']];
   const h2 = id => `<h2 id="${id}">${toc.findIndex(t => t[0] === id) + 1}. ${toc.find(t => t[0] === id)[1]}</h2>`;
   return `<!doctype html>
-<html lang="en">
+<html lang="en-US">
 <!-- made by tools/about.js: change tools/sources.json or tools/about.js, not this file -->
 <head>
 <meta charset="utf-8">
@@ -75,16 +75,16 @@ ${toc.map(([id, t]) => `  <li><a href="#${id}">${t}</a></li>`).join('\n')}
 ${h2('outlines')}
 <p>To decide what belongs in a course, and in what order, the topics were compared with these published outlines, and gaps were filled. No text, exercise or examination paper was taken from them.</p>
 ${list(outlines)}
-<div class="warn"><b>No connection:</b> OpenEtude isn't connected with any organisation or person named on this page. None of them has reviewed, approved or sponsored it. For an examination or an audition, go by the requirements of those who hold it.</div>
+<div class="warn"><b>No connection:</b> OpenEtude isn't connected with any organization or person named on this page. None of them has reviewed, approved or sponsored it. For an examination or an audition, go by the requirements of those who hold it.</div>
 
 ${h2('steps')}
-<p>In the upper units of the instrument courses, a line says roughly where you stand, for example “about step 8 of 10”. The Beginner and Intermediate units lead to about step 2, the Advanced units to step 7, and the Conservatory units to step 10 and a performance diploma.</p>
+<p>In the upper units of the instrument courses, a line says roughly where you stand, for example “about step 8 of 10.” The Beginner and Intermediate units lead to about step 2, the Advanced units to step 7, and the Conservatory units to step 10 and a performance diploma.</p>
 <p>The steps follow the ten levels of The Royal Conservatory of Music, which has a diploma after the tenth. The scales, studies and pieces of each unit were compared with its syllabuses. The result is our own estimate, and no substitute for an examination. For the electric guitar, reading, reach and speed are compared with those asked for on the classical guitar.</p>
 
 ${h2('music')}
 <p>The app prints ${num(others.length)} pieces and excerpts by others, and ${num(own.length)} studies and arrangements written for OpenEtude. As far as we know, the music by others is in the public domain in the United States, and nearly all of it elsewhere, too.</p>
-<p>The notes of the upper units' pieces were taken from open editions: from the <a href="https://www.mutopiaproject.org/">Mutopia Project</a>, whose volunteers typeset music that is free to use, or from an example in a Wikipedia article. The pieces of the first units were compared with such sources, and a few folk tunes come from published transcriptions. The full list names the source of each one, who made it, and its licence.</p>
-<p>OpenEtude draws the music itself. Many pieces are shortened, made easier or moved to another key, and the fingerings are our own. Where a source is under a Creative Commons licence, that licence stays with the notes taken from it. If it says “BY-SA”, whoever passes them on does so under the same licence.</p>
+<p>The notes of the upper units' pieces were taken from open editions: from the <a href="https://www.mutopiaproject.org/">Mutopia Project</a>, whose volunteers typeset music that is free to use, or from an example in a Wikipedia article. The pieces of the first units were compared with such sources, and a few folk tunes come from published transcriptions. The full list names the source of each one, who made it, and its license.</p>
+<p>OpenEtude draws the music itself. Many pieces are shortened, made easier or moved to another key, and the fingerings are our own. Where a source is under a Creative Commons license, that license stays with the notes taken from it. If it says “BY-SA,” whoever passes them on does so under the same license.</p>
 
 ${h2('videos')}
 <p>Lessons show ${num(count)} videos, in YouTube's own player. None is copied into OpenEtude. When you play one, <a href="https://www.youtube.com/t/terms">YouTube's terms</a> and <a href="https://policies.google.com/privacy">Google's privacy policy</a> apply. Each belongs to its creator, who is named under it or here. The videos were chosen by title, creator and length; they have not been watched for OpenEtude. If one doesn't suit you, leave it out: the lesson explains everything itself.</p>
@@ -97,7 +97,7 @@ ${once.map(x => `  <li id="v-${esc(x.vid.id)}">${video(x.vid)} <span>· ${named.
 ${h2('media')}
 <ul>
   <li><b>Instrument sounds:</b> recordings of real instruments, given away for free by the people who made them. Piano: <cite><a href="https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html">Salamander Grand Piano by Alexander Holm</a></cite>, a Yamaha C5, under <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons BY 3.0</a>. Viola and cello: <cite><a href="https://theremin.music.uiowa.edu/MIS.html">Musical Instrument Samples, University of Iowa Electronic Music Studios</a></cite>, free for any project. Guitars: <cite><a href="https://freepats.zenvoid.org/">the FreePats project</a></cite>, under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. All the others: <cite><a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2 Community Edition by Versilian Studios</a></cite>, recorded by Sam Gossner and Simon Dalzell, under CC0. Every third note is a recording, cut, tuned and evened out for OpenEtude; the app shifts it for the notes between. The metronome's click is made by the app.</li>
-  <li><b>Pictures:</b> all made for OpenEtude, most with a 3D figure of our own in <a href="https://www.blender.org/">Blender</a>, two with ChatGPT. Licence: Creative Commons BY-NC-SA 4.0. Notes, fingerings, keyboards and fretboards are drawn by the app.</li>
+  <li><b>Pictures:</b> all made for OpenEtude, most with a 3D figure of our own in <a href="https://www.blender.org/">Blender</a>, two with ChatGPT. License: Creative Commons BY-NC-SA 4.0. Notes, fingerings, keyboards and fretboards are drawn by the app.</li>
 </ul>
 ${more('Where the measurements of the 3D figure come from', S.figure.length + ' sources', S.figure.map(([what, who, link]) => `<li>${esc(what)}: <cite><a href="${esc(link)}">${esc(who)}</a></cite></li>`))}
 

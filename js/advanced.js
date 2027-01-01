@@ -84,7 +84,7 @@ const ADV = (() => {
   function stopPlaces(I, a, b) {
     const [x, y] = [midi(a), midi(b)].sort((p, r) => p - r), S = I.strings, ok = [];
     for (let i = 0; i + 1 < S.length; i++) { const p = x - S[i].midi, r = y - S[i + 1].midi; if (p >= 0 && r >= 0 && p <= 24 && r <= 24) ok.push([Math.max(p, r) + (Math.abs(p - r) > 7 ? 9 : 0), [[i, p], [i + 1, r]]]); }
-    if (!ok.length) throw new Error(`${I.id}: ${a} and ${b} do not lie on two neighbouring strings`);
+    if (!ok.length) throw new Error(`${I.id}: ${a} and ${b} do not lie on two neighboring strings`);
     return ok.sort((p, r) => p[0] - r[0])[0][1];
   }
   const stops = (I, title, list, prompt) => ({ kind: 'chords', inst: I.id, title, prompt: prompt || 'Set both fingers, let the bow lie on both strings with equal weight, and hold for a second. The app tells you how each note is tuned.',
@@ -110,7 +110,7 @@ const ADV = (() => {
     const it = timed(s.name, str, { inst: I.id, bpm: s.bpm || bpm, time: s.time, keySig: s.ks != null ? s.ks : s.key ? SC.signature(s.key, s.mode === 'minor' ? 'minor' : 'major') : 0, clef: s.clef || clefOf(I, names), weight, prompt: s.say || 'Written for this course. Find the pattern first; then let it run.' });
     it.str = str; it.why = s.why; if (I.inPos) topFingers(I, it.seq); return it;
   }
-  // Sight-reading, new every time: four bars in one of the unit's keys, moving mostly by step and ending at home.
+  // Sight-reading, new every time: four measures in one of the unit's keys, moving mostly by step and ending at home.
   const CELLS = { 1: ['q q', 'e e q', 'q e e', 'h', 'q. e'], 2: ['e e q', 'q. e', 'e e e e', 'q s s s s', 'e. s q', 'e q e'], 3: ['s s s s e e', 'e. s e e', 'et et et q', 'e s s e e', 'q. s s', 'e q e', 's s e e s s'] };
   function sightLine(I, key, kind, lo, hi, level, title, weight, bpm) {
     const tonics = []; for (let o = 0; o < 9; o++) if (midi(key + o) >= lo && midi(key + o) + 12 <= hi) tonics.push(o);
@@ -119,7 +119,7 @@ const ADV = (() => {
     for (let b = 0; b < 4; b++) { if (b) out.push('|');
       if (b === 3) { const near = i > 5 ? 7 : 0, walk = near === 7 ? [6, 7] : [1, 0]; out.push(`${sc[walk[0] + (near ? 0 : 1)]}/q`, `${sc[walk[0]]}/q`, `${sc[near]}/h`); break; }
       for (let h = 0; h < 2; h++) rnd(CELLS[level]).split(' ').forEach(d => { out.push(`${sc[i]}/${d}`); if (Math.random() < 0.28) dir = -dir; const step = Math.random() < 0.72 ? 1 : 2; i += dir * step; if (i < 0) { i = Math.min(2, -i); dir = 1; } if (i >= sc.length) { i = 2 * sc.length - 2 - i; dir = -1; } }); }
-    return timed(title, out.join(' '), { inst: I.id, bpm, keySig: SC.signature(key, kind), clef: clefOf(I, sc), weight, sight: true, prompt: `New every time: four bars in ${plain(key + 4)} ${SC.NAMES[kind].replace(' (harmonic)', '').replace(' (melodic)', '')}. Take ten seconds to look, hear the first bar, then play it once without stopping.` });
+    return timed(title, out.join(' '), { inst: I.id, bpm, keySig: SC.signature(key, kind), clef: clefOf(I, sc), weight, sight: true, prompt: `New every time: four measures in ${plain(key + 4)} ${SC.NAMES[kind].replace(' (harmonic)', '').replace(' (melodic)', '')}. Take ten seconds to look, hear the first measure, then play it once without stopping.` });
   }
 
   // ---------- a course ----------

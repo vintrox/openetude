@@ -9,7 +9,7 @@ About OpenEtude Home
 <li><a href="#music">The music</a></li>
 <li><a href="#videos">The videos</a></li>
 <li><a href="#media">Sounds and pictures</a></li>
-<li><a href="#licence">Software and licences</a></li>
+<li><a href="#licence">Software and licenses</a></li>
 <li><a href="#pieces">Every piece and its source</a></li>
 <li><a href="#creators">Every video and its creator</a></li>
 </ol>
@@ -22,14 +22,14 @@ About OpenEtude Home
 <li><b><a href="https://www.curtis.edu/">Curtis Institute of Music, Philadelphia</a></b><br>Read: Audition requirements and curriculum.<br>Used for: The Conservatory level, and Preparing for an Audition/Performance.</li>
 <li><b><a href="https://www.nyssma.org/">New York State School Music Association (NYSSMA)</a></b><br>Read: Sequential Guide for Music Instruction (2012): general music, band and orchestra.<br>Used for: The first listening lessons, for the youngest.</li>
 </ul>
-<b>No connection:</b> OpenEtude isn't connected with any organisation or person named on this page. None of them has reviewed, approved or sponsored it. For an examination or an audition, go by the requirements of those who hold it.
+<b>No connection:</b> OpenEtude isn't connected with any organization or person named on this page. None of them has reviewed, approved or sponsored it. For an examination or an audition, go by the requirements of those who hold it.
 <h2 id="steps">2. The ten steps</h2>
-<p>In the upper units of the instrument courses, a line says roughly where you stand, for example “about step 8 of 10”. The Beginner and Intermediate units lead to about step 2, the Advanced units to step 7, and the Conservatory units to step 10 and a performance diploma.</p>
+<p>In the upper units of the instrument courses, a line says roughly where you stand, for example “about step 8 of 10.” The Beginner and Intermediate units lead to about step 2, the Advanced units to step 7, and the Conservatory units to step 10 and a performance diploma.</p>
 <p>The steps follow the ten levels of The Royal Conservatory of Music, which has a diploma after the tenth. The scales, studies and pieces of each unit were compared with its syllabuses. The result is our own estimate, and no substitute for an examination. For the electric guitar, reading, reach and speed are compared with those asked for on the classical guitar.</p>
 <h2 id="music">3. The music</h2>
 <p>The app prints 161 pieces and excerpts by others, and 50 studies and arrangements written for OpenEtude. As far as we know, the music by others is in the public domain in the United States, and nearly all of it elsewhere, too.</p>
-<p>The notes of the upper units' pieces were taken from open editions: from the <a href="https://www.mutopiaproject.org/">Mutopia Project</a>, whose volunteers typeset music that is free to use, or from an example in a Wikipedia article. The pieces of the first units were compared with such sources, and a few folk tunes come from published transcriptions. The full list names the source of each one, who made it, and its licence.</p>
-<p>OpenEtude draws the music itself. Many pieces are shortened, made easier or moved to another key, and the fingerings are our own. Where a source is under a Creative Commons licence, that licence stays with the notes taken from it. If it says “BY-SA”, whoever passes them on does so under the same licence.</p>
+<p>The notes of the upper units' pieces were taken from open editions: from the <a href="https://www.mutopiaproject.org/">Mutopia Project</a>, whose volunteers typeset music that is free to use, or from an example in a Wikipedia article. The pieces of the first units were compared with such sources, and a few folk tunes come from published transcriptions. The full list names the source of each one, who made it, and its license.</p>
+<p>OpenEtude draws the music itself. Many pieces are shortened, made easier or moved to another key, and the fingerings are our own. Where a source is under a Creative Commons license, that license stays with the notes taken from it. If it says “BY-SA,” whoever passes them on does so under the same license.</p>
 <h2 id="videos">4. The videos</h2>
 <p>Lessons show 276 videos, in YouTube's own player. None is copied into OpenEtude. When you play one, <a href="https://www.youtube.com/t/terms">YouTube's terms</a> and <a href="https://policies.google.com/privacy">Google's privacy policy</a> apply. Each belongs to its creator, who is named under it or here. The videos were chosen by title, creator and length; they have not been watched for OpenEtude. If one doesn't suit you, leave it out: the lesson explains everything itself.</p>
 <h3 id="schools">Videos that name a school or an examination board</h3>
@@ -60,28 +60,28 @@ About OpenEtude Home
 <h2 id="media">5. Sounds and pictures</h2>
 <ul>
 <li><b>Instrument sounds:</b> recordings of real instruments, given away for free by the people who made them. Piano: <a href="https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html">Salamander Grand Piano by Alexander Holm</a>, a Yamaha C5, under <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons BY 3.0</a>. Viola and cello: <a href="https://theremin.music.uiowa.edu/MIS.html">Musical Instrument Samples, University of Iowa Electronic Music Studios</a>, free for any project. Guitars: <a href="https://freepats.zenvoid.org/">the FreePats project</a>, under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. All the others: <a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2 Community Edition by Versilian Studios</a>, recorded by Sam Gossner and Simon Dalzell, under CC0. Every third note is a recording, cut, tuned and evened out for OpenEtude; the app shifts it for the notes between. The metronome's click is made by the app.</li>
-<li><b>Pictures:</b> all made for OpenEtude, most with a 3D figure of our own in <a href="https://www.blender.org/">Blender</a>, two with ChatGPT. Licence: Creative Commons BY-NC-SA 4.0. Notes, fingerings, keyboards and fretboards are drawn by the app.</li>
+<li><b>Pictures:</b> all made for OpenEtude, most with a 3D figure of our own in <a href="https://www.blender.org/">Blender</a>, two with ChatGPT. License: Creative Commons BY-NC-SA 4.0. Notes, fingerings, keyboards and fretboards are drawn by the app.</li>
 </ul>
 <details><summary>Where the measurements of the 3D figure come from 8 sources</summary>
 <ul>
 <li>Lengths and widths of the finger bones: <a href="https://journalmsr.com/radiological-analysis-of-finger-length-ratio-and-dimensional-profile-of-finger-anatomy-morphology/">an X-ray study of 384 people (Santoso and others, 2026)</a></li>
 <li>Index finger: <a href="https://eprints.whiterose.ac.uk/id/eprint/215600/1/s10439-024-03560-7.pdf">OpenHands, CT scans (Munyebvu and others, 2024)</a></li>
 <li>How wide and deep the fingers are: <a href="https://stacks.cdc.gov/view/cdc/188402/cdc_188402_DS1.pdf">a hand model from 100 people (Rogers and others, 2008)</a></li>
-<li>Palm bones: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13889451">a CT study of Colombian adults, as summarised</a></li>
+<li>Palm bones: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13889451">a CT study of Colombian adults, as summarized</a></li>
 <li>Heights of elbow, wrist, hip, knee, ankle and eyes: <a href="https://us.humankinetics.com/blogs/excerpt/anthropometry-measurements-lab-activity">body proportions after Drillis and Contini, 1966</a></li>
 <li>How far fingers, thumb and wrist bend: <a href="https://eatonhand.com/clf/clf218.htm">the reference ranges of the e-Hand site</a></li>
 <li>How far arms and legs move: <a href="https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html">a joint study by the CDC (Soucie and others, 2010)</a></li>
 <li>How far back and neck move: <a href="https://wikem.org/wiki/Range_of_motion_by_joint">a table by WikEM (after Luttgens and Hamilton, 1997)</a></li>
 </ul>
 </details>
-<h2 id="licence">6. Software and licences</h2>
+<h2 id="licence">6. Software and licenses</h2>
 <p>OpenEtude is free to use, share and change for noncommercial purposes. The software, with the lessons, is under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial License 1.0.0</a>. The guides, the pictures and the icon are under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">Creative Commons BY-NC-SA 4.0</a>.</p>
 <p>The app uses no program parts by others in the browser. Its server runs on <a href="https://docs.python.org/3/license.html">Python</a>, which the Windows installer and the Mac app bring along. The installer is made with <a href="https://nsis.sourceforge.io/License">NSIS</a>.</p>
 <p>The AI tools Claude, Codex and Antigravity were used to help build the app.</p>
 <h2 id="pieces">7. Every piece and its source</h2>
 <details><summary>Tunes and pieces of the first units 39</summary>
 <ul>
-<li><b>“Moonlight” Sonata (bars 1–4)</b>, Ludwig van Beethoven, 1801. Melody matches the notation in its Wikipedia article.</li>
+<li><b>“Moonlight” Sonata (measures 1–4)</b>, Ludwig van Beethoven, 1801. Melody matches the notation in its Wikipedia article.</li>
 <li><b>“Spring” from The Four Seasons (opening)</b>, Antonio Vivaldi, 1725. Melody matches the notation in its Wikipedia article (French).</li>
 <li><b>“Surprise” Symphony theme</b>, Joseph Haydn, 1791. Melody matches the notation in its Wikipedia article.</li>
 <li><b>Au Clair de la Lune</b>, French traditional. Melody matches the notation in its Wikipedia article (French).</li>
@@ -95,9 +95,9 @@ About OpenEtude Home
 <li><b>Eine kleine Nachtmusik (opening)</b>, W. A. Mozart, 1787. Melody matches the notation in its Wikipedia article.</li>
 <li><b>Frère Jacques</b>, French traditional. Melody matches the notation in its Wikipedia article (German).</li>
 <li><b>Für Elise (opening)</b>, Ludwig van Beethoven, 1810. Compared with the edition in the Mutopia Project, <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=931">no. 931</a>: Für Elise, typeset by Stelios Samelis (public domain).</li>
-<li><b>Go Tell Aunt Rhody</b>, American traditional. Compared with a related version on Japanese Wikipedia; bar 3 differs by one note (this is the usual American form).</li>
+<li><b>Go Tell Aunt Rhody</b>, American traditional. Compared with a related version on Japanese Wikipedia; measure 3 differs by one note (this is the usual American form).</li>
 <li><b>Good King Wenceslas (first part)</b>, Piae Cantiones, 1582. Melody matches a published ABC transcription (FluteTree songbook).</li>
-<li><b>Greensleeves</b>, English traditional, 16th century. Matches the notation in its French Wikipedia article, except that this version uses F♯ in bars 3 and 11 (the raised-sixth form); both are in common use.</li>
+<li><b>Greensleeves</b>, English traditional, 16th century. Matches the notation in its French Wikipedia article, except that this version uses F♯ in measures 3 and 11 (the raised-sixth form); both are in common use.</li>
 <li><b>Happy Birthday to You</b>, Patty &amp; Mildred Hill, 1893. Melody matches the notation in its Wikipedia article.</li>
 <li><b>Hot Cross Buns</b>, English traditional. Melody matches the notation in its Wikipedia article.</li>
 <li><b>Jingle Bells (chorus)</b>, James Pierpont, 1857. Melody matches a published ABC transcription (University of Calgary course file).</li>
@@ -107,10 +107,10 @@ About OpenEtude Home
 <li><b>London Bridge</b>, English traditional. Melody matches the notation in its Wikipedia article (Japanese).</li>
 <li><b>Mary Had a Little Lamb</b>, American traditional, 1830. Matches the notation in its Japanese Wikipedia article, apart from one extra pickup note used in the English words.</li>
 <li><b>Minuet in G</b>, Christian Petzold (from the Anna Magdalena Bach notebook), c. 1725. Compared with the edition in the Mutopia Project, <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75">no. 75</a>: Menuet, typeset by Allen Garvin (public domain).</li>
-<li><b>Ode to Joy</b>, Ludwig van Beethoven, 1824. Melody matches the notation in its Wikipedia article; bar 12 is simplified here — Beethoven ties the E across the bar line.</li>
+<li><b>Ode to Joy</b>, Ludwig van Beethoven, 1824. Melody matches the notation in its Wikipedia article; measure 12 is simplified here — Beethoven ties the E across the bar line.</li>
 <li><b>Oh! Susanna</b>, Stephen Foster, 1848. Melody matches the notation in its Wikipedia article (French).</li>
 <li><b>Old MacDonald (opening)</b>, American traditional. Melody matches the notation in its Wikipedia article (Spanish).</li>
-<li><b>Prelude in C (bars 1–4)</b>, J. S. Bach, 1722. Melody matches the notation in its Wikipedia article, split between the hands as in the original.</li>
+<li><b>Prelude in C (measures 1–4)</b>, J. S. Bach, 1722. Melody matches the notation in its Wikipedia article, split between the hands as in the original.</li>
 <li><b>Row, Row, Row Your Boat</b>, American traditional. Melody matches the notation in its Wikipedia article.</li>
 <li><b>Sakura</b>, Japanese traditional. Compared with a flute arrangement that alters two notes for the instrument; all other notes match.</li>
 <li><b>Silent Night</b>, Franz Gruber, 1818. Melody matches the notation in its Wikipedia article (modern version; the first edition has small rhythmic differences).</li>
@@ -119,7 +119,7 @@ About OpenEtude Home
 <li><b>Symphony No. 5 (opening motif)</b>, Ludwig van Beethoven, 1808. Melody matches the notation in its Wikipedia article.</li>
 <li><b>The Kesh Jig</b>, Irish traditional. Melody taken from a published ABC transcription (abcnotation.com), repeats written once; the chords are our own.</li>
 <li><b>Twinkle, Twinkle, Little Star</b>, French melody, 1761. Melody matches the notation in its Wikipedia article.</li>
-<li><b>Yankee Doodle</b>, American traditional, 18th century. All eight bars match two printed scores on Wikimedia Commons (a songbook page in A major and a four-bar harmonisation); bar 7, B–G–A–B, is confirmed by both.</li>
+<li><b>Yankee Doodle</b>, American traditional, 18th century. All eight measures match two printed scores on Wikimedia Commons (a songbook page in A major and a four-bar harmonization); measure 7, B–G–A–B, is confirmed by both.</li>
 </ul>
 </details>
 <details><summary>Pieces and excerpts of the upper units 122</summary>

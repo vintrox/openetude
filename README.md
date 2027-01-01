@@ -107,11 +107,11 @@ node tests/all.js --no-ui     # about 4 minutes
 node tests/all.js --quick     # about 8 minutes; also clicks through every tenth lesson
 ```
 
-## Licence and sources
+## License and sources
 
 OpenEtude is free for noncommercial use: learning, teaching, schools, charities and personal use. The software is under the
 [PolyForm Noncommercial License 1.0.0](LICENSE); the guides, illustrations and icon under
-[CC BY-NC-SA 4.0](LICENSE-CONTENT.txt). The instrument sounds and the music by others keep their own licences;
+[CC BY-NC-SA 4.0](LICENSE-CONTENT.txt). The instrument sounds and the music by others keep their own licenses;
 [LICENSES.md](LICENSES.md) lists what applies to what.
 
 The references for the course material, and the sources of the music, videos, sounds and pictures, are on the

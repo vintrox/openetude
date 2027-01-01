@@ -1,4 +1,4 @@
-/* The colours (var(--...)) and what else each person can choose are in themes.css. */
+/* The colors (var(--...)) and what else each person can choose are in themes.css. */
 * { box-sizing: border-box; }
 /* An iPhone held sideways enlarges some paragraphs by itself and leaves others as they are, unless it is told not to. (The reader's own choice of text size still counts.)
    scroll-padding: what the page is scrolled to stops below the bar at the top, whose height (--top) app.js measures, and a little above the lower edge. */
@@ -511,7 +511,7 @@ button, .btn, .choice, svg.keys, svg.fretboard, .placestaff svg { touch-action: 
 .hearboth { margin: 10px 0 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .hearboth .btn { color: inherit; border-color: currentColor; }
 .more { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; background: var(--bg); } .more summary { cursor: pointer; font-weight: 600; }
 
-/* --- colours and accessibility, on the profile page (js/look.js) --- */
+/* --- colors and accessibility, on the profile page (js/look.js) --- */
 .looks { border: 0; margin: 16px 0 0; padding: 0; min-width: 0; } .looks legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr)); gap: 10px; }
 .theme { display: grid; grid-template-columns: auto 1fr; gap: 2px 9px; align-items: center; padding: 11px 13px; border-radius: 11px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }

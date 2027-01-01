@@ -49,8 +49,8 @@ For the admin
 <h3>On Windows (the installer)</h3>
 <ol>
 <li>Run <code>OpenEtude-Classroom-Windows.exe</code> as an administrator. The installer isn't code-signed yet, so Windows may say <b>Windows protected your PC</b>: choose <b>More info</b>, then <b>Run anyway</b>. If <b>Smart App Control</b> blocks it instead, that PC only runs signed programs and can't be told to make an exception: use another PC or a server.</li>
-<li>Choose the folder (Program Files is usual), then <b>who will use it</b>: the port (8790 is usual) and either <b>Only this computer</b> or <b>Other computers too</b>. For the second, enter the web address people will use, such as <code>music.your-school.org</code>, and leave <b>Allow the port through Windows Firewall</b> ticked.</li>
-<li>The last page shows the <b>set-up code</b>. Write it down, leave <b>Open the server control panel</b> ticked, and carry on with <a href="#setup">first-time set-up</a>.</li>
+<li>Choose the folder (Program Files is usual), then <b>who will use it</b>: the port (8790 is usual) and either <b>Only this computer</b> or <b>Other computers too</b>. For the second, enter the web address people will use, such as <code>music.your-school.org</code>, and leave <b>Allow the port through Windows Firewall</b> checked.</li>
+<li>The last page shows the <b>set-up code</b>. Write it down, leave <b>Open the server control panel</b> checked, and carry on with <a href="#setup">first-time set-up</a>.</li>
 </ol>
 <p>OpenEtude then runs in the background every time the PC starts, without anyone signing in. It runs as the limited <code>LOCAL SERVICE</code> account. Its data folder is <code>C:\ProgramData\OpenEtude Classroom</code>, which only administrators can open.</p>
 <table>
@@ -79,7 +79,7 @@ docker compose logs openetude      # shows the set-up code the first time</pre>
 <p>When OpenEtude first starts, its window (or log) shows a <b>set-up code</b> such as <code>3E4F-6301</code>. Open OpenEtude in a browser and choose <b>Set up</b>. Seven short steps follow, and you can go back at any point:</p>
 <ol>
 <li><b>Start</b>: enter the set-up code.</li>
-<li><b>Your school</b>: name, logo and colour. The logo must be a PNG, JPEG or WebP under 600 KB. They appear on the sign-in page and at the top of every page. The colour is used for buttons and links, a little lighter or darker where it would be hard to read (a dark blue is made lighter on a device set to dark), except for somebody who chose a colour theme with colours of its own on their profile page.</li>
+<li><b>Your school</b>: name, logo and color. The logo must be a PNG, JPEG or WebP under 600 KB. They appear on the sign-in page and at the top of every page. The color is used for buttons and links, a little lighter or darker where it would be hard to read (a dark blue is made lighter on a device set to dark), except for somebody who chose a color theme with colors of its own on their profile page.</li>
 <li><b>Admin account</b>: a username and a password of at least 8 characters. The admin always signs in with this password, even if single sign-on stops working. <b>Keep it safe</b>: it can't be reset from the sign-in screen (see <a href="#t-admin">Lost admin password</a>).</li>
 <li><b>Sign-in</b>: the web address students will use, and your school's account service (see <a href="#sso">single sign-on</a>), or OpenEtude passwords only. <b>Check the connection</b> confirms that OpenEtude can reach the service. You can also limit sign-in to your school's email domains, and allow OpenEtude passwords alongside single sign-on.</li>
 <li><b>Options</b>: a note for the sign-in page, the <b>support email</b> students are offered when they can't sign in, and whether teachers may send invite links.</li>
@@ -107,17 +107,17 @@ docker compose logs openetude      # shows the set-up code the first time</pre>
 <ol>
 <li>Google Cloud Console → <b>APIs &amp; Services</b> → <b>OAuth consent screen</b>: set the user type to <b>Internal</b>.</li>
 <li><b>Credentials</b> → <b>Create credentials</b> → <b>OAuth client ID</b> → <b>Web application</b>.</li>
-<li>Add the redirect address under <b>Authorised redirect URIs</b>.</li>
+<li>Add the redirect address under <b>Authorized redirect URIs</b>.</li>
 <li>Copy the client ID and client secret into OpenEtude.</li>
 </ol>
 <h3>Microsoft 365</h3>
 <ol>
-<li>Microsoft Entra admin centre → <b>App registrations</b> → <b>New registration</b>.</li>
-<li>Supported accounts: <b>this organisation only</b>. Redirect URI: platform <b>Web</b>, with the redirect address.</li>
+<li>Microsoft Entra admin center → <b>App registrations</b> → <b>New registration</b>.</li>
+<li>Supported accounts: <b>this organization only</b>. Redirect URI: platform <b>Web</b>, with the redirect address.</li>
 <li><b>Certificates &amp; secrets</b> → <b>New client secret</b>. Copy its <b>value</b>, not its ID.</li>
 <li>Copy the <b>Application (client) ID</b>, the secret and the <b>Directory (tenant) ID</b> into OpenEtude.</li>
 </ol>
-<b>Use your tenant ID</b>, not “organizations”. With your Directory (tenant) ID, only accounts from your school's Microsoft 365 can sign in. “organizations” accepts any organisation's accounts, so OpenEtude then matches people by their sign-in name (UPN) rather than the email field, which another organisation's administrators could fill in with anything. If your students' sign-in names aren't their email addresses, the tenant ID is the only setting that works.
+<b>Use your tenant ID</b>, not “organizations.” With your Directory (tenant) ID, only accounts from your school's Microsoft 365 can sign in. “organizations” accepts any organization's accounts, so OpenEtude then matches people by their sign-in name (UPN) rather than the email field, which another organization's administrators could fill in with anything. If your students' sign-in names aren't their email addresses, the tenant ID is the only setting that works.
 <h3>Another OpenID Connect service</h3>
 <p>Enter the name to show on the button, the issuer address (for example <code>https://login.your-district.org</code>), the client ID and the client secret.</p>
 <b>Note:</b> Client secrets usually expire, often after 1 or 2 years. Put a reminder in your calendar to create a new one and paste it into <b>Sign-in settings</b> before it does.
@@ -146,11 +146,11 @@ Ava Lin,ava@your-school.org,student,tess@your-school.org,Grade 5 Violin,</pre>
 <tr><td>Accounts table</td><td>Everyone, with type, class and creation date. Change <b>Type</b> (learner ↔ teacher) or <b>Class</b> (moves a student, who gets that class's lessons). <b>Reset password</b> works for OpenEtude passwords only, and only when single sign-on isn't set up. With single sign-on, teachers and students show “school account” and their passwords are reset by your school's IT. The admin account can always change its own password. <b>Delete</b> removes a profile and its progress. Use the search box to find someone, and <b>↻ Refresh</b> to see recent changes.</td></tr>
 <tr><td>Add a teacher</td><td>Creates a teacher account directly.</td></tr>
 <tr><td>Import a roster</td><td>Adds or updates people from CSV.</td></tr>
-<tr><td>School settings</td><td>Name, logo, colour, sign-in note and support email.</td></tr>
+<tr><td>School settings</td><td>Name, logo, color, sign-in note and support email.</td></tr>
 <tr><td>Sign-in settings</td><td>Web address, sign-in services, client secrets (leave blank to keep the saved one), email domains, OpenEtude passwords on or off, invite links on or off.</td></tr>
 <tr><td>Password settings</td><td><b>Attempts:</b> how many wrong passwords may come from one internet address in five minutes (8, unless you change it), and how many new accounts (5). In many schools, a whole class shares one address. Higher numbers then keep a few typing mistakes from locking out everybody else, and let a whole class join at once. They also make it easier to guess passwords, so set them only as high as you need. <b>Complexity:</b> whether a new password needs uppercase and lowercase letters, a number or a symbol (none of them, unless you ask for it). <b>Minimum length:</b> 6 characters, or up to 64. Complexity and length count for new passwords. Passwords that people already have keep working until they're changed.</td></tr>
 </table>
-<p>Deleting a teacher doesn't delete their students. The students leave the class and get every course again; move them to another teacher's class afterwards.</p>
+<p>Deleting a teacher doesn't delete their students. The students leave the class and get every course again; move them to another teacher's class afterward.</p>
 <h2 id="backup">10. Backups, updates and moving</h2>
 <h3>What's in the data folder</h3>
 <table>
@@ -183,8 +183,8 @@ Ava Lin,ava@your-school.org,student,tess@your-school.org,Grade 5 Violin,</pre>
 </ul>
 <h2 id="security">12. Security and privacy</h2>
 <ul>
-<li><b>Stored:</b> each person's first name, username, a random ID, school email (if used), lesson grades, practice times, what they miss most, the questions and answers of their last 30 tests and of unfinished ones, music they wrote or brought along, examples they kept with “The app got that wrong” (what was asked and heard, and the microphone's name), and the colours and accessibility settings they chose, if any (high contrast, larger text, easier reading, colours for colour blindness). For students, also which lesson they last practised, when they last saved, and up to ten notes for their teacher about saves that didn't fit the time that had passed or the tests taken (numbers and lesson names only). For OpenEtude passwords, only a salted hash (PBKDF2), never the password itself. No recordings are kept, and nothing of this is sent to the makers of OpenEtude: it stays on the computer that runs your copy. While it runs, the server also knows who is practising at that moment; only their own teacher sees it.</li>
-<li><b>What teachers see:</b> when their students are practising, which lesson they're on, what they miss, and their answers in a test as they give them. Students are told so before every test and in their guide. If your school has a privacy notice, check that it covers this. The colours and accessibility settings somebody chose are kept with their progress, but teachers aren't sent them.</li>
+<li><b>Stored:</b> each person's first name, username, a random ID, school email (if used), lesson grades, practice times, what they miss most, the questions and answers of their last 30 tests and of unfinished ones, music they wrote or brought along, examples they kept with “The app got that wrong” (what was asked and heard, and the microphone's name), and the colors and accessibility settings they chose, if any (high contrast, larger text, easier reading, colors for color blindness). For students, also which lesson they last practiced, when they last saved, and up to ten notes for their teacher about saves that didn't fit the time that had passed or the tests taken (numbers and lesson names only). For OpenEtude passwords, only a salted hash (PBKDF2), never the password itself. No recordings are kept, and nothing of this is sent to the makers of OpenEtude: it stays on the computer that runs your copy. While it runs, the server also knows who is practicing at that moment; only their own teacher sees it.</li>
+<li><b>What teachers see:</b> when their students are practicing, which lesson they're on, what they miss, and their answers in a test as they give them. Students are told so before every test and in their guide. If your school has a privacy notice, check that it covers this. The colors and accessibility settings somebody chose are kept with their progress, but teachers aren't sent them.</li>
 <li><b>Checked on the server:</b> students see and save only their own progress; teachers see only their own classes; the admin sees nobody's progress. Sessions use secure cookies (HttpOnly, SameSite, and Secure over HTTPS). Changing your own password signs you out on your other devices.</li>
 <li><b>Guessing is slowed down:</b> after 8 wrong passwords or set-up codes from one address in five minutes, that address waits. You can set another number under <b>Password settings</b> on the admin page. After 10 wrong passwords for one account from anywhere, that account waits five minutes too, even with the right password (school-account sign-in isn't affected). Behind your reverse proxy, the visitor's address is taken from the last entry of <code>X-Forwarded-For</code>, the one your proxy adds.</li>
 <li><b>In the browser:</b> every page carries a Content-Security-Policy that only lets scripts load from OpenEtude itself (none inline), only frames YouTube's privacy-enhanced player, and stops other sites framing OpenEtude. Names, class names and saved progress are escaped or turned into plain numbers before they're shown. Folders are not listed, and files are served with <code>nosniff</code>.</li>
@@ -200,11 +200,11 @@ Ava Lin,ava@your-school.org,student,tess@your-school.org,Grade 5 Violin,</pre>
 <h3>Starting up</h3>
 <table>
 <tr><th>Problem</th><th>What to do</th></tr>
-<tr><td>“OpenEtude needs Python 3”, or “python is not recognized”</td><td>Install Python 3 from python.org. On Windows, tick <b>Add python.exe to PATH</b>, then open a new window.</td></tr>
+<tr><td>“OpenEtude needs Python 3,” or “python is not recognized”</td><td>Install Python 3 from python.org. On Windows, check <b>Add python.exe to PATH</b>, then open a new window.</td></tr>
 <tr><td>Mac: the .command file won't open (“unidentified developer”)</td><td>Choose <b>Done</b>, then <b>System Settings</b> → <b>Privacy &amp; Security</b> → <b>Open Anyway</b>, within about an hour. This is only needed the first time.</td></tr>
 <tr><td>“Address already in use” when starting</td><td>Another copy is already running, perhaps in another window, or another program uses the port. Close the other copy, or change <code>"port"</code> in <code>settings.json</code>.</td></tr>
 <tr><td>“OpenEtude has not started: settings.json could not be read”</td><td>There's a typing mistake in <code>settings.json</code>, often a missing comma or quotation mark. Correct it and start OpenEtude again. Nothing was changed.</td></tr>
-<tr><td>“The data folder … belongs to the home edition”, or a backup “is from the home edition”</td><td>OpenEtude Classroom and OpenEtude Home are separate apps, and their data can't be mixed. Give OpenEtude Classroom a data folder of its own, or choose a backup made by it. Nothing was changed.</td></tr>
+<tr><td>“The data folder … belongs to the home edition,” or a backup “is from the home edition”</td><td>OpenEtude Classroom and OpenEtude Home are separate apps, and their data can't be mixed. Give OpenEtude Classroom a data folder of its own, or choose a backup made by it. Nothing was changed.</td></tr>
 <tr><td>Can't find the set-up code</td><td>It's in the window where OpenEtude is running. If it was installed on Windows: Start menu → <b>Show the set-up code</b>. On Docker: <code>docker compose logs openetude</code>. It's shown only until set-up is finished.</td></tr>
 <tr><td>The control panel doesn't open</td><td>It only opens on the computer running OpenEtude, at <code>http://localhost:8799</code> (or <code>https://</code> once you've added a certificate). If another program uses port 8799, the server log or window says so. Lost the admin password? See <a href="#t-admin">Lost admin password</a>.</td></tr>
 <tr><td>Browsers warn about the certificate</td><td>The certificate must be for the exact web address people use, and include the intermediate certificates (paste them after your certificate). The control panel shows the names it covers and warns if they don't match. A self-signed certificate always warns.</td></tr>

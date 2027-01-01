@@ -1,5 +1,5 @@
-/* Colours, sizes and spacing that each person chooses on their profile page (js/look.js). The app and its guides both load this file.
-   A theme is a list of colours under its own name; the chooser shows each theme in its own colours the same way. Everything a person can
+/* Colors, sizes and spacing that each person chooses on their profile page (js/look.js). The app and its guides both load this file.
+   A theme is a list of colors under its own name; the chooser shows each theme in its own colors the same way. Everything a person can
    choose is for the screen only, so that paper always gets dark ink on white. tests/look.js measures the contrast of every theme.
      --bg page, --panel boxes on it, --ink text, --muted quieter text, --line edges, --accent buttons and links, --accent-ink text on those,
      --now the note to play now (--now-ink on it), --good and --bad right and wrong (--good-bg, --bad-bg behind them; --mark-ink on them), --late a note
@@ -18,7 +18,7 @@
     --accent: #e88a5c; --accent-ink: #1b120c; --good: #6cc48d; --bad: #f08a80;
     --good-bg: #1c3024; --bad-bg: #3a1f1c; --mark-ink: #1b120c; --late: #c98a14; --board: #3a2a20;
   }
-}/* A school's own colour, in the shade that can be read on a light page and on a dark one (LOOK.school in js/look.js). On paper: the light page's. */
+}/* A school's own color, in the shade that can be read on a light page and on a dark one (LOOK.school in js/look.js). On paper: the light page's. */
 :root[data-school] { --accent: var(--school); --accent-ink: var(--school-ink); }
 @media screen and (prefers-color-scheme: dark) {
   :root[data-school]:not([data-theme]) { --accent: var(--school-dark); --accent-ink: var(--school-dark-ink); }

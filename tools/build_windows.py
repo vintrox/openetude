@@ -8,7 +8,7 @@ Needs NSIS 3 (macOS: brew install makensis; Linux: the package nsis; Windows: ht
 It first builds that edition's copy (tools/build_home.py or tools/build_classroom.py), then stages, in dist/windows-<edition>/:
     app\\       the copy, without what only other computers need
     python\\    the official Python for Windows (64-bit), so nobody has to install it (tools/pythons.py)
-    icon.ico, the licences, and the edition's own helpers
+    icon.ico, the licenses, and the edition's own helpers
 and runs makensis on the edition's script: tools/home-app/installer.nsi (for one person, no administrator needed) or
 tools/windows/installer.nsi (a school's server). The installers are not code-signed.
 """
@@ -38,7 +38,7 @@ def crlf(src, dest, change=lambda text: text):
 
 
 def plain(text):
-    """The licence without the marks that only make sense on a web page."""
+    """The license without the marks that only make sense on a web page."""
     text = re.sub(r"^#+ (.*)$", lambda m: m.group(1).upper(), text, flags=re.M)
     text = re.sub(r"\[([^\]]+)\]\(#[^)]*\)", r"\1", text)
     text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)

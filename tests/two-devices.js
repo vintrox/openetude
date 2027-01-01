@@ -163,7 +163,7 @@ const tests = {
     tablet.online = false; B1.edit(d => { d.log[DAY] += 1200; }); await wait(30); B2.edit(d => { d.log[DAY] += 15; }); await wait(400); A.edit(d => { d.log[DAY] += 15; }); await wait(400); tablet.online = true;
     B2.edit(d => { d.log[DAY] += 15; }); B1.edit(d => { d.log[DAY] += 15; }); await wait(6500);
     is([s.data.ann.log[DAY], steps.length === s.joined.length, steps.map((x, i) => x < 1000 || s.joined[i]).every(Boolean)], [60 + 1200 + 15 * 4, true, true], `with two tabs open, the older work arrives without being named as such (${steps}, ${s.joined})`);
-    B1.edit(d => { d.log[DAY] += 15; }); await wait(400); B2.edit(d => { d.log[DAY] += 15; }); await wait(400); is(s.joined.slice(-2), [false, false], 'afterwards both tabs save as usual');
+    B1.edit(d => { d.log[DAY] += 15; }); await wait(400); B2.edit(d => { d.log[DAY] += 15; }); await wait(400); is(s.joined.slice(-2), [false, false], 'afterward both tabs save as usual');
   },
   async 'nothing new is not sent'() {
     const s = makeServer(start), A = browser(s).open(); A.edit(d => { d.log[DAY] += 15; }); await wait(400); const n = s.puts;
@@ -174,7 +174,7 @@ const tests = {
     const s = makeServer(start), store = s.store; s.store = me => { const r = store(me); r.users = { ann: { first: 'Ann', role: 'teacher' }, sam: { first: 'Sam', trouble: true, notes: [1] } }; r.data = { ...r.data, sam: { log: {} } }; return r; };
     const A = browser(s).open(), sam = () => JSON.parse(A.DB.getItem('musicTutor:u:sam')), who = u => JSON.parse(A.DB.getItem('musicTutor:users'))[u];
     A.DB.received('sam', { log: { [DAY]: 5 } }, [{ why: ['late'] }]); is([sam(), who('sam')], [{ log: { [DAY]: 5 } }, { first: 'Sam', notes: [{ why: ['late'] }] }], 'a student\'s progress and notes are taken in');
-    A.DB.received('sam', null, []); is([sam(), who('sam').notes], [{}, []], 'also when there is no progress any more');
+    A.DB.received('sam', null, []); is([sam(), who('sam').notes], [{}, []], 'also when there is no progress anymore');
     A.DB.received('ann', { log: {} }, []); A.DB.received('eve', { log: {} }, []); is([A.get(), A.DB.getItem('musicTutor:u:eve'), who('eve')], [start, null, undefined], 'the teacher\'s own progress, and somebody who isn\'t in the list, are left alone');
     await wait(400); is([s.puts, s.deletes], [0, 0], 'and none of it is sent back');
   },

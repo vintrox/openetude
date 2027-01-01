@@ -29,17 +29,17 @@ const EXTRAS = (() => {
     }
     pts.forEach((p, i) => (g += `<rect class="chit" data-i="${i}" x="${L + slot * i}" y="${T}" width="${slot}" height="${ph}" tabindex="0"/>`));
     el.innerHTML = `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}">${g}</svg><div class="ctip" hidden></div></div>
-      <details class="ctable"><summary>Show as a table</summary><table class="plain"><tr><th>Day</th><th>${esc(o.col)}</th></tr>${pts.slice().reverse().map(p => `<tr><td>${p.day}</td><td>${esc(p.tip)}</td></tr>`).join('')}</table></details>`;
+      <details class="ctable"><summary>Show as a table</summary><table class="plain"><tr><th>Day</th><th>${esc(o.col)}</th></tr>${pts.slice().reverse().map(p => `<tr><td>${TUTOR.longDay(p.day)}</td><td>${esc(p.tip)}</td></tr>`).join('')}</table></details>`;
     const tip = $('.ctip', el), wrap = $('.chartwrap', el);
     el.querySelectorAll('.chit').forEach(r => {
-      const show = () => { const p = pts[+r.dataset.i], i = +r.dataset.i; tip.hidden = false; tip.innerHTML = `<b>${p.day}</b><br>${esc(p.tip)}`;
+      const show = () => { const p = pts[+r.dataset.i], i = +r.dataset.i; tip.hidden = false; tip.innerHTML = `<b>${TUTOR.longDay(p.day)}</b><br>${esc(p.tip)}`;
         const fx = x(i) / W; tip.style.left = fx * 100 + '%'; tip.style.top = (y(p.y) / H) * 100 + '%'; tip.className = 'ctip' + (fx > 0.7 ? ' left' : ''); };
       r.onmouseenter = r.onfocus = show; r.onmouseleave = r.onblur = () => (tip.hidden = true);
     });
     wrap.onmouseleave = () => (tip.hidden = true);
   }
 
-  const short = d => { const [, m, day] = d.split('-'); return `${+day} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m - 1]}`; };
+  const short = d => { const [, m, day] = d.split('-'); return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m - 1]} ${+day}`; };
   function progress(el, ctx) {
     const s = data(), prog = s.progress || {}, trackOf = id => (ctx.lessons.find(l => l.id === id) || {}).track;
     const hist = (s.history && s.history.length ? s.history : Object.entries(prog).filter(([, p]) => p.date).map(([id, p]) => ({ d: p.date, id, pct: p.last }))).filter(h => trackOf(h.id));
@@ -59,7 +59,7 @@ const EXTRAS = (() => {
     function draw() {
       const ids = ctx.lessons.filter(l => track === 'all' || l.track === track), passed = ids.filter(l => (prog[l.id] || {}).best >= 70).length, mast = ids.filter(l => ctx.mastered(prog[l.id])).length;
       const log = s.log || {}, mins = Math.round(Object.values(log).reduce((a, v) => a + v, 0) / 60);
-      $('.pstats', el).innerHTML = `<div><b>${passed}</b><span>of ${ids.length} lessons passed</span></div><div><b>${mast}</b><span>mastered ★</span></div><div><b>${mins}</b><span>minutes practised in all</span></div>`;
+      $('.pstats', el).innerHTML = `<div><b>${passed}</b><span>of ${ids.length} lessons passed</span></div><div><b>${mast}</b><span>mastered ★</span></div><div><b>${mins}</b><span>minutes practiced in all</span></div>`;
       PAPERS.draw($('#ptests', el), { ...ctx, track: track === 'all' ? '' : track });
       const byDay = {};
       hist.filter(h => track === 'all' || trackOf(h.id) === track).forEach(h => (byDay[h.d] = byDay[h.d] || []).push(h.pct));
@@ -72,7 +72,7 @@ const EXTRAS = (() => {
         points: Object.keys(tDay).sort().slice(-40).map(d => { const v = tDay[d], pc = Math.round((v.on / Math.max(1, v.n)) * 100), b = Math.round(v.b / Math.max(1, v.runs)); return { x: short(d), day: d, y: pc, tip: `${pc}% on the beat over ${v.runs} run${v.runs === 1 ? '' : 's'}; on average ${Math.abs(b)} ms ${b >= 0 ? 'late' : 'early'}` }; }) });
       const days = [];
       for (let i = 29; i >= 0; i--) days.push(TUTOR.addDays(TUTOR.today(), -i));
-      chart($('#cmins', el), { type: 'bar', minMax: 10, unit: '', label: 'Minutes practised per day', col: 'Minutes', empty: '',
+      chart($('#cmins', el), { type: 'bar', minMax: 10, unit: '', label: 'Minutes practiced per day', col: 'Minutes', empty: '',
         points: days.map(d => { const m = Math.round((log[d] || 0) / 60); return { x: short(d), day: d, y: m, tip: `${m} min` }; }) });
     }
     $('#ptrack', el).onchange = e => { track = e.target.value; draw(); };
@@ -101,7 +101,7 @@ const EXTRAS = (() => {
         const b = JSON.parse(await f.text());
         if (!b || b.app !== 'music-tutor' || !b.data || typeof b.data !== 'object' || Array.isArray(b.data)) throw new Error('not an OpenEtude backup');
         const n = Object.keys(b.data.progress || {}).length, who = ACCOUNT.current();
-        if (!confirm(`Replace ${who.first ? who.first + "'s" : 'the'} current progress with this backup?\n\nBackup of “${b.first || b.username || 'unknown'}”, saved ${String(b.saved || '').slice(0, 10) || 'on an unknown date'}, with results for ${n} lesson${n === 1 ? '' : 's'}.\n\nThe progress on screen now will be overwritten.`)) return;
+        if (!confirm(`Replace ${who.first ? who.first + "'s" : 'the'} current progress with this backup?\n\nBackup of “${b.first || b.username || 'unknown'},” saved ${String(b.saved || '').slice(0, 10) || 'on an unknown date'}, with results for ${n} lesson${n === 1 ? '' : 's'}.\n\nThe progress on screen now will be overwritten.`)) return;
         DB.setItem(ACCOUNT.key(), JSON.stringify(restored(b.data)));
         ctx.onRestore();
       } catch (err) { msg(`That file could not be restored (${err.message}).`, true); }
@@ -125,7 +125,7 @@ const EXTRAS = (() => {
   // ---------- one-minute set-up check: room noise, input level, and whether a note is heard correctly ----------
   function setupCheck(el, startAudio) {
     el.innerHTML = `<div class="stage" style="margin-bottom:16px"><h2>✅ Check my set-up</h2>
-      <p class="muted">A one-minute test of the room and the microphone (or audio input), so that a poor set-up is not mistaken for poor playing. ${data().setup ? `Last run ${data().setup.date}: ${esc(data().setup.verdict)}.` : 'Not run yet.'}</p>
+      <p class="muted">A one-minute test of the room and the microphone (or audio input), so that a poor set-up is not mistaken for poor playing. ${data().setup ? `Last run ${TUTOR.longDay(data().setup.date)}: ${esc(data().setup.verdict)}.` : 'Not run yet.'}</p>
       <div class="row"><button class="btn" id="sgo">Start the check</button></div><ol class="setup" id="ssteps"></ol></div>`;
     const steps = $('#ssteps', el), wait = ms => new Promise(r => setTimeout(r, ms));
     const li = html => { const x = document.createElement('li'); x.innerHTML = html; steps.appendChild(x); return x; };
@@ -152,9 +152,9 @@ const EXTRAS = (() => {
       const soft = peak < 0.03;                              // (if a note was made out all the same, it will do)
       if (soft && heard == null) problems.push('the instrument is too quiet at the microphone');
       else if (peak > 0.7) problems.push('the input is very loud and may distort');
-      b.innerHTML = `<b>Level:</b> ${peak < 0.012 ? '✗ nothing was heard. Check the input chosen above and that the microphone is not muted.' : soft && heard != null ? '✓ quiet, but the app can make it out. Closer to the instrument is better.' : soft ? '✗ too quiet. Move the phone, tablet or computer closer to the instrument; with a digital piano, lay it right beside the loudspeaker. “Input boost” below helps as well.' : peak > 0.7 ? '✗ very loud — it may distort. Move the device further away or lower “Input boost”.' : `✓ a good level.${out.auto > 1.5 ? ` The microphone itself is quiet, so the app has turned it up ${Math.round(out.auto)} times.` : ''}`} <span class="muted">(Measured: room ${out.room}, note ${out.own})</span>`;
-      if (peak >= 0.012) { const c = li(heard == null ? '<b>Note:</b> ✗ no clear single note was recognised. Play one note on its own (not a chord) and let it ring.' : `<b>Note:</b> the app heard <b>${M.midiName(heard)}</b>. If that is the note you played, detection is working. If it is an octave out, turn on “Accept any octave” in the exercises; if it is a different note, the instrument may need tuning.`);
-        if (heard == null) problems.push('no clear note was recognised'); void c; }
+      b.innerHTML = `<b>Level:</b> ${peak < 0.012 ? '✗ nothing was heard. Check the input chosen above and that the microphone is not muted.' : soft && heard != null ? '✓ quiet, but the app can make it out. Closer to the instrument is better.' : soft ? '✗ too quiet. Move the phone, tablet or computer closer to the instrument; with a digital piano, lay it right beside the loudspeaker. “Input boost” below helps as well.' : peak > 0.7 ? '✗ very loud — it may distort. Move the device further away or lower “Input boost.”' : `✓ a good level.${out.auto > 1.5 ? ` The microphone itself is quiet, so the app has turned it up ${Math.round(out.auto)} times.` : ''}`} <span class="muted">(Measured: room ${out.room}, note ${out.own})</span>`;
+      if (peak >= 0.012) { const c = li(heard == null ? '<b>Note:</b> ✗ no clear single note was recognized. Play one note on its own (not a chord) and let it ring.' : `<b>Note:</b> the app heard <b>${M.midiName(heard)}</b>. If that is the note you played, detection is working. If it is an octave out, turn on “Accept any octave” in the exercises; if it is a different note, the instrument may need tuning.`);
+        if (heard == null) problems.push('no clear note was recognized'); void c; }
       out.verdict = problems.length ? 'needs attention — ' + problems.join('; ') : 'ready';
       li(`<b>Result:</b> ${problems.length ? 'Needs attention: ' + problems.join('; ') + '.' : '✓ Ready. Room, level and note detection all look fine.'}`);
       save(d => { d.setup = out; });
@@ -166,8 +166,8 @@ const EXTRAS = (() => {
   function reports(el) {
     const list = data().reports || [];
     el.innerHTML = `<div class="stage" style="margin-bottom:16px"><h2>🚩 Reported wrong calls</h2>
-      <p class="muted">When the app marks something wrong that you played correctly (or the other way round), press <b>“The app got that wrong”</b> under the exercise. Each press saves what the app was asking for, what it heard and how loud it was. The list is the evidence for tuning detection later.</p>
-      ${list.length ? `<table class="plain"><tr><th>When</th><th>Exercise</th><th>Asked for</th><th>Heard</th><th>The app said</th></tr>${list.slice(-15).reverse().map(r => `<tr><td>${esc(r.when.slice(0, 16).replace('T', ' '))}</td><td>${esc(r.title || '')}</td><td>${esc(r.want || '')}</td><td>${esc(r.heard || '—')}${r.cents != null ? ` (${r.cents >= 0 ? '+' : ''}${r.cents}¢)` : ''} <span class="muted">${esc(r.src || '')}</span></td><td>${esc((r.said || '').slice(0, 90))}</td></tr>`).join('')}</table>
+      <p class="muted">When the app marks something wrong that you played correctly (or the other way around), press <b>“The app got that wrong”</b> under the exercise. Each press saves what the app was asking for, what it heard and how loud it was. The list is the evidence for tuning detection later.</p>
+      ${list.length ? `<table class="plain"><tr><th>When</th><th>Exercise</th><th>Asked for</th><th>Heard</th><th>The app said</th></tr>${list.slice(-15).reverse().map(r => `<tr><td>${new Date(r.when).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</td><td>${esc(r.title || '')}</td><td>${esc(r.want || '')}</td><td>${esc(r.heard || '—')}${r.cents != null ? ` (${r.cents >= 0 ? '+' : ''}${r.cents}¢)` : ''} <span class="muted">${esc(r.src || '')}</span></td><td>${esc((r.said || '').slice(0, 90))}</td></tr>`).join('')}</table>
         <div class="row"><button class="btn ghost" id="rsave">⬇ Save all ${list.length} as a file</button><button class="btn ghost" id="rclear">Clear the list</button></div>` : '<p>No reports yet.</p>'}</div>`;
     if (!list.length) return;
     $('#rsave', el).onclick = () => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(list, null, 1)], { type: 'application/json' })); a.href = url; a.download = `openetude-wrong-calls-${TUTOR.today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
@@ -206,7 +206,7 @@ const EXTRAS = (() => {
     const tracks = Object.keys(ctx.tracks).filter(t => ctx.lessons.some(l => l.track === t && prog[l.id]) || PLACEMENT.at(t));
     const hist = s.history || [];
     const H1 = ctx.compact ? 'h3' : 'h1', H2 = ctx.compact ? 'h4' : 'h2';
-    return `<${H1}>Practice summary${who.first ? ' — ' + esc(who.first) : ''}</${H1}><p class="muted">OpenEtude · ${TUTOR.today()}</p>
+    return `<${H1}>Practice summary${who.first ? ' — ' + esc(who.first) : ''}</${H1}><p class="muted">OpenEtude · ${TUTOR.longDay(TUTOR.today())}</p>
       <table class="plain"><tr><th>Last 7 days</th><td>${w.min} minutes on ${w.days} day${w.days === 1 ? '' : 's'} (goal: ${g.min} minutes, ${g.days} days)</td></tr><tr><th>Last 30 days</th><td>${Math.round(m30)} minutes on ${d30} day${d30 === 1 ? '' : 's'}</td></tr></table>
       ${tracks.length ? tracks.map(t => { const ls = ctx.lessons.filter(l => l.track === t), passed = ls.filter(l => (prog[l.id] || {}).best >= 70), here = PLACEMENT.at(t), next = ls.slice(here ? here.before.length : 0).find(l => !((prog[l.id] || {}).best >= 70)) || ls.find(l => !((prog[l.id] || {}).best >= 70));
         const noEar = passed.filter(l => num(prog[l.id].left) > 0).length, out = n => `${n} listening question${n === 1 ? '' : 's'} left out`;
@@ -227,7 +227,7 @@ const EXTRAS = (() => {
 
   const weekStats = () => ({ ...week(), goal: goal() });          // last 7 days, for whoever ACCOUNT.current() is
   // How ACCOUNT.current() is getting on, for one line on their teacher's class page: what they are working on, how many days ago they last
-  // practised (null: never), what they missed most, their last test, and one that isn't finished. All of it can go into the page as it is.
+  // practiced (null: never), what they missed most, their last test, and one that isn't finished. All of it can go into the page as it is.
   function glance(ctx) {
     const s = data() || {}, log = obj(s.log), today = TUTOR.today(), arr = v => (Array.isArray(v) ? v : []), cut = (t, n) => ([...t].length > n ? [...t].slice(0, n - 1).join('').replace(/\s+\S*$/, '') + '…' : t);
     const short = t => { const i = t.lastIndexOf(' → '); return i > 0 ? cut(t.slice(0, i), 46) + cut(t.slice(i), 40) : cut(t, 70); };      // a question keeps its answer

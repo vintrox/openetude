@@ -36,7 +36,7 @@ the optional internet tunnel described below, and the YouTube videos that lesson
 
 ## What you need
 
-- **Python 3.9 or newer** (free): https://www.python.org/downloads/. On Windows, tick **"Add python.exe to PATH"** while
+- **Python 3.9 or newer** (free): https://www.python.org/downloads/. On Windows, check **"Add python.exe to PATH"** while
   installing.
 - A computer that stays on while OpenEtude is in use. Any recent Mac, Windows PC or Linux machine will do.
 - Students use any up-to-date browser (Chrome, Edge, Safari, Firefox) on a computer, tablet or phone.
@@ -78,7 +78,7 @@ The panel only opens on the computer running OpenEtude, unless you allow other c
 1. Start OpenEtude. Its window shows a **set-up code**. On a server, the code is in the log.
 2. Open the app and choose **Set up**. It walks through seven short steps:
    1. the code;
-   2. **your school**: name, logo (PNG, JPEG or WebP) and colour, shown on the sign-in page and at the top of
+   2. **your school**: name, logo (PNG, JPEG or WebP) and color, shown on the sign-in page and at the top of
       every page;
    3. the **admin** account, which always signs in with its password, even if single sign-on stops working;
    4. **how people sign in**: your school's account service, with a button to check that OpenEtude can reach it
@@ -94,7 +94,7 @@ The panel only opens on the computer running OpenEtude, unless you allow other c
    - its **invite link**;
    - its **weekly practice goal**;
    - the **lessons available**, for the whole class or one student: whole courses, or particular lessons within a
-     course (for example sheet music lessons 1, 2 and 5). Chosen lessons are all open straight away; in a course
+     course (for example sheet music lessons 1, 2 and 5). Chosen lessons are all open right away; in a course
      without chosen lessons, each lesson opens when the one before it is passed. Students only ever see the lessons
      open to them;
    - its **student roster**, with each student's weekly summary, Move to another class, password reset and
@@ -114,7 +114,7 @@ secret. The settings page shows the exact **redirect address** to register, for 
 
 - **Google Workspace:** Google Cloud Console → APIs & Services → Credentials → *Create credentials → OAuth client ID*
   (Web application). Set the OAuth consent screen to *Internal*.
-- **Microsoft 365:** Microsoft Entra admin centre → App registrations → *New registration* (Web platform). Add a
+- **Microsoft 365:** Microsoft Entra admin center → App registrations → *New registration* (Web platform). Add a
   client secret under *Certificates & secrets*. Put your tenant (directory) ID in the settings.
 - **Another service:** its issuer address, client ID and client secret.
 
@@ -175,7 +175,7 @@ Or edit the address in `docker-compose.yml` and run `docker compose up -d`.
 OpenEtude was written as a practice tool, not as a school information system. What it does and does not do:
 
 - **Stored data:** each person's first name, username, and school email (if used), and their progress: lesson grades,
-  practice times, what they miss, the questions and answers of their last 30 tests, music they wrote, and the colours and
+  practice times, what they miss, the questions and answers of their last 30 tests, music they wrote, and the colors and
   accessibility settings they chose. For people who use an OpenEtude password, it also stores a salted PBKDF2 hash of
   that password. It holds no recordings, and never stores or sees school-account passwords. The full list, for your
   privacy notice, is in the admin guide under *Security and privacy*. The makers of OpenEtude receive none of it.
@@ -221,4 +221,4 @@ report a problem there.
 ## Credits
 
 The pictures were made for OpenEtude and the instrument sounds are free recordings of real instruments. How they were made
-and their licences are listed in `photos/CREDITS.txt` and `samples/CREDITS.txt`. Keep those files with any copy you pass on.
+and their licenses are listed in `photos/CREDITS.txt` and `samples/CREDITS.txt`. Keep those files with any copy you pass on.

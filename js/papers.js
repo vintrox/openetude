@@ -1,5 +1,5 @@
 // Test papers: what was asked in a test, and how each question was answered. The last few are kept with the learner's progress, so
-// that they, and their teacher, can go over them afterwards. Only plain text and short codes are saved, never page code, and all
+// that they, and their teacher, can go over them afterward. Only plain text and short codes are saved, never page code, and all
 // of it is checked and escaped again when it is shown: a teacher's page must be safe whatever a student's saved progress contains.
 //   progress.papers = [{ d: date, id: lesson, pct, left: listening questions left out, k: a few letters that tell it from any other, q: [question, …] }]
 //   progress.open   = the same for a test that is going on or was broken off, in a school: { d, id, k, n: how many questions it has, q }.
@@ -68,7 +68,7 @@ const PAPERS = (() => {
   const going = (s, test, results) => { if (s.open && s.open.k !== test.k) add(s, s.open); s.open = { ...test, q: results.map(question) }; };
 
   // ---------- showing them ----------
-  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], day = d => { const m = typeof d === 'string' && /^\d{4}-(\d\d)-(\d\d)$/.exec(d); return m && MON[m[1] - 1] ? `${+m[2]} ${MON[m[1] - 1]}${d.slice(0, 4) === TUTOR.today().slice(0, 4) ? '' : ' ' + d.slice(0, 4)}` : ''; };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], day = d => { const m = typeof d === 'string' && /^\d{4}-(\d\d)-(\d\d)$/.exec(d); return m && MON[m[1] - 1] ? `${MON[m[1] - 1]} ${+m[2]}${d.slice(0, 4) === TUTOR.today().slice(0, 4) ? '' : ', ' + d.slice(0, 4)}` : ''; };
   const str = v => (typeof v === 'string' ? esc(cut(v, 300)) : ''), list = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
   // A button that plays what the learner heard. No button if it holds more, lasts longer or would be louder than the app's own
   // questions ever do (50 notes or chords, 4 notes at once, 15 seconds): a tampered save must not be able to hurt a teacher's ears.

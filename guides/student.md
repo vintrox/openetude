@@ -1,14 +1,14 @@
 <!-- Made from editions/classroom/web/guides/student.html by tools/guides.js: change that one. -->
 For students
 <h1>OpenEtude Classroom — Student guide</h1>
-<p>How to sign in, work through your lessons, practise with the app listening, and sort out the problems people run into most, on a Chromebook, a computer, a tablet or a phone.</p>
+<p>How to sign in, work through your lessons, practice with the app listening, and sort out the problems people run into most, on a Chromebook, a computer, a tablet or a phone.</p>
 <b>Contents</b>
 <ol>
 <li><a href="#signin">Signing in</a></li>
 <li><a href="#around">Finding your way around</a></li>
 <li><a href="#lesson">Doing a lesson</a></li>
 <li><a href="#listen">Playing with the app listening</a></li>
-<li><a href="#more">More ways to practise</a></li>
+<li><a href="#more">More ways to practice</a></li>
 <li><a href="#progress">Your progress and goal</a></li>
 <li><a href="#devices">Chromebooks, phones and tablets</a></li>
 <li><a href="#trouble">If something goes wrong</a></li>
@@ -30,7 +30,7 @@ For students
 <li><b>📈 Progress</b> shows your grades, timing and weekly goal.</li>
 <li><b>🔌 Input</b> is where you choose a microphone or USB audio input, connect a MIDI keyboard, and run the set-up check.</li>
 <li>Your <b>name</b> at the top opens your profile.</li>
-<li><b>Colours and accessibility</b>, on your profile page, has nine colour themes (two of them high contrast), larger text and music, plain letters with more space, and blue and orange instead of green and red for right and wrong. Your choice follows you to every device you sign in on, and goes from this one when you sign out. Your teacher isn't shown what you chose.</li>
+<li><b>Colors and accessibility</b>, on your profile page, has nine color themes (two of them high contrast), larger text and music, plain letters with more space, and blue and orange instead of green and red for right and wrong. Your choice follows you to every device you sign in on, and goes from this one when you sign out. Your teacher isn't shown what you chose.</li>
 <li><b>❓ Help</b> opens this guide.</li>
 </ul>
 <h2 id="lesson">3. Doing a lesson</h2>
@@ -70,19 +70,19 @@ For students
 <li>Green means on time, amber early or late, red missed or wrong.</li>
 <li><b>⏺ Record yourself</b> lets you listen back and compare with the example.</li>
 </ul>
-<h2 id="more">5. More ways to practise</h2>
+<h2 id="more">5. More ways to practice</h2>
 <ul>
 <li><b>🔁 Today's review</b> brings back what you got wrong before, until you've got it. A few minutes a day makes a big difference.</li>
 <li><b>🎲 Practice room</b>, on the front page, makes new exercises at your level: melodies, sight-reading, scales, ear training and more.</li>
 <li><b>🎼 Repertoire</b> has real pieces to play along with.</li>
 <li><b>Ear Training</b> is a course of its own, if your teacher has chosen it, and needs no instrument. It teaches you to tell notes, rhythms, chords and instruments apart by listening. A lesson a week beside your main course is a good pace.</li>
-<li><b>Preparing for an Audition/Performance</b>, if your teacher has chosen it, goes with every instrument: how to practise, learn by heart, stay calm on a stage, choose your pieces, and what to do on the day.</li>
+<li><b>Preparing for an Audition/Performance</b>, if your teacher has chosen it, goes with every instrument: how to practice, learn by heart, stay calm on a stage, choose your pieces, and what to do on the day.</li>
 </ul>
 <h2 id="progress">6. Your progress and goal</h2>
-<p>The <b>📈 Progress</b> page shows your test grades over time, your timing accuracy, your last 30 tests, and your <b>weekly goal</b>: minutes and days of practice in the last 7 days. If you're in a class, your teacher sets the goal. A day counts once you've practised for three minutes.</p>
-<p>Open a test under <b>Recent tests</b> to go over its questions, the answers you gave and the right ones. If you're in a class, your teacher can see them too, along with your weekly practice summary. While you're working, your teacher also sees that you're practising, which lesson you're on, and your answers in a test as you give them. That way they know where you could use some help.</p>
-<p>Your progress is kept on your school's server, so it's there on any computer you sign in on. There is nothing to back up. If you practise without a connection, it's sent when you're back online. The server also checks that what arrives fits the time that has passed and the tests you took. If it doesn't, your teacher sees a note.</p>
-<blockquote><b>Tip:</b> 15 minutes most days beats one long session a week. Your streak on the home page counts the days in a row you've practised.</blockquote>
+<p>The <b>📈 Progress</b> page shows your test grades over time, your timing accuracy, your last 30 tests, and your <b>weekly goal</b>: minutes and days of practice in the last 7 days. If you're in a class, your teacher sets the goal. A day counts once you've practiced for three minutes.</p>
+<p>Open a test under <b>Recent tests</b> to go over its questions, the answers you gave and the right ones. If you're in a class, your teacher can see them too, along with your weekly practice summary. While you're working, your teacher also sees that you're practicing, which lesson you're on, and your answers in a test as you give them. That way they know where you could use some help.</p>
+<p>Your progress is kept on your school's server, so it's there on any computer you sign in on. There is nothing to back up. If you practice without a connection, it's sent when you're back online. The server also checks that what arrives fits the time that has passed and the tests you took. If it doesn't, your teacher sees a note.</p>
+<blockquote><b>Tip:</b> 15 minutes most days beats one long session a week. Your streak on the home page counts the days in a row you've practiced.</blockquote>
 <h2 id="devices">7. Chromebooks, phones and tablets</h2>
 <p>OpenEtude runs in the web browser. Nothing needs installing, and it works on Chromebooks, Windows and Mac computers, Android phones and tablets, iPhones and iPads.</p>
 <h3>Chromebook</h3>
@@ -113,11 +113,11 @@ For students
 <h2 id="trouble">8. If something goes wrong</h2>
 <table>
 <tr><th>Problem</th><th>Try this</th></tr>
-<tr><td>“Account not found”, or I can't sign in</td><td>Make sure you chose your <b>school</b> account, not a personal one. If it still happens, email the support address shown on the sign-in page.</td></tr>
+<tr><td>“Account not found,” or I can't sign in</td><td>Make sure you chose your <b>school</b> account, not a personal one. If it still happens, email the support address shown on the sign-in page.</td></tr>
 <tr><td>I can't hear anything</td><td>Turn the volume up: on a Chromebook use the top-row keys, on Android the media volume, on an older iPhone or iPad also check the silent switch. In Safari, if other pages have sound and OpenEtude doesn't, close its tab and open it again. Press <b>Test the click</b> in a metronome exercise. Some browsers only allow sound after you've tapped or clicked the page once.</td></tr>
 <tr><td>I can't use sound just now</td><td>Under any listening question in Practice, choose <b>No sound? Leave out listening questions</b>. They are skipped until you press <b>👂 Listening questions off</b>. For a test, choose on the page before you start. The questions you leave out aren't counted, and the result says how many there were. (The Ear Training course always asks them.) To stop notes sounding as you name them, press <b>🔊 Note sounds on</b>.</td></tr>
 <tr><td>The app doesn't hear me</td><td>Is <b>🎤</b> showing “Listening”? Allow the microphone in the browser: see <a href="#devices">your device</a> above. Move closer: with a digital piano, lay the phone or tablet right beside its loudspeaker. Find a quieter room, tune your instrument, and press <b>Test the microphone</b> or <b>Check my set-up</b>. You can always use the on-screen keys instead.</td></tr>
-<tr><td>It says the wrong note</td><td>Tune your instrument first. If you played the right note in a different octave, tick <b>Accept any octave</b>. If the app is wrong, press <b>🚩 The app got that wrong</b>.</td></tr>
+<tr><td>It says the wrong note</td><td>Tune your instrument first. If you played the right note in a different octave, check <b>Accept any octave</b>. If the app is wrong, press <b>🚩 The app got that wrong</b>.</td></tr>
 <tr><td>It says I'm late or early when I'm not</td><td>Run <b>Calibrate timing</b> in any metronome exercise and tap along to the 8 clicks. The app then allows for your device's delay.</td></tr>
 <tr><td>I can't find a lesson</td><td>You only see lessons open to you. Pass the lesson before it with a C or better, or ask your teacher.</td></tr>
 <tr><td>“OpenEtude didn't finish loading”</td><td>Press <b>Try again</b>. It usually means a weak connection.</td></tr>

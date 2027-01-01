@@ -5,7 +5,7 @@
 const COMPOSE = (() => {
   const $ = (q, el) => (el || document).querySelector(q);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const TIMES = { '2/4': 2, '3/4': 3, '4/4': 4, '5/4': 5, '6/8': 3, '9/8': 4.5, '12/8': 6 };     // beats (quarter notes) in a bar
+  const TIMES = { '2/4': 2, '3/4': 3, '4/4': 4, '5/4': 5, '6/8': 3, '9/8': 4.5, '12/8': 6 };     // beats (quarter notes) in a measure
   const NOTE = /^(?:\||(?:[A-G](?:##|bb|#|b)?-?[0-9]|r)(?:\/[whqesz]\.{0,2})?)$/;                  // the same rule as classroom.py
   const MAX = 20;
   // The problem with a piece, in plain words, or null when it is fine. Used before anything is saved, shared or drawn.
@@ -16,7 +16,7 @@ const COMPOSE = (() => {
     const w = String(p.notes || '').trim().split(/\s+/);
     if (!w[0] || String(p.notes).length > 4000) return 'Write some notes, up to 4000 characters.';
     const bad = w.find(x => !NOTE.test(x));
-    return bad ? `“${bad.slice(0, 20)}” is not a note OpenEtude can read. Write notes like E4 D4 C4/h or r/q for a rest, with | between bars.` : null;
+    return bad ? `“${bad.slice(0, 20)}” is not a note OpenEtude can read. Write notes like E4 D4 C4/h or r/q for a rest, with | between measures.` : null;
   }
   const clean = p => ({ id: p.id, title: String(p.title).trim(), bpm: Math.round(+p.bpm), time: p.time, notes: String(p.notes).trim().split(/\s+/).join(' ') });
   const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -58,7 +58,7 @@ const COMPOSE = (() => {
     function paint() {
       const sh = shared().filter(s => s.music.length);
       el.innerHTML = `<h1>🎵 My music</h1>
-        <p class="muted">Write your own music and keep it with your account${teacher ? ', and share a piece with a class to practise' : ''}. Write each note as its letter and octave (E4 is the E above middle C), add <b>/h</b> for a half note, <b>/q</b> quarter (the default), <b>/e</b> eighth, <b>/s</b> sixteenth, <b>/w</b> whole and a dot for a dotted note; <b>r</b> is a rest and <b>|</b> a bar line.</p>
+        <p class="muted">Write your own music and keep it with your account${teacher ? ', and share a piece with a class to practice' : ''}. Write each note as its letter and octave (E4 is the E above middle C), add <b>/h</b> for a half note, <b>/q</b> quarter (the default), <b>/e</b> eighth, <b>/s</b> sixteenth, <b>/w</b> whole and a dot for a dotted note; <b>r</b> is a rest and <b>|</b> a bar line.</p>
         ${sh.length ? `<h2>${teacher ? 'Shared with your classes' : 'From your teacher'}</h2>${sh.map(s => `<h3 class="muted">${esc(s.cls ? s.cls.name : '')}</h3>${s.music.map(p => card(p, teacher ? `<button class="btn ghost" data-unshare="${esc(p.id)}" data-cls="${esc(s.cls.id)}">Stop sharing</button>` : '')).join('')}`).join('')}` : ''}
         <h2>Your pieces</h2>
         ${list.length ? list.map(p => card(p, `<button class="btn ghost" data-edit="${esc(p.id)}">✏️ Edit</button><button class="btn ghost" data-del="${esc(p.id)}">Delete</button>`)).join('') : '<p class="muted">Nothing written yet.</p>'}

@@ -6,7 +6,7 @@ const PRACTICE = (() => {
 
   // ---------- melody generator ----------
   // pool: note tokens from low to high ("C4" or "2:1"); tonics: indexes of the home note; lvl: rhythm vocabulary (index into the rhythm cells).
-  // One bar of rhythm from the level's vocabulary. 6/8 uses its own cells (two dotted-quarter beats to the bar).
+  // One measure of rhythm from the level's vocabulary. 6/8 uses its own cells (two dotted-quarter beats to the measure).
   function fillBar(lvl, time = '4/4') {
     const six = time === '6/8', len = six ? 3 : time === '3/4' ? 3 : 4;
     const cells = (six ? G.CELLS[10] : G.CELLS[lvl]).map(c => ({ c, b: seq(c).total })).filter(c => six || Math.abs(c.b - Math.round(c.b)) < 1e-6), out = [];
@@ -16,7 +16,7 @@ const PRACTICE = (() => {
   }
   // Harmony a simple tune might follow (scale degrees of the chord roots), ending V–I.
   const PROG4 = [[0, 3, 4, 0], [0, 4, 4, 0], [0, 5, 4, 0]], PROG8 = [[0, 3, 0, 4, 0, 3, 4, 0], [0, 0, 3, 4, 0, 5, 4, 0], [0, 4, 0, 4, 3, 0, 4, 0]];
-  // melody(pool, tonics, lvl, bars, { time, dia })
+  // melody(pool, tonics, lvl, measures, { time, dia })
   //   dia: the pool is a run of consecutive scale notes, so the tune can follow chords — chord notes on the strong beats,
   //   passing notes between — and close with a proper cadence. Other pools (pentatonic, blues, open strings) wander by step.
   function melody(pool, tonics, lvl, bars, o = {}) {
@@ -40,7 +40,7 @@ const PRACTICE = (() => {
     const vary = bar => { const out = bar.map(x => ({ ...x })), last = out.filter(x => x.i != null).pop(); if (last) last.i = clamp(last.i + rnd([-1, 1])); return out; };
     // Closing bar: step down (or up) onto the home note and hold it.
     const cadence = () => { const t = near(idx); idx = t; if (time !== '4/4') return [{ t: 'x/h.', i: t }]; const a = t + 2 <= top ? [t + 2, t + 1, t] : [clamp(t - 2), clamp(t - 1), t]; return ['x', 'x', 'x/h'].map((tk, k) => ({ t: tk, i: a[k] })); };
-    // The bar before the cadence leans on the dominant, so the ending sounds like an arrival.
+    // The measure before the cadence leans on the dominant, so the ending sounds like an arrival.
     const lead = (bar, barNo) => { if (!dia) return bar; const out = bar.map(x => ({ ...x })), last = out.filter(x => x.i != null).pop(); if (last) { last.i = chordNear(last.i, 4); idx = last.i; } return out; };
     const rA = fillBar(lvl, time), rB = fillBar(lvl, time), bA = realise(rA, 0, true);
     let out;
@@ -183,7 +183,7 @@ const PRACTICE = (() => {
   const theory = (track, u, n) => G.review(track, u, n);
 
   // ---------- what each track offers ----------
-  // u: the unit somebody has reached. In an open course, which has no order: the lesson to practise, or a list of lessons (by unit).
+  // u: the unit somebody has reached. In an open course, which has no order: the lesson to practice, or a list of lessons (by unit).
   function types(track, u) {
     const inst = track;
     if (G.FLAT.includes(track)) {
@@ -221,13 +221,13 @@ const PRACTICE = (() => {
     ];
     if (track === 'reading') return [
       { key: 'place', label: 'Place the notes', desc: 'You are given note names and click where each belongs on the staff — writing, not just reading.', make: () => [...[1, 2, 3].map(k => place(1 + Math.floor(Math.random() * u), 5, `Place the notes ${k}`)), ...(u >= 7 ? [placeKey(u), placeKey(u)] : [])] },
-      ...(u >= 19 && C.scores ? [{ key: 'follow', label: 'Follow a score', desc: 'A score excerpt plays and stops; you click the bar where it stopped.', make: () => Object.keys(C.scores.list).filter(k => u >= 25 || !/^fifth/.test(k)).map(k => ({ kind: 'follow', score: k, rounds: 3, title: `Follow the score: ${C.scores.list[k].name}`, prompt: 'Press Play and follow the moving line with your eyes. The music will stop before the end: click the bar where it stopped.' })) }] : []),
+      ...(u >= 19 && C.scores ? [{ key: 'follow', label: 'Follow a score', desc: 'A score excerpt plays and stops; you click the measure where it stopped.', make: () => Object.keys(C.scores.list).filter(k => u >= 25 || !/^fifth/.test(k)).map(k => ({ kind: 'follow', score: k, rounds: 3, title: `Follow the score: ${C.scores.list[k].name}`, prompt: 'Press Play and follow the moving line with your eyes. The music will stop before the end: click the measure where it stopped.' })) }] : []),
       { key: 'notes', label: 'Note naming', desc: '10 notes to name, from every clef and range you have covered.', make: () => noteNaming(u, 10) },
       { key: 'rhythm', label: 'Rhythm tapping', desc: 'Four new rhythm lines to tap with the metronome.', make: () => [1, 2, 3, 4].map(n => G.rhythmItem(1 + Math.floor(Math.random() * u), `Rhythm ${n}`)) },
       { key: 'sight', label: 'Sight-reading', desc: 'Read new note sequences and play them on the keyboard, with no hints.', make: () => [1, 2, 3, 4].map(n => { const uu = 1 + Math.floor(Math.random() * u); return G.sight('piano', G.READ_POOL[uu - 1], 8, `Sight-reading ${n}`, G.unitClef(uu)); }) },
       { key: 'themes', label: 'Real themes', desc: 'Two well-known melodies picked at random: tap the rhythm, then read the notes.', make: () => themes(track, u, 2) },
       ...(u >= 7 ? [{ key: 'keys', label: 'Key signatures', desc: '8 key signatures to identify.', make: () => shuffle([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5]).slice(0, 8).map((k, i) => keySigQ(k, u >= 10 && i % 2 === 1, i % 3 === 2 ? 'bass' : 'treble')) }] : []),
-      ...(u >= 9 ? [{ key: 'intervals', label: 'Intervals', desc: '8 intervals to recognise on the staff.', make: () => Array.from({ length: 8 }, intervalQ) }] : []),
+      ...(u >= 9 ? [{ key: 'intervals', label: 'Intervals', desc: '8 intervals to recognize on the staff.', make: () => Array.from({ length: 8 }, intervalQ) }] : []),
       { key: 'theory', label: 'Theory quiz', desc: '10 questions drawn from every unit so far.', make: () => theory(track, u, 10) },
       { key: 'mixed', label: 'Mixed session', desc: 'A bit of everything.', make: () => [...noteNaming(u, 4), G.rhythmItem(u, 'Rhythm'), G.sight('piano', G.READ_POOL[u - 1], 8, 'Sight-reading', G.unitClef(u)), ...themes(track, u, 1), ...theory(track, u, 3)] },
     ];
@@ -325,7 +325,7 @@ const PRACTICE = (() => {
         tie = false;
       } else if (m[11]) { const last = ev[ev.length - 1], small = Math.pow(2, -m[11].length), big = 2 - small, up = m[11][0] === '>'; if (last && !last.bar) { last.beats += (last.part || last.beats) * ((up ? big : small) - 1); nextMul = up ? small : big; } }      // A>B, and A>>B for the double-dotted kind
       else if (m[12]) tie = true;
-      else if (m[13]) { ev.push({ rest: true, beats: barLen * (+m[14] || 1) }); tie = false; }                  // Z4: four bars of rest
+      else if (m[13]) { ev.push({ rest: true, beats: barLen * (+m[14] || 1) }); tie = false; }                  // Z4: four measures of rest
       else if (m[15] != null) { keyAcc = accOf(keyOf(m[15])); barAcc = {}; }                                    // the key changes on the way
     }
     // Play repeats: |: … :| twice, taking the first ending the first time and the second ending the second.
@@ -337,8 +337,8 @@ const PRACTICE = (() => {
       if (e.rep === 'start') { pushBar(); secStart = i + 1; v1 = -1; }
       else if (e.rep === 'v1') { pushBar(); v1 = i; }
       else if (e.rep === 'end' || e.rep === 'both') {
-        // Many tunes end a repeated section with a short bar whose missing beat is the pickup to the NEXT section.
-        // Going back to a section that has no such pickup, fill the gap with a rest so the bars stay aligned.
+        // Many tunes end a repeated section with a short measure whose missing beat is the pickup to the NEXT section.
+        // Going back to a section that has no such pickup, fill the gap with a rest so the measures stay aligned.
         const span = (from, to) => { let t = 0; for (let k = from; k < to; k++) { if (ev[k].bar) break; t += ev[k].beats; } return t; };
         let j = i; while (j > 0 && !ev[j - 1].bar) j--;
         const lastBar = span(j, i), firstBar = span(secStart, ev.length), pick = firstBar < barLen - 1e-6 ? firstBar : 0, over = (lastBar + pick) % barLen;
@@ -405,7 +405,7 @@ const PRACTICE = (() => {
   function earRhythm(u) {
     const lvl = Math.min(u, 10) - 1;
     return timed('Rhythm by ear', fillBar(lvl).join(' ') + ' | x x x/h', { inst: 'tap', bpm: G.R_BPM[lvl], byEar: true,
-      prompt: 'Two bars. Listen to the rhythm against the click, then tap it back in time.' });
+      prompt: 'Two measures. Listen to the rhythm against the click, then tap it back in time.' });
   }
   const earSet = (track, u) => [earQ(u, track), earQ(u, track), earQ(u, track), earPlay(track, u), earQ(u, track), earQ(u, track), earRhythm(u), earPlay(track, u)];
 
@@ -413,7 +413,7 @@ const PRACTICE = (() => {
   function ahead(track, u, n) {
     const inst = track === 'reading' ? 'piano' : track, p = poolFor(inst, track === 'reading' ? Math.min(u, 7) : u);
     return timed(`Read ahead ${n}`, melody(p.pool, p.tonics, Math.min(p.lvl, 2), 4, { dia: p.dia }), { inst, bpm: track === 'reading' ? 52 : 60, vanish: true,
-      prompt: 'Each bar disappears the moment it starts, so your eyes must already be on the next one. Read the first bar during the count-in.' });
+      prompt: 'Each measure disappears the moment it starts, so your eyes must already be on the next one. Read the first measure during the count-in.' });
   }
   function fluency(u, seconds) {
     const seen = new Map();
@@ -428,7 +428,7 @@ const PRACTICE = (() => {
     for (let k = 0, i = 0, d = 1; k < 8; k++) { z.push(pool[i]); if (i + d > top || i + d < 0) d = -d; i += d; }
     const two = inBars(z, 4), four = `${two} | ${inBars(z.slice(0, 4), 4)} | ${z[4]} ${z[5]} ${z[6]}/h`, o = { inst: 'piano', bpm: 66 };
     return [
-      timed('Soft, then loud', four, { ...o, expr: { type: 'pf', split: 8 }, prompt: 'Bars 1–2 piano (soft), bars 3–4 forte (loud). The notes repeat; only the volume changes.' }),
+      timed('Soft, then loud', four, { ...o, expr: { type: 'pf', split: 8 }, prompt: 'Measures 1–2 piano (soft), measures 3–4 forte (loud). The notes repeat; only the volume changes.' }),
       timed('Crescendo', two, { ...o, expr: { type: 'cresc' }, prompt: 'Start soft and grow a little on every note.' }),
       timed('Diminuendo', two, { ...o, expr: { type: 'dim' }, prompt: 'Start strong and fade a little on every note.' }),
       timed('Staccato', two, { ...o, expr: { type: 'staccato' }, prompt: 'Every note short and detached: the key bounces straight back up.' }),
@@ -467,12 +467,12 @@ const PRACTICE = (() => {
   const ROOTS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const chordParts = c => { const m = /^([A-G])([#b♭♯]?)(.*)$/.exec(c); return { pc: (ROOTS[m[1]] + (/[#♯]/.test(m[2]) ? 1 : /[b♭]/.test(m[2]) ? 11 : 0)) % 12, rest: m[3] }; };
   const moveChord = (c, n) => { if (c === '-') return c; const x = chordParts(c); return ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][(x.pc + n + 120) % 12] + x.rest; };
-  // A simple left hand from the chord chart: the root of each chord, held for its share of the bar.
+  // A simple left hand from the chord chart: the root of each chord, held for its share of the measure.
   function bassFromChords(chords, time, lvl) {
     const D = { '4/4': ['w', 'h', 'h'], '3/4': ['h.', 'h', 'q'], '2/4': ['h', 'q', 'q'], '6/8': ['h.', 'q.', 'q.'] }[time || '4/4'];
     const note = c => FL[chordParts(c).pc] + (chordParts(c).pc >= 9 ? 2 : 3);
     if (lvl) {
-      // A fuller left hand: the notes of each chord broken up across the bar, instead of one held bass note.
+      // A fuller left hand: the notes of each chord broken up across the measure, instead of one held bass note.
       const t = time || '4/4', nm = m => FL[m % 12] + (Math.floor(m / 12) - 1);
       const tones = c => { const p = chordParts(c), r = (p.pc >= 9 ? 36 : 48) + p.pc; return { R: nm(r), T: nm(r + (/^m(?!aj)/.test(p.rest) ? 3 : 4)), F: nm(r + 7) }; };
       return chords.split('|').map(b => b.trim().split(/\s+/)).map(b => {
@@ -532,7 +532,7 @@ const PRACTICE = (() => {
     return [timed(`${P.name}: melody`, P.notes, { ...o, inst: track, shift: sh || undefined, prompt: 'The melody in tab, with fretting-hand fingers shown above.' }),
       ...(names.every(c => G_SHAPES[c]) ? [strumG(`${P.name}: the chords`, names.map(c => [c, G_SHAPES[c]]), 'Check each chord shape rings clearly before you strum the song.', track)] : []),
       timed(`${P.name}: strum along`, bars.map(b => (b[0] === '-' ? (t === '3/4' ? 'r/h.' : t === '6/8' ? 'r/h.' : 'r/w') : beat)).join(' | '), { ...o, inst: track, pitch: false, over: bars.map(b => b.join(' ')).join(' | '),
-        prompt: 'Strum the chord chart in time, one strum per beat. Where a bar has two chords, change halfway through. Sing or hum the tune over it.' })];
+        prompt: 'Strum the chord chart in time, one strum per beat. Where a measure has two chords, change halfway through. Sing or hum the tune over it.' })];
   }
 
   const baseTypes = types;
@@ -562,8 +562,8 @@ const PRACTICE = (() => {
     const notes = tab(inst) ? C.gn(toks.join(' ')) : C.pn(toks.join(' ')), home = notes[0], bpm = bpmFor(u) - 6;
     const q = [0, 1, 2, 1, 2, Math.min(2, notes.length - 1), 1].map(i => notes[Math.min(i, notes.length - 1)]), ql = [1, 1, 1, 1, 1, 1, 2];
     let at = 0; const question = q.map((n, k) => { const x = { midi: n.midi, at, len: ql[k] }; at += ql[k]; return x; });
-    return [{ kind: 'improv', inst, title: `Improvise with ${notes.length} notes`, notes, home, bars: 4, bpm, prompt: `Four bars over the backing. Use only the notes shown, in any order and any rhythm you like. Repeat ideas, leave gaps, and finish on <b>${home.name}</b>, the home note.` },
-      { kind: 'improv', inst, title: 'Question and answer', notes, home, bars: 4, bpm, question, prompt: `You will hear a two-bar musical question. Answer it with two bars of your own, using the same notes and ending on <b>${home.name}</b> so that it sounds finished.` }];
+    return [{ kind: 'improv', inst, title: `Improvise with ${notes.length} notes`, notes, home, bars: 4, bpm, prompt: `Four measures over the backing. Use only the notes shown, in any order and any rhythm you like. Repeat ideas, leave gaps, and finish on <b>${home.name}</b>, the home note.` },
+      { kind: 'improv', inst, title: 'Question and answer', notes, home, bars: 4, bpm, question, prompt: `You will hear a two-bar musical question. Answer it with two measures of your own, using the same notes and ending on <b>${home.name}</b> so that it sounds finished.` }];
   }
   // The upper units (js/advanced.js) bring scales, patterns and studies of their own: here they come mixed, the latest unit first.
   function upperTypes(track, u) {
@@ -579,7 +579,7 @@ const PRACTICE = (() => {
     t.push(...upperTypes(track, u));
     if (track !== 'reading') t.push({ key: 'create', label: 'Make it up', desc: 'Improvise with a handful of notes over a drum-and-bass backing, and answer a musical question with a phrase of your own.', make: () => create(track, u) });
     t.push({ key: 'ear', label: 'Ear training', desc: 'Identify intervals and chords by sound, play a phrase back by ear, and tap a rhythm you have only heard.', make: () => earSet(track, u) });
-    t.push({ key: 'ahead', label: 'Read ahead', desc: 'Sight-reading where each bar vanishes as it starts, to train your eyes to stay in front of your hands.', make: () => [ahead(track, u, 1), ahead(track, u, 2), ahead(track, u, 3)] });
+    t.push({ key: 'ahead', label: 'Read ahead', desc: 'Sight-reading where each measure vanishes as it starts, to train your eyes to stay in front of your hands.', make: () => [ahead(track, u, 1), ahead(track, u, 2), ahead(track, u, 3)] });
     if (track === 'reading') t.push({ key: 'fluency', label: 'Note-naming sprint', desc: 'How many notes can you name in 60 seconds? Your best notes-per-minute is recorded.', make: () => [fluency(u, 60)] });
     if (track === 'piano' && u >= 2) t.push({ key: 'touch', label: 'Dynamics & touch', desc: 'Soft and loud, crescendo, staccato and legato. Graded from a USB/MIDI keyboard.', make: () => touch(u) });
     if (track === 'piano' && u >= 4) t.push({ key: 'hands', label: 'Hands together', desc: 'A piece with a left-hand part: left hand alone, then both hands on the grand staff.', make: () => hands(u, rnd(Object.entries(HT).filter(([k]) => +k <= u).map(x => x[1]))) });
@@ -607,7 +607,7 @@ const PRACTICE = (() => {
     const minor = u >= 10 && Math.random() < 0.4, k = rnd(minor ? [1, 2, 3, 4, -1, -2, -3, -4] : u < 9 ? [1, 2, 3, -1, -2, -3] : [1, 2, 3, 4, 5, -1, -2, -3, -4, -5]);
     const name = (minor ? KS_MIN[k] + ' minor' : KS_MAJ[k] + ' major'), clef = Math.random() < 0.3 ? 'bass' : 'treble';
     return { kind: 'placekey', unit: u, clef, key: k, name, title: title || `Write the key signature of ${name}`,
-      prompt: `Choose ♯ or ♭, then click the line or space of each one <b>in the order they are written</b>. When the key signature is complete, press “That's all of them”. This is the ${clef} clef.` };
+      prompt: `Choose ♯ or ♭, then click the line or space of each one <b>in the order they are written</b>. When the key signature is complete, press “That's all of them.” This is the ${clef} clef.` };
   }
   // ---- put the new material into the lessons ----
   LESSONS.forEach(l => {
@@ -619,7 +619,7 @@ const PRACTICE = (() => {
     if (l.part === 1) add(() => [earQ(u, l.track), earQ(u, l.track)]);
     if (l.track === 'reading' && l.part === 1) {
       add(() => [fluency(u, 30)]);
-      l.learn.splice(-1, 0, { h: 'Reading fluency', body: () => (u === 1 ? `<p>Knowing a note after working it out is not the same as <b>recognising</b> it. Fluent readers name around 40 notes a minute without thinking, which leaves attention free for rhythm and for looking ahead. This lesson's practice ends with a 30-second <b>note-naming sprint</b>; the Practice room has the full 60-second version and keeps your best score.</p>` : `<p>The sprint at the end of Practice draws on every note you have met so far. The target at this stage is <b>${u <= 2 ? 20 : u <= 6 ? 30 : 40} a minute</b>. Go for no mistakes first; the speed follows. If one note keeps catching you, find its nearest landmark and look at the two together until they feel like neighbours.</p>`) });
+      l.learn.splice(-1, 0, { h: 'Reading fluency', body: () => (u === 1 ? `<p>Knowing a note after working it out is not the same as <b>recognizing</b> it. Fluent readers name around 40 notes a minute without thinking, which leaves attention free for rhythm and for looking ahead. This lesson's practice ends with a 30-second <b>note-naming sprint</b>; the Practice room has the full 60-second version and keeps your best score.</p>` : `<p>The sprint at the end of Practice draws on every note you have met so far. The target at this stage is <b>${u <= 2 ? 20 : u <= 6 ? 30 : 40} a minute</b>. Go for no mistakes first; the speed follows. If one note keeps catching you, find its nearest landmark and look at the two together until they feel like neighbors.</p>`) });
     }
     if (l.track === 'piano' && l.part === 1 && u >= 2) {
       add(() => [touch(u)[(u - 2) % 5]]);
@@ -627,11 +627,11 @@ const PRACTICE = (() => {
     }
     if (l.track === 'piano' && l.part === 2 && HT[u]) {
       add(() => hands(u));
-      l.learn.push({ h: 'Hands together', body: () => `<p>Here is the same piece with a left-hand part, on the <b>grand staff</b>: right hand on the upper staff, left hand on the lower. Notes that are lined up vertically are played at the same instant.</p>${grandHtml(hands(u)[1])}<ol><li>Learn the left hand alone until you can play it while talking.</li><li>Put the hands together at Slow, one bar at a time (use the bar loop).</li><li>Keep the left hand quieter than the melody.</li></ol><p class="muted">Both hands at once can only be graded from a USB/MIDI keyboard. With a microphone the app hears one note at a time, so the graded test for this lesson stays on the melody.</p>` });
+      l.learn.push({ h: 'Hands together', body: () => `<p>Here is the same piece with a left-hand part, on the <b>grand staff</b>: right hand on the upper staff, left hand on the lower. Notes that are lined up vertically are played at the same instant.</p>${grandHtml(hands(u)[1])}<ol><li>Learn the left hand alone until you can play it while talking.</li><li>Put the hands together at Slow, one measure at a time (use the measure loop).</li><li>Keep the left hand quieter than the melody.</li></ol><p class="muted">Both hands at once can only be graded from a USB/MIDI keyboard. With a microphone the app hears one note at a time, so the graded test for this lesson stays on the melody.</p>` });
     }
     if (tab(l.track) && l.part === 1 && u >= DEF(l.track).at.first) {
       add(() => strums(u, 2, l.track));
-      l.learn.push({ h: 'Strumming direction', body: () => `<p>Your strumming arm is the metronome: it swings <b>down on every beat and up on every “&”</b>, without ever stopping. A pattern is made by choosing which swings touch the strings.</p><div class="scroll">${R.strumSeq(seq('x x/e x/e r/e x/e x/e x/e'))}</div><p class="muted">The universal pattern: down, down-up, (miss), up-down-up. The faint arrow is a silent swing.</p>${u >= 8 ? `<p><b>Muted strums:</b> for a strum marked ✕, relax the fretting hand so that the fingers still touch the strings but no longer press them, and strum as usual. No pitch rings: you hear a short, percussive “chick”. It usually falls on beats 2 and 4.</p><div class="scroll">${R.strumSeq(seq('x/e x/e m/e x/e x/e x/e m/e x/e'))}</div>` : ''}<p class="muted">In the exercises the arrows light up in time with the click. Timing is graded; direction and muting are yours to watch.</p>` });
+      l.learn.push({ h: 'Strumming direction', body: () => `<p>Your strumming arm is the metronome: it swings <b>down on every beat and up on every “&”</b>, without ever stopping. A pattern is made by choosing which swings touch the strings.</p><div class="scroll">${R.strumSeq(seq('x x/e x/e r/e x/e x/e x/e'))}</div><p class="muted">The universal pattern: down, down-up, (miss), up-down-up. The faint arrow is a silent swing.</p>${u >= 8 ? `<p><b>Muted strums:</b> for a strum marked ✕, relax the fretting hand so that the fingers still touch the strings but no longer press them, and strum as usual. No pitch rings: you hear a short, percussive “chick.” It usually falls on beats 2 and 4.</p><div class="scroll">${R.strumSeq(seq('x/e x/e m/e x/e x/e x/e m/e x/e'))}</div>` : ''}<p class="muted">In the exercises the arrows light up in time with the click. Timing is graded; direction and muting are yours to watch.</p>` });
     }
   });
 

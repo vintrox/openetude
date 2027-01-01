@@ -100,7 +100,7 @@ const C = (() => {
     const names = (minor ? MIN : MAJ).map(n => n + (minor ? ' minor' : ' major')), correct = names[k + 7];
     const rule = k === 0 ? 'No sharps or flats' : k > 0
       ? `${k} sharp${k > 1 ? 's' : ''}: the major key is a half step above the last sharp (${MAJ[k + 7]} major)`
-      : `${-k} flat${k < -1 ? 's' : ''}: the major key is ${k === -1 ? 'F (the one to memorise)' : 'named by the second-to-last flat (' + MAJ[k + 7] + ' major)'}`;
+      : `${-k} flat${k < -1 ? 's' : ''}: the major key is ${k === -1 ? 'F (the one to memorize)' : 'named by the second-to-last flat (' + MAJ[k + 7] + ' major)'}`;
     return q(`Which ${minor ? 'minor' : 'major'} key has this key signature?`, correct, pick(names.filter(n => n !== correct), 3),
       rule + (minor && k !== 0 ? `; its relative minor is three half steps lower: ${correct}.` : minor ? `. C major's relative minor is A minor.` : '.'),
       R.staff({ clef, keySig: k, notes: [], width: 170 }));
@@ -186,7 +186,7 @@ const C = (() => {
   }
 
   // ---------- suggested fingering ----------
-  // Piano: a finger is printed only where a pianist would have no doubt. A line that lies under the hand (at most five neighbouring keys, the
+  // Piano: a finger is printed only where a pianist would have no doubt. A line that lies under the hand (at most five neighboring keys, the
   // outer two white) gets the finger that rests on each key; a whole scale, up or up and down, gets its usual fingers (js/advanced-piano.js).
   // Everything else, chords and passages that move the hand, is left to the player: the best finger depends on the hand and on what comes
   // next, and a wrong number is worse than none.
@@ -237,7 +237,7 @@ const C = (() => {
       s.forEach(e => { if (e.midi != null && e.s == null) { e.midi -= drop; Object.assign(e, gpos(e.midi)); e.name = M.midiName(e.midi); } });
     }
     // lh: a second (left-hand) line for piano; expr: dynamics/articulation to grade; byEar: notation hidden until after the attempt;
-    // vanish: each bar disappears as it starts, to train reading ahead.
+    // vanish: each measure disappears as it starts, to train reading ahead.
     const lh = o.lh ? seq(o.lh, { barLen, eighths: b === 8, shift: o.shift }) : null;
     if (pitch && inst === 'piano') { const ms = s.filter(e => e.midi != null).map(e => e.midi); fingerLine(s, !lh && (o.clef === 'bass' || ms.reduce((a, m) => a + m, 0) / (ms.length || 1) < 57.5)); if (lh) fingerLine(lh, true); }
     if (pitch && tab && !o.staffToo && !o.staffOnly) fingerGuitar(s);
@@ -247,8 +247,8 @@ const C = (() => {
       totalBeats: Math.ceil(Math.max(s.total, lh ? lh.total : 0) / barLen - 1e-6) * barLen, countIn: barLen < 3 ? barLen * 2 : barLen,
       keySig: o.keySig, clef: o.clef, over: o.over, chords: o.chords, cshift: o.shift || 0, weight: o.weight, sight: o.sight, expr: o.expr, byEar: o.byEar, vanish: o.vanish, staffToo: o.staffToo, staffOnly: o.staffOnly, autoClef: o.autoClef };
   }
-  // Split a sequence string into phrases of n bars.
-  // (a single bar left over at the end belongs to the phrase before it)
+  // Split a sequence string into phrases of n measures.
+  // (a single measure left over at the end belongs to the phrase before it)
   const phrases = (str, n = 4) => { const bars = str.split('|').map(b => b.trim()).filter(Boolean), out = []; for (let i = 0; i < bars.length; i += n) { if (i && bars.length - i === 1) out[out.length - 1] += ' | ' + bars[i]; else out.push(bars.slice(i, i + n).join(' | ')); } return out; };
 
   const fig = (svg, cap) => `<figure>${svg}<figcaption>${cap || ''}</figcaption></figure>`;

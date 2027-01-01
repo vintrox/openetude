@@ -60,7 +60,7 @@ const TUNER = (() => {
   // Each string has its peg: [x, y] of the button, side -1 left or 1 right, and where its string runs: from the nut (x) to its post (x, y).
   // On every one of these instruments a string winds over the same side of its post, so the front of the peg moves toward the tip to tighten it.
   // An acoustic and an electric guitar each have their own: both can have three pegs a side or six in a row, but the wood and the outline differ.
-  // finish: how it is coloured (css/style.css, .th-…); more: decoration.
+  // finish: how it is colored (css/style.css, .th-…); more: decoration.
   const THREE = [[-1, 244], [-1, 164], [-1, 84], [1, 84], [1, 164], [1, 244]].map(([s, y], k) => ({ side: s, x: 160 + s * 112, y, nut: 137 + k * 9.2, post: [160 + s * 42, y] }));
   const SIX = [0, 1, 2, 3, 4, 5].map(k => ({ side: -1, x: 78 + k * 9.4, y: 270 - k * 45, nut: 147 + k * 9.2, post: [140 + k * 9.4, 270 - k * 45] }));
   const HEADS = {

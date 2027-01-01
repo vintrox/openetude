@@ -10,7 +10,7 @@ app both run this).
                OpenEtude, and wait for the address (the Windows installer and the Mac app do this for whoever wants it; see away.py)
     only-here  no address on the internet any more
     reset-admin    ask for a new password for the admin account (in a window for typing)
-    remove     stop it, delete Cloudflare's program, and ask everything again when it is installed the next time; what has been practised
+    remove     stop it, delete Cloudflare's program, and ask everything again when it is installed the next time; what has been practiced
                stays (the Mac app does this before it goes to the Trash; Windows has an uninstaller)
     remove-all the same, and delete every profile and all progress
     (--one or --several: who it is for, when it is installed. One person has no account and needs no login, see classroom.py. If nobody
@@ -246,13 +246,13 @@ def addresses():
 
 
 def away_from_home(on):
-    """An address on the internet, or none any more. Whatever goes wrong with it, OpenEtude runs on this computer, and tries again each
+    """An address on the internet, or none anymore. Whatever goes wrong with it, OpenEtude runs on this computer, and tries again each
     time it starts. What is being done is said on the way (to stderr: the answer is one line of JSON)."""
     now = running()
     if now:                                           # the control panel does it all
         if bool(now["config"]["remote"]) != on:
             if ask(ports()[1], "/api/config", {"remote": on}, timeout=60) is None:
-                raise Trouble("OpenEtude did not answer, so nothing has changed. Try again, or choose it under “Phones, backups and settings”.")
+                raise Trouble("OpenEtude did not answer, so nothing has changed. Try again, or choose it under “Phones, backups and settings.”")
     else:
         remember(remote=on)
     if not on:
@@ -334,7 +334,7 @@ def stop():
 
 
 def remove(everything):
-    """Installed again, OpenEtude asks once more who will use it. Until then everything that has been practised stays, or nothing does."""
+    """Installed again, OpenEtude asks once more who will use it. Until then everything that has been practiced stays, or nothing does."""
     stop()
     ours = any(os.path.exists(os.path.join(DATA, f)) for f in ("server-config.json", "profiles.json"))      # (or somebody has named a folder of something else)
     if ours and everything:
@@ -414,7 +414,7 @@ def main():
         if do in ("open", "panel"):
             show(said["panel"] + "#access" if do == "panel" else said["url"])       # (the page that most people come for)
         if do == "stop":
-            tell("OpenEtude Home isn't running any more. To practise, open it again from the Start menu.", wrong=False)
+            tell("OpenEtude Home isn't running anymore. To practice, open it again from the Start menu.", wrong=False)
         if sys.stdout:                                # (pythonw.exe has none)
             print(json.dumps(said))
     except Trouble as e:

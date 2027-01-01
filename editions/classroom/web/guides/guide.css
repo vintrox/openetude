@@ -3,7 +3,7 @@
 @media screen and (prefers-color-scheme: dark) {
   :root { --bg: #17140f; --panel: #211d17; --ink: #efe8dc; --muted: #a59a8a; --line: #3a332a; --accent: #e88a5c; --tip: #1c3024; --tip-ink: #a8e0bc; --warn: #3a2a1a; --warn-ink: #f2c38f; }
 }
-/* somebody's own colours (js/look.js, css/themes.css): the boxes for tips and warnings follow them */
+/* somebody's own colors (js/look.js, css/themes.css): the boxes for tips and warnings follow them */
 @media screen { :root[data-theme], :root[data-marks] { --tip: var(--good-bg); --tip-ink: var(--good); --warn: var(--bad-bg); --warn-ink: var(--bad); } }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }      /* an iPhone held sideways would enlarge some paragraphs and not others */

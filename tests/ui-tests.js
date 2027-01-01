@@ -83,8 +83,8 @@
     const calm = () => { G.TOUR.stop(); G.DB.setItem(A.key(), JSON.stringify({ ...mine(), tour: '2026-01-01' })); };
     const profile = async () => { W.location.hash = '#/'; await sleep(30); W.location.hash = '#/profile'; ok(await until(() => q('#tourbtn')), 'the profile page does not open'); };
     where = 'an installation for one person';
-    ok(/Check this box for a multi-person installation/.test(q('#askf').textContent) && q('#askmany').checked === false && !q('#lf'), 'the first page does not ask, or the box is ticked already');
-    await send('#askf', { askmany: true }, () => q('#lf') && q('#first') && q('#pass2') && !q('#earlier'), 'with the box ticked there is no page for an account'); q('#askagain').click(); ok(q('#askf') && q('#askmany').checked === false && !A.current(), 'there is no way back to the question');
+    ok(/Check this box for a multi-person installation/.test(q('#askf').textContent) && q('#askmany').checked === false && !q('#lf'), 'the first page does not ask, or the box is checked already');
+    await send('#askf', { askmany: true }, () => q('#lf') && q('#first') && q('#pass2') && !q('#earlier'), 'with the box checked there is no page for an account'); q('#askagain').click(); ok(q('#askf') && q('#askmany').checked === false && !A.current(), 'there is no way back to the question');
     await send('#askf', {}, () => A.current() && q('.hero .card'), 'it does not just open');
     ok(says() === 'What would you like to learn today?' && /Profile/.test(who()) && !/Hi,|Sign out/.test(who()), `the greeting or the header: ${says()} / ${who()}`);
     ok(await until(() => G.TOUR.on()) && /Welcome!/.test(D.body.textContent), 'the guided tour is not offered'); calm();
@@ -93,7 +93,7 @@
     await send('#fnf', { fnfirst: 'Mia' }, () => /Mia/.test(says()) && /Hi, Mia/.test(who()), 'the name is not kept'); ok(/Saved/.test(q('.fb.good').textContent), 'nothing says that it was saved');
     ok(/Save a backup file.*Install it again, and check the box for a multi-person installation.*Create your account/.test(q('#more').textContent) && !q('#more form') && /#signin$/.test(q('#more a[target]').href) && /private link/.test(q('#phone').textContent), 'how to use it on a phone, or with several people, is not explained');
     await send('#fnf', { fnfirst: '' }, () => /Your profile/.test(says()) && !/Mia|Hi,/.test(says() + who()), 'the name can\'t be taken away again');
-    // its sign-in runs out while somebody practises, and after a while away: nobody notices
+    // its sign-in runs out while somebody practices, and after a while away: nobody notices
     const out = () => W.fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Music-Tutor': '1' }, body: '{}' }), banner = () => D.getElementById('savebanner');
     await out(); practise(8); await sleep(500);
     ok(await until(() => !G.DB.state().failing) && banner().hidden, 'a sign-in that had run out was not renewed: ' + banner().textContent);
@@ -103,28 +103,28 @@
     // on a phone: before the private link was opened there, and with it (what the server says to a phone is in tests/one-person.js)
     const real = { ...A }, turn = () => W.dispatchEvent(new W.HashChangeEvent('hashchange')); let sent = null; W.location.hash = '#/'; await sleep(30);
     try {
-      Object.assign(A, { one: () => 'away', current: () => null, alone: () => false, onThisComputer: () => false, mayJoin: () => false, openHere: async x => { sent = x; throw new Error('This private link is not valid any more.'); } });
+      Object.assign(A, { one: () => 'away', current: () => null, alone: () => false, onThisComputer: () => false, mayJoin: () => false, openHere: async x => { sent = x; throw new Error('This private link is not valid anymore.'); } });
       turn(); await sleep(30); ok(!q('input') && !q('button') && /for one person.*open the private link here/.test(q('.login').textContent), 'a phone that is not linked: ' + (q('.login') || {}).textContent);
-      W.location.hash = '#/link/Zk3_x-9QpLm2Vb7TnR4wYA'; ok(await until(() => q('.fb.bad')) && sent && sent.link === 'Zk3_x-9QpLm2Vb7TnR4wYA' && /not valid any more/.test(q('.fb.bad').textContent) && W.location.hash === '#/', 'a private link that is not valid any more, or it stays in the address: ' + JSON.stringify(sent));
+      W.location.hash = '#/link/Zk3_x-9QpLm2Vb7TnR4wYA'; ok(await until(() => q('.fb.bad')) && sent && sent.link === 'Zk3_x-9QpLm2Vb7TnR4wYA' && /not valid anymore/.test(q('.fb.bad').textContent) && W.location.hash === '#/', 'a private link that is not valid anymore, or it stays in the address: ' + JSON.stringify(sent));
       Object.assign(A, { openHere: async x => { sent = x; Object.assign(A, real); } }); W.location.hash = '#/link/right'; ok(await until(() => q('.hero .card')) && sent.link === 'right' && W.location.hash === '#/', 'the private link does not lead to the lessons, or it stays in the address: ' + W.location.hash);
     } finally { Object.assign(A, real); }
     W.location.hash = '#/link/anything'; ok(await until(() => W.location.hash === '#/' && q('.hero .card')), 'the private link on a device that is open already'); await sleep(20);
-    // two openings at the same time: the one that answers too late must not change the page any more
+    // two openings at the same time: the one that answers too late must not change the page anymore
     try {
       let late; Object.assign(A, { one: () => 'open', current: () => null, openHere: () => new Promise(r => { late = r; }) }); turn(); await sleep(20); ok(late && /Opening/.test((q('.login') || {}).textContent), 'the page does not say that it opens: ' + (q('.login') || {}).textContent);
       Object.assign(A, { openHere: async () => { Object.assign(A, real); } }); turn(); ok(await until(() => q('.hero .card')), 'the second of two openings does not lead to the lessons');
       A.current = () => null; if (late) late(); await sleep(30); ok(!q('.fb.bad') && q('.hero .card'), 'an opening that answers too late changes the page: ' + says().slice(0, 120));
     } finally { Object.assign(A, real); }
-    // start again from the beginning: it stays open, and what was practised is gone
+    // start again from the beginning: it stays open, and what was practiced is gone
     Object.assign(A, { onThisComputer: () => false }); try { await profile(); ok(q('#phone') && !q('#dpf'), 'on a phone everything can be cleared'); } finally { Object.assign(A, real); W.location.hash = '#/'; await until(() => q('.hero .card')); }
     await profile(); ok(/Start again from the beginning/.test(q('#dpf').closest('details').textContent), 'deleting has no name that fits'); await send('#dpf', { dpsure: true }, () => q('.hero .card') && A.current() && A.alone() && !mine().xp, 'starting again'); ok(says() === 'What would you like to learn today?', says()); calm();
     // installed again, for several people, while the page is still open: what can't be saved is kept, and goes into the first account with the rest
     practise(9); await G.DB.flushNow(); where = 'installed again for several people'; report('UI-TEST INSTALLED AGAIN several');
     let s = null; for (let i = 0; i < 150 && !(s && s.earlier); i++) { await sleep(100); s = await W.fetch('/api/store', { cache: 'no-store' }).then(r => r.json()).then(j => j.session, () => null); }
     if (!ok(s && s.earlier && !s.one && s.join, 'the server did not come back for several people: ' + JSON.stringify(s))) return;
-    practise(11); ok(await until(() => !banner().hidden && /does not open here by itself any more/.test(banner().textContent) && /What now/.test(banner().textContent), 6000), 'nobody is told that practice is not saved: ' + banner().textContent);
+    practise(11); ok(await until(() => !banner().hidden && /does not open here by itself anymore/.test(banner().textContent) && /What now/.test(banner().textContent), 6000), 'nobody is told that practice is not saved: ' + banner().textContent);
     await G.DB.reload(); ok(!A.current(), 'it still opens without an account'); W.location.hash = '#/'; turn();
-    ok(await until(() => q('#lf') && q('#first') && q('#earlier')) && q('#earlier').checked && /practised here so far/.test(q('#lf').textContent), 'the page for the first account does not offer the practice so far');
+    ok(await until(() => q('#lf') && q('#first') && q('#earlier')) && q('#earlier').checked && /practiced here so far/.test(q('#lf').textContent), 'the page for the first account does not offer the practice so far');
     await send('#lf', { first: 'Ann', user: 'ann-test', pass: 'ann-secret', pass2: 'ann-secret' }, () => A.current() && A.current().username === 'ann-test' && /Hi, Ann/.test(who()) && /Sign out/.test(who()), 'the first account');
     ok(mine().xp === 11 && !A.alone() && !A.earlier() && banner().hidden, 'the practice so far is not in the first account: ' + mine().xp); G.TOUR.stop();
     await profile(); ok(q('#cpf') && q('#npf') && q('#dppw') && !q('#fnf') && !q('#more') && /@ann-test/.test(q('table').textContent), 'the profile page of several people');
@@ -208,7 +208,7 @@
       });
     },
     async follow(box, it) {
-      W.Math.random = () => 0;                        // the music then always stops after the first bar
+      W.Math.random = () => 0;                        // the music then always stops after the first measure
       try {
         for (let r = 0; r < (it.rounds || 3); r++) {
           $(box, '#go').click();
@@ -275,7 +275,7 @@
   const floor = it => (it.kind === 'timed' && it.expr ? 0 : it.kind === 'timed' || it.kind === 'improv' ? 0.9 : 0.999);
 
   // ---- a finished test as it is kept for the learner and their teacher (js/papers.js) ----
-  // What a staff, tab or strumming pattern says, whatever its size and colours: the height of every head, the signs, the time
+  // What a staff, tab or strumming pattern says, whatever its size and colors: the height of every head, the signs, the time
   // signature, the fret numbers, the direction of each strum.
   const strums = s => [...s.querySelectorAll('.strum')].map(g => (g.classList.contains('ghost') ? 'rest' : $(g, 'line').getAttribute('y1')) + ($(g, '.xo') ? ' muted' : '')).join(' ');
   const face = s => (s.matches('.strums') ? strums(s) : heads(s));
@@ -299,10 +299,10 @@
     const size = JSON.stringify(s.papers[0]).length; kept.tests++; kept.bytes += size; kept.most = Math.max(kept.most, size);
     const el = showPapers(s.papers), rows = [...el.querySelectorAll('.paper li:not(.none)')], none = el.querySelector('.paper .none');      // .none: the line that says nothing went wrong
     ok(!!none === asked.every(a => a.res.score > 0.995), none ? 'it says that nothing went wrong, but something did' : 'it does not say that nothing went wrong');
-    if (!ok(rows.length === asked.length, `${asked.length} questions were asked and ${rows.length} are shown afterwards`)) return;
+    if (!ok(rows.length === asked.length, `${asked.length} questions were asked and ${rows.length} are shown afterward`)) return;
     asked.forEach(({ it, res, page }, k) => {
       const row = rows[k], text = row.textContent.replace(/\s+/g, ' '), b = row.querySelector('.hear');
-      where = `${L.id} test, looked at afterwards, #${k + 1} (${kindOf(it)})`;
+      where = `${L.id} test, looked at afterward, #${k + 1} (${kindOf(it)})`;
       ok(text.includes(wordsOf(it.q || it.title).slice(0, 200)), `the question is not shown (${text.slice(0, 80)})`);
       ok(row.querySelector('.pmark').textContent === (res.score >= 0.9 ? '✓' : res.score >= 0.7 ? '~' : '✗'), 'it has the wrong mark');
       if (kindOf(it) === 'mc') ok(text.includes('Answered: ' + wordsOf((it.tags || it.choices)[it.answer])) && !/Right answer/.test(text), `the answer given is not shown (${text.slice(-90)})`);
@@ -311,7 +311,7 @@
       if (!ok(!!b === !!it.audio, it.audio ? 'what was heard cannot be played again' : 'there is a sound button on a question without sound') || !b) return;
       heard.length = 0; b.click();
       const a = it.audio, tidy = ns => ns.map(n => [[].concat(n.midi).join('+'), +n.at.toFixed(3), +n.len.toFixed(3), +(n.vol == null ? 0.4 : n.vol).toFixed(3), !!n.fixed, n.by || ''].join()).join(' ');
-      ok(heard.length === 1 && (a.line ? heard[0][0] === 'line' && tidy(heard[0][1]) === tidy(a.line) : heard[0][0] === 'play' && JSON.stringify(heard[0][1]) === JSON.stringify(a.notes)), `another sound is played afterwards (${JSON.stringify(heard).slice(0, 120)})`);
+      ok(heard.length === 1 && (a.line ? heard[0][0] === 'line' && tidy(heard[0][1]) === tidy(a.line) : heard[0][0] === 'play' && JSON.stringify(heard[0][1]) === JSON.stringify(a.notes)), `another sound is played afterward (${JSON.stringify(heard).slice(0, 120)})`);
     });
   }
 
@@ -354,7 +354,7 @@
       try { items = make(); } catch (e) { ok(false, `could not build its items: ${e.message}`); continue; }
       const asked = [];
       for (let k = 0; k < items.length; k++) { where = `${L.id} ${mode} #${k + 1} (${kindOf(items[k])}) "${String(items[k].title || items[k].q || '').replace(/<[^>]+>/g, '').slice(0, 50)}"`; const r = await perfect(items[k], mode); if (r) asked.push(r); }
-      if (mode === 'test' && asked.length) { where = `${L.id} test, looked at afterwards`; try { checkPaper(L, asked); } catch (e) { ok(false, `could not be shown: ${e.message}`); } noErrors(); }
+      if (mode === 'test' && asked.length) { where = `${L.id} test, looked at afterward`; try { checkPaper(L, asked); } catch (e) { ok(false, `could not be shown: ${e.message}`); } noErrors(); }
     }
   }
   const lessonChecks = checks;
@@ -469,7 +469,7 @@
     where = 'a graded test with listening questions left out';
     // a theory lesson whose test always mixes both kinds and has multiple choice only, so that any answers will finish it
     const L = G.LESSONS.find(l => l.track === 'theory' && Array.from({ length: 6 }, () => l.test()).every(t => t.every(x => kindOf(x) === 'mc') && t.some(x => x.audio) && t.some(x => !x.audio)));
-    if (ok(L, 'no theory test mixes listening questions with others any more: this check needs another lesson')) {
+    if (ok(L, 'no theory test mixes listening questions with others anymore: this check needs another lesson')) {
       const was = stored(), stage = () => D.querySelector('#stage'), last = () => (stored().history || []).slice(-1)[0];
       save({ ...was, noEar: false, progress: pass(G.LESSONS.map(l => l.id)), history: [] });
       const take = async () => {                                              // start the test and answer everything, no matter how
@@ -502,7 +502,7 @@
     }
   }
   {
-    where = 'mistakes in a test, looked at afterwards';
+    where = 'mistakes in a test, looked at afterward';
     const asked = (kind, pred = () => true) => { for (const L of G.LESSONS) for (const it of L.test()) if (kindOf(it) === kind && pred(it, L)) return it; return null; };
     // The slower run before a scored one lasts a twentieth of a second here: on a busy computer, or a phone, it can be over before its notes arrive. Then it is played again.
     const warmUp = async (m, it) => { for (let k = 0; k < 3; k++) { const was = metro; $(m.box(), '#go').click(); await until(() => metro !== was); await sleep(0); expected(it).forEach(e => midi(it, it.pitch ? e.midi : 60, metro.t0 + e.at * SPB)); await until(() => !/Stop/.test($(m.box(), '#go').textContent), 6000); if (/scored run is open/.test($(m.box(), '#fb').textContent)) return; } };
@@ -541,7 +541,7 @@
     for (const [id, has] of [['piano-5', i => i.kind === 'chords'], ['guitar-6c', i => i.kind === 'timed' && !i.pitch]]) {
       const L = G.LESSONS.find(l => l.id === id), all = []; where = `${id} test`;
       for (const i of L.test()) { const r = await perfect(i, 'test'); if (r) all.push(r); }
-      ok(all.some(a => has(a.it) && a.page.length), 'the question this check is about is no longer in that test'); checkPaper(L, all); where = 'mistakes in a test, looked at afterwards';
+      ok(all.some(a => has(a.it) && a.page.length), 'the question this check is about is no longer in that test'); checkPaper(L, all); where = 'mistakes in a test, looked at afterward';
     }
     // a short rhythm (so that two slips cost a grade), at a real tempo: one note left out and one played 110 ms late (each with a beat of room around it)
     const room = i => expected(i).map((e, k, a) => (k > 0 && k < a.length - 1 && e.at - a[k - 1].at >= 1 && a[k + 1].at - e.at >= 1 ? k : -1)).filter(k => k > 0);
@@ -659,17 +659,17 @@
           ok(d.querySelectorAll('.llist .gtag').length === rest.length && !d.querySelector('.gfirst .gtag'), `grade ${g}: a lesson in ${t} does not say which grades it is suggested for`);
           const names = [...d.querySelectorAll('.llist .lvl')].map(x => x.textContent).filter(x => !/^Suggested/.test(x)), free = t === 'perform';
           ok(d.querySelector('.lsum').textContent === (free ? 'all lessons, in any order' : 'all lessons, in order') && (free ? names.join() === (fit.length && rest.length ? 'Other lessons' : '') : names.length > 0 && names.every(x => /beginner|intermediate|advanced|conservatory/i.test(x))), `grade ${g}: ${t} says “${d.querySelector('.lsum').textContent}”, with ${names.length ? names.join(', ') : 'no levels'}`);
-          ok((g !== undefined && !fit.length) === /No lesson in this course is suggested/.test(d.textContent), `grade ${g}: ${t} has nothing to suggest and does not say so, or the other way round`);
+          ok((g !== undefined && !fit.length) === /No lesson in this course is suggested/.test(d.textContent), `grade ${g}: ${t} has nothing to suggest and does not say so, or the other way around`);
         }
       }
       // ticking all the suggested lessons: those and no others, for the class or for one student
       kls.grade = 5; await page('c1');
       for (const [who, what, id] of [['__default', 'lessons', 'c1'], ['sam', 'student', 'sam']]) {
         const d = at(who, 'reading'), got = await open(d), want = ids(of('reading').filter(l => G.GRADES.fits(l, 5)));
-        ok(got.every(x => x.disabled && !x.checked), 'lessons are ticked before anybody has chosen');
+        ok(got.every(x => x.disabled && !x.checked), 'lessons are checked before anybody has chosen');
         d.querySelector('[data-gall]').click(); await sleep(5);
-        ok(last() === JSON.stringify([what, id, null, { reading: want }]), `“Tick all” chose ${last()}`);
-        ok(got.every(x => !x.disabled && x.checked === want.includes(x.dataset.l)) && d.querySelector('[data-only]').checked && /^15 chosen/.test(d.querySelector('.lsum').textContent) && d.querySelector('summary .gtag'), 'the ticks do not show what was chosen');
+        ok(last() === JSON.stringify([what, id, null, { reading: want }]), `“Check all” chose ${last()}`);
+        ok(got.every(x => !x.disabled && x.checked === want.includes(x.dataset.l)) && d.querySelector('[data-only]').checked && /^15 chosen/.test(d.querySelector('.lsum').textContent) && d.querySelector('summary .gtag'), 'the checks do not show what was chosen');
         got[0].click(); got[got.length - 1].click(); await sleep(5);
         ok(last() === JSON.stringify([what, id, null, { reading: [...want.slice(1), got[got.length - 1].dataset.l] }]), `after that, single lessons can't be changed (${last()})`);
       }
@@ -692,7 +692,7 @@
       await go('#/track/reading');
       ok(rows().length === of('reading').length && rows().every(r => r.matches('a:not(.locked)') && r.querySelector('.gtag')) && /You can open any lesson/.test(el.textContent), 'a teacher can\'t open every lesson, or doesn\'t see the grades');
       await go('#/lesson/reading-25c'); ok(/suggested for Grades 9–12/.test((D.querySelector('.lesson-head') || {}).textContent), 'a teacher can\'t open the last lesson, or it doesn\'t say its grades');
-      await go('#/practice/reading'); await until(() => D.querySelector('#unit')); ok(D.querySelector('#unit') && D.querySelectorAll('#unit option').length === new Set(of('reading').map(l => l.unit)).size, 'a teacher can\'t practise every unit');
+      await go('#/practice/reading'); await until(() => D.querySelector('#unit')); ok(D.querySelector('#unit') && D.querySelectorAll('#unit option').length === new Set(of('reading').map(l => l.unit)).size, 'a teacher can\'t practice every unit');
       // students see none of this, and nobody at home does
       swap({ current: () => ({ ...me, role: 'student', teacher: 'tess' }) }); save({ ...was, progress: {} });
       await go('#/track/reading'); ok(rows().length === 1 && !D.querySelector('.gtag'), `a student sees grades, or lessons that are not open yet (${rows().length} lessons)`);
@@ -713,7 +713,7 @@
         [[note({ why: ['fast', 'edit'], min: 315, passed: 30, changed: 30, gap: 5, lessons: ['reading-1', 'reading-2', 'reading-3', 'reading-4', 'reading-5'] })], ['Worth a look', '315 minutes of practice and 30 passed lessons arrived, although only about a minute had gone by', '30 results have no test to show for them: ', `“${title('reading-1')}”, “${title('reading-2')}”, “${title('reading-3')}” and 27 more`], true],
         [[note({ why: ['edit'], changed: 1, lessons: ['piano-2'] })], [`1 result has no test to show for it: “${title('piano-2')}”.`], true],
         [[note({ why: ['edit'], gone: true })], ['Earlier test results were changed or removed.'], true],
-        [[note({ why: ['late'], min: 45, passed: 1, gap: 90000 })], ['Practised without a connection?', '45 minutes of practice and 1 passed lesson arrived in one go.'], false],
+        [[note({ why: ['late'], min: 45, passed: 1, gap: 90000 })], ['Practiced without a connection?', '45 minutes of practice and 1 passed lesson arrived in one go.'], false],
         [[note({ min: 1, gap: 7200 })], ['1 minute of practice arrived, although only 2 hours had gone by'], true],
         [[note({ why: ['edit'], changed: 2, lessons: ['<img src=x onerror=1>', 'no-such-lesson'], min: '<b>5</b>', at: 'x' })], ['2 results have no test to show for them.'], true],
         [Array.from({ length: 10 }, (_, i) => note({ why: ['late'], min: 30 + i })), ['39 minutes', '38 minutes', '37 minutes'], false],
@@ -747,23 +747,23 @@
     const news = async a => { if (a) answer = { now: answer.now + 10, all: names, ago: {}, students: {}, ...a }; const n = asked.length; D.dispatchEvent(new W.Event('visibilitychange')); await until(() => asked.length > n, 200); await sleep(5); return asked.length - n; };
     try {
       await page('c1');
-      ok(asked.join() === 'c1,' && line() === '1 practising now. This page keeps itself up to date.', `on opening the page: asked ${JSON.stringify(asked)}, says “${line()}”`);
+      ok(asked.join() === 'c1,' && line() === '1 practicing now. This page keeps itself up to date.', `on opening the page: asked ${JSON.stringify(asked)}, says “${line()}”`);
       ok(/^AnaToday30 of 90 min this week, 2 of 4 days/.test(says(row('ana'))) && /→ the answer 7×Timing of half notes 2×85% /.test(says(row('ana'))) && says(row('ana')).includes('…') && says(row('ana')).endsWith(title('reading-2')), `Ana's line says “${says(row('ana'))}”`);
-      ok(/^KimPractising now/.test(says(row('kim'))) && /40% /.test(says(row('kim'))) && /^SamNot started yet/.test(says(row('sam'))) && /Nothing so farNone yet$/.test(says(row('sam'))), `Kim's and Sam's lines say “${says(row('kim'))}”, “${says(row('sam'))}”`);
-      ok(/^Practising now · This week: 15 min on 1 day /.test(says(card('kim').querySelector('[data-head]'))) && !/Practising/.test(says(card('ana'))), 'a card does not say who is practising');
+      ok(/^KimPracticing now/.test(says(row('kim'))) && /40% /.test(says(row('kim'))) && /^SamNot started yet/.test(says(row('sam'))) && /Nothing so farNone yet$/.test(says(row('sam'))), `Kim's and Sam's lines say “${says(row('kim'))}”, “${says(row('sam'))}”`);
+      ok(/^Practicing now · This week: 15 min on 1 day /.test(says(card('kim').querySelector('[data-head]'))) && !/Practicing/.test(says(card('ana'))), 'a card does not say who is practicing');
       // a test is going on: only what is new is drawn again
       const goal = el.querySelector('#cgmin'), same = [row('ana').children[1], card('ana').querySelector('.summary').firstElementChild, row('sam').firstElementChild]; goal.value = '123'; card('sam').querySelector('.tests').open = true; await until(() => /No tests/.test(says(card('sam').querySelector('.tests'))));
       const sam = more => ({ log: { [today]: 30 }, here: 'lesson/reading-1', ...more }), paper = () => card('sam').querySelector('.paper');
       await news({ ago: { kim: 14, sam: 1 }, students: { sam: { data: sam({ open: going(1, 0) }), notes: [] } } });
-      ok(asked[asked.length - 1].join() === 'c1,1000' && /^2 practising now/.test(line()), `it asks for what is new since ${asked[asked.length - 1]} and says “${line()}”`);
-      ok(says(row('sam')) === `SamPractising nowreading: ${title('reading-1')}1 of 90 min this week, 0 of 4 daysNothing so farIn a test${title('reading-1')}2 of 10 answered, 1 right`, `during a test Sam's line says “${says(row('sam'))}”`);
+      ok(asked[asked.length - 1].join() === 'c1,1000' && /^2 practicing now/.test(line()), `it asks for what is new since ${asked[asked.length - 1]} and says “${line()}”`);
+      ok(says(row('sam')) === `SamPracticing nowreading: ${title('reading-1')}1 of 90 min this week, 0 of 4 daysNothing so farIn a test${title('reading-1')}2 of 10 answered, 1 right`, `during a test Sam's line says “${says(row('sam'))}”`);
       ok(goal.value === '123' && el.contains(goal) && same.every(x => el.contains(x)), 'something that had not changed was drawn again');
       ok(paper() && /^In progress .*2 of 10 questions answered$/.test(says(paper().querySelector('summary'))), `the test in progress is listed as “${says(paper())}”`);
       paper().open = true; await until(() => paper().querySelector('li')); card('sam').querySelector('.tests .chk input').click();
       await news({ ago: { sam: 0 }, students: { sam: { data: sam({ open: going(1, 0, 1) }), notes: [{ at: 1, why: ['fast'], min: 9, passed: 0, changed: 0, gap: 5, lessons: [], gone: false }] } } });
       ok(paper().open && paper().querySelectorAll('li').length === 3 && paper().parentElement.matches('.slips') && card('sam').querySelector('.tests').open, 'a test that is being watched closes, or does not grow'); ok(/Worth a look/.test(says(card('sam'))), 'a note from the server does not appear');
-      ok(!/Practising/.test(says(row('kim'))) && /^Kim5 days ago/.test(says(row('kim'))) && /^1 practising now/.test(line()), `somebody who has stopped is still practising: “${says(row('kim'))}”`);
-      await news({ ago: { sam: 200 } }); ok(new RegExp(`None|Unfinished: ${title('reading-1').replace(/[^\w ]/g, '.')}, 3 of 10 answered, 2 right$`).test(says(row('sam'))) && /^Nobody is practising just now/.test(line()), `after a test was left, Sam's line says “${says(row('sam'))}”`);
+      ok(!/Practicing/.test(says(row('kim'))) && /^Kim5 days ago/.test(says(row('kim'))) && /^1 practicing now/.test(line()), `somebody who has stopped is still practicing: “${says(row('kim'))}”`);
+      await news({ ago: { sam: 200 } }); ok(new RegExp(`None|Unfinished: ${title('reading-1').replace(/[^\w ]/g, '.')}, 3 of 10 answered, 2 right$`).test(says(row('sam'))) && /^Nobody is practicing just now/.test(line()), `after a test was left, Sam's line says “${says(row('sam'))}”`);
       ok(/^Unfinished/.test(says(paper().querySelector('summary'))) || paper().open, 'a test that was left still looks as if it were going on');
       { const s = sam({ open: going(1, 0, 1) }); G.PAPERS.save(s, { d: today, id: 'reading-1', pct: 71 }, []); s.papers[0].q = [1, 0, 1, 1].map(q); await news({ students: { sam: { data: s, notes: [] } } }); ok(paper().open && /^C · 71%/.test(says(paper().querySelector('summary'))) && paper().querySelectorAll('li').length === 4, 'a test that is being watched closes when the student finishes it'); }
       await news({ students: { sam: { data: sam({ history: [{ d: today, id: 'reading-1', pct: 71 }] }), notes: [] } } }); ok(says(row('sam')).endsWith(`71% ${title('reading-1')}`) && !/Worth a look/.test(says(card('sam'))), `after the test it says “${says(row('sam'))}”`);
@@ -775,7 +775,7 @@
       for (const data of [null, 5, 'x', [], { log: 5, weak: 'x', open: 'y', history: {}, papers: 'z', here: {} }]) { await news({ students: { sam: { data, notes: [] } } }); ok(row('sam').children.length >= 2 && /can't be reached/.test(line()) === false, `a save that is ${JSON.stringify(data)} breaks the page`); }
       // an answer for another page, and a page that was opened without the server
       { let free; const slow = new Promise(r => { free = r; }); answer = { now: 2500, all: ['eve'], ago: { eve: 1 }, students: {} }; const live = A.live; A.live = async (...a) => { const r = await live(...a); await slow; return r; };
-        D.dispatchEvent(new W.Event('visibilitychange')); await sleep(5); A.live = live; answer = { now: 2600, all: names, ago: { ana: 1 }, students: {} }; await page('c1'); free(); await sleep(10); ok(/^1 practising now\. This/.test(line()) && /^AnaPractising/.test(says(row('ana'))), `an answer for another page is used here: “${line()}”`); }
+        D.dispatchEvent(new W.Event('visibilitychange')); await sleep(5); A.live = live; answer = { now: 2600, all: names, ago: { ana: 1 }, students: {} }; await page('c1'); free(); await sleep(10); ok(/^1 practicing now\. This/.test(line()) && /^AnaPracticing/.test(says(row('ana'))), `an answer for another page is used here: “${line()}”`); }
       { const refresh = G.DB.refresh; let fetched = 0; G.DB.refresh = async () => { fetched++; await sleep(80); return refresh(); }; answer = new Error('offline'); await page('c1'); ok(/can't be reached/.test(line()) && fetched === 1, `opened without the server it says “${line()}”`);
         blobs.kim = { log: { [today]: 60 } }; answer = { now: 2700, all: names, ago: {}, students: {} }; await news(); await until(() => /^KimToday/.test(says(row('kim')))); ok(fetched === 2 && /^KimToday/.test(says(row('kim'))) && asked[asked.length - 1].join() === 'c1,' && !/reached/.test(line()), `once the server is back, Kim's line says “${says(row('kim'))}”`); await news(); ok(fetched === 2, 'everything is fetched again and again'); G.DB.refresh = refresh; }
       { const refresh = G.DB.refresh; let fetched = 0; G.DB.refresh = async () => { fetched++; await sleep(80); return refresh(); }; blobs.ana = { log: { [day(1)]: 60 } }; await news({ again: true }); await until(() => /^AnaYesterday/.test(says(row('ana')))); ok(fetched === 1 && /^AnaYesterday/.test(says(row('ana'))), `after the server was restarted, Ana's line says “${says(row('ana'))}”`); await news({}); ok(fetched === 1, 'everything is fetched again and again'); G.DB.refresh = refresh; }
@@ -784,8 +784,8 @@
       const go = row('kim').querySelector('[data-go]'); let to = null; card('kim').scrollIntoView = () => { to = 'kim'; }; go.click(); ok(to === 'kim' && D.activeElement === card('kim').querySelector('summary'), 'a name in the table does not lead to the student\'s card');
       kids[1].trouble = true; await page('c1'); ok(/damaged/.test(says(row('kim'))) && /damaged/.test(says(card('kim'))) && /^AnaYesterday/.test(says(row('ana'))), 'one damaged file spoils the page for the others'); delete kids[1].trouble;
       // the list of classes; leaving the page; the home edition
-      answer = { now: 3000, all: names, ago: { sam: 2, kim: 3 }, students: {} }; asked.length = 0; await page(); ok(/2 practising now/.test(says(el.querySelector('.classcard'))) && asked.join() === ',', `the list of classes says “${says(el.querySelector('.classcard')).slice(0, 120)}”`);
-      await news({ ago: {} }); ok(!/practising/.test(says(el.querySelector('.classcard'))), 'the list of classes is not kept up to date');
+      answer = { now: 3000, all: names, ago: { sam: 2, kim: 3 }, students: {} }; asked.length = 0; await page(); ok(/2 practicing now/.test(says(el.querySelector('.classcard'))) && asked.join() === ',', `the list of classes says “${says(el.querySelector('.classcard')).slice(0, 120)}”`);
+      await news({ ago: {} }); ok(!/practicing/.test(says(el.querySelector('.classcard'))), 'the list of classes is not kept up to date');
       el.innerHTML = ''; ok(await news() === 0, 'it goes on asking after the page was left');
     } catch (e) { ok(false, `stopped: ${e.message} ${(e.stack || '').split('\n')[1] || ''}`); } finally { Object.assign(A, real); G.DB.getItem = getItem; G.DB.received = received; W.location.hash = '#/'; await sleep(60); }
     noErrors();
@@ -794,7 +794,7 @@
   {
     where = 'every page of the home edition';
     const A = G.ACCOUNT, real = {}, swap = o => Object.keys(o).forEach(k => { if (!(k in real)) real[k] = A[k]; A[k] = o[k]; }), app = () => D.getElementById('app'), says = () => app().textContent.replace(/\s+/g, ' ').trim(), before = read;
-    const go = async (hash, ready) => { app().innerHTML = ''; W.history.replaceState(null, '', hash); W.dispatchEvent(new W.HashChangeEvent('hashchange')); ok(await until(ready || (() => says().length > 20)), `${hash} shows nothing`); await sleep(5); app().querySelectorAll('details').forEach(d => (d.open = true)); named(D.body); };
+    const go = async (hash, ready) => { app().innerHTML = ''; W.history.replaceState(null, '', hash); W.dispatchEvent(new W.HashChangeEvent('hashchange')); ok(await until(ready || (() => says().length > 20)), `${hash} shows nothing`); await sleep(5); app().querySelectorAll('details').forEach(d => (d.open = true)); named(D.body); const day = /(?<!\d)20\d\d-\d\d-\d\d|\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/.exec(app().textContent); ok(!day, `${hash} shows a date as nobody in America writes it: ${day}`); };
     const tracks = [...new Set(G.LESSONS.map(l => l.track))], id = '#af, #lf';
     try {
       // signed in: every kind of page, and the ones that only a school has
@@ -830,10 +830,10 @@
         const row = u => [...app().querySelectorAll('#arows tr')].find(t => t.dataset.u === u), msg = () => $(app(), '#amsg').textContent, press = async (u, q, ...a) => { answers.splice(0, 9, ...a); asks.length = did.length = 0; (u ? $(row(u), q) : $(app(), q)).click(); await sleep(10); };
         await go('#/admin', () => row('ben')); ok(app().querySelectorAll('#arows tr').length === 2 && [...app().querySelectorAll('#arows th')].map(t => t.firstChild.data).join() === '@ben,@zoe' && /^2 profiles$/.test($(app(), '#acount').textContent), `the admin sees ${[...app().querySelectorAll('#arows th')].map(t => t.textContent)}`);
         ok(!/Zoë|Benjamin|example\.test|2026-01|Learner|Type|Add a/.test(says()) && !app().querySelector('select, #newf, #afind'), 'the admin\'s page shows or offers more than it needs: ' + says().slice(0, 200)); ok($(row('zoe'), '[data-pw]').textContent === 'Send password reset' && $(row('ben'), '[data-pw]').textContent === 'Set a new password' && /no confirmed email/.test(row('ben').textContent) && !/confirmed/.test(row('zoe').textContent), 'the buttons do not say what they do');
-        await press('zoe', '[data-pw]', false); ok(asks.length === 1 && /@zoe/.test(asks[0]) && /old one works until then/.test(asks[0]) && !did.length, 'a reset is sent although it was cancelled'); await press('zoe', '[data-pw]'); ok(did.join() === 'reset zoe' && /on its way to @zoe/.test(msg()) && !/@example/.test(msg()), `after sending a reset: ${did}, “${msg()}”`);
+        await press('zoe', '[data-pw]', false); ok(asks.length === 1 && /@zoe/.test(asks[0]) && /old one works until then/.test(asks[0]) && !did.length, 'a reset is sent although it was canceled'); await press('zoe', '[data-pw]'); ok(did.join() === 'reset zoe' && /on its way to @zoe/.test(msg()) && !/@example/.test(msg()), `after sending a reset: ${did}, “${msg()}”`);
         fails = true; await press('zoe', '[data-pw]'); ok(/could not be sent/.test(msg()) && !$(row('zoe'), '[data-pw]').disabled, 'an email that was not sent is not reported'); fails = false;
-        await press('ben', '[data-pw]', 'secret-1', 'secret-2'); ok(!did.length && /not the same/.test(msg()), 'two different passwords were taken'); await press('ben', '[data-pw]', 'secret-1', 'secret-1'); ok(did.join() === 'set ben secret-1' && /Tell them/.test(msg()), `setting a password by hand: ${did}, “${msg()}”`); await press('ben', '[data-pw]', null); ok(!did.length, 'a password was set although it was cancelled');
-        await press('ben', '[data-del]', false); ok(!did.length && row('ben'), 'a profile was deleted although it was cancelled'); await press('ben', '[data-del]'); ok(did.join() === 'delete ben' && !row('ben') && row('zoe') && /@ben was deleted/.test(msg()) && $(app(), '#acount').textContent === '1 profile', `deleting: ${did}, “${msg()}”`);
+        await press('ben', '[data-pw]', 'secret-1', 'secret-2'); ok(!did.length && /not the same/.test(msg()), 'two different passwords were taken'); await press('ben', '[data-pw]', 'secret-1', 'secret-1'); ok(did.join() === 'set ben secret-1' && /Tell them/.test(msg()), `setting a password by hand: ${did}, “${msg()}”`); await press('ben', '[data-pw]', null); ok(!did.length, 'a password was set although it was canceled');
+        await press('ben', '[data-del]', false); ok(!did.length && row('ben'), 'a profile was deleted although it was canceled'); await press('ben', '[data-del]'); ok(did.join() === 'delete ben' && !row('ben') && row('zoe') && /@ben was deleted/.test(msg()) && $(app(), '#acount').textContent === '1 profile', `deleting: ${did}, “${msg()}”`);
         await press('', '#amine', 'boss-new-1', 'boss-new-1'); ok(did.join() === 'set mum boss-new-1,in mum' && /admin password was changed/.test(msg()), `the admin's own password: ${did}, “${msg()}”`);
         // the admin's password settings: attempts, complexity and minimum length
         const at = k => $(app(), '#pw' + k), vals = () => ['guesses', 'joins', 'length'].map(k => at(k).value).join() + ['cases', 'number', 'symbol'].map(k => (at(k).checked ? '+' : '-')).join(''), note = () => $(app(), '#pwmsg').textContent, save = async () => { did.length = 0; $(app(), '#pwf').requestSubmit(); await sleep(10); };
@@ -854,7 +854,7 @@
     const start = async X => { await opened(X); D.querySelector('.steps button[data-k="3"]').click(); $(stage(), '#start').click(); await until(() => stage().querySelector('.choice')); };
     const answer = async n => { for (let k = 0; k < n && !$(stage(), '.result'); k++) { stage().querySelector('.choice').click(); await until(() => $(stage(), '#nextx') && !$(stage(), '#nextx').hidden); $(stage(), '#nextx').click(); await sleep(0); } };
     try {
-      if (ok(L && M, 'no two theory tests with multiple choice only any more: this check needs other lessons')) for (const school of [true, false]) {
+      if (ok(L && M, 'no two theory tests with multiple choice only anymore: this check needs other lessons')) for (const school of [true, false]) {
         playingSchool = school; A.classroom = () => school; A.current = () => ({ ...me, role: 'student', ...(school ? { teacher: 'tess', cls: 'c1' } : {}) }); const kind = school ? 'in a school' : 'at home';
         save({ ...was, progress: pass(G.LESSONS.map(l => l.id)), history: [], papers: [], open: undefined, here: undefined });
         G.TUTOR.tick(15, '#/lesson/' + L.id); ok(stored().here === (school ? 'lesson/' + L.id : undefined), `${kind}, practice is saved with “${stored().here}”`);
@@ -885,17 +885,17 @@
     noErrors();
   }
   {
-    where = 'colours and accessibility on the profile page';
+    where = 'colors and accessibility on the profile page';
     const real = G.ACCOUNT.school, root = D.documentElement, was = stored(), css = k => W.getComputedStyle(root).getPropertyValue(k).trim(), box = s => D.querySelector('#lookbox ' + s), bg = () => W.getComputedStyle(D.body).backgroundColor, accent = () => css('--accent');
     const open = async () => { W.location.hash = '#/'; await sleep(40); W.location.hash = '#/profile'; ok(await until(() => box('#lookreset')), 'the box is missing'); D.querySelector('#lookbox').open = true; }, staff = async () => { W.location.hash = '#/'; await sleep(40); W.location.hash = '#/track/reading'; await sleep(40); D.getElementById('app').innerHTML = `<div class="scroll">${G.R.staff({ clef: 'treble', notes: [{ name: 'C4', dur: 'q' }] })}</div>`; await sleep(30); return D.querySelector('#app svg').getBoundingClientRect().width; };
     try {
       await open(); const seen = new Set();
-      for (const [id, name] of G.LOOK.THEMES) { box(`[name=looktheme][value="${id}"]`).click(); await sleep(5); ok((root.dataset.theme || '') === id && ((stored().look || {}).theme || '') === id, `${name} is not put on the page and saved`); if (id) seen.add(bg()); ok(W.getComputedStyle(box(`[name=looktheme][value="${id}"]`).closest('label')).backgroundColor === W.getComputedStyle(D.querySelector('.stage')).backgroundColor, `${name} is shown in other colours than it has`); }
+      for (const [id, name] of G.LOOK.THEMES) { box(`[name=looktheme][value="${id}"]`).click(); await sleep(5); ok((root.dataset.theme || '') === id && ((stored().look || {}).theme || '') === id, `${name} is not put on the page and saved`); if (id) seen.add(bg()); ok(W.getComputedStyle(box(`[name=looktheme][value="${id}"]`).closest('label')).backgroundColor === W.getComputedStyle(D.querySelector('.stage')).backgroundColor, `${name} is shown in other colors than it has`); }
       ok(seen.size === G.LOOK.THEMES.length - 1, `the themes have ${seen.size} different backgrounds`);
       box('[name=looktheme][value=""]').click(); const usual = accent();
       G.ACCOUNT.school = () => ({ color: '#123456' });
       const night = W.matchMedia('(prefers-color-scheme: dark)').matches;      // too dark for a dark page, where a lighter shade of it is used
-      for (const [id, theirs] of [['dark', false], ['', true], ['sky', false], ['contrast-dark', false], ['light', true]]) { box(`[name=looktheme][value="${id}"]`).click(); const lighter = night && !id; ok(lighter ? ![usual, '#123456'].includes(accent()) && accent() === css('--school-dark') : (accent() === '#123456') === theirs, `with a school's colour, the theme “${id}” has ${accent()} buttons`); }
+      for (const [id, theirs] of [['dark', false], ['', true], ['sky', false], ['contrast-dark', false], ['light', true]]) { box(`[name=looktheme][value="${id}"]`).click(); const lighter = night && !id; ok(lighter ? ![usual, '#123456'].includes(accent()) && accent() === css('--school-dark') : (accent() === '#123456') === theirs, `with a school's color, the theme “${id}” has ${accent()} buttons`); }
       G.ACCOUNT.school = real; box('#lookreset').click(); ok(!('look' in stored()) && !root.dataset.theme && !root.dataset.school && accent() === usual, 'the standard look does not come back');
       const px = await staff(); await open(); box('[name=looksize][value=larger]').click(); box('#lookread').click(); box('#lookmarks').click(); ok(JSON.stringify(stored().look) === '{"size":"larger","read":"easy","marks":"blue"}', 'saved as ' + JSON.stringify(stored().look));
       ok(parseFloat(W.getComputedStyle(D.body).fontSize) > 20 && /Verdana/.test(W.getComputedStyle(D.body).fontFamily), 'the text is not larger and plainer'); const big = await staff(); ok(W.innerWidth <= 700 || Math.abs(big / px - 1.4) < 0.02, `a staff ${px} wide becomes ${big}`);
@@ -904,10 +904,10 @@
       for (const look of [{}, { size: 'large' }, { size: 'larger', read: 'easy' }]) for (const title of ['Hands', 'Lesson 5: Bass Clef F and Middle C - Free Beginner Piano Lessons', 'How to hold the bow: a complete beginner\'s guide to a relaxed and flexible bow hold']) {
         G.LOOK.show(look); video.querySelector('b').textContent = title; const b = video.getBoundingClientRect(); ok(at('.vplay').top >= b.top && at('.vtext').bottom <= b.bottom + 1 && b.height >= 183, `with ${JSON.stringify(look)} the video box, ${Math.round(b.height)} high, cuts off “${title}”`);
       }
-      // the bar at the top stays put, but not on a screen as low as a phone held sideways
+      // the measure at the top stays put, but not on a screen as low as a phone held sideways
       const tall = frame.style.height, bar = () => W.getComputedStyle(D.querySelector('.top')).position;
-      try { for (const [px, want] of [[360, 'static'], [700, 'sticky']]) { frame.style.height = px + 'px'; await until(() => W.innerHeight === px); ok(W.innerHeight === px && bar() === want, `on a screen ${W.innerHeight} high the bar at the top is ${bar()}, not ${want}`); } } finally { frame.style.height = tall; }
-      for (const id of ['sky', 'contrast-dark', '']) {                       // the guide, opened from here, has the same colours
+      try { for (const [px, want] of [[360, 'static'], [700, 'sticky']]) { frame.style.height = px + 'px'; await until(() => W.innerHeight === px); ok(W.innerHeight === px && bar() === want, `on a screen ${W.innerHeight} high the measure at the top is ${bar()}, not ${want}`); } } finally { frame.style.height = tall; }
+      for (const id of ['sky', 'contrast-dark', '']) {                       // the guide, opened from here, has the same colors
         G.LOOK.show({ theme: id, marks: 'blue' }); const f = D.createElement('iframe'), page = () => f.contentDocument.body && f.contentDocument.querySelector('nav.toc') && f.contentDocument.readyState === 'complete'; f.src = D.getElementById('helplink').href.split('#')[0]; D.body.append(f);
         ok(await until(page), 'the guide does not open'); const g = f.contentWindow.getComputedStyle(f.contentDocument.body); ok(g.backgroundColor === bg() && g.color === W.getComputedStyle(D.body).color, `with the theme “${id}” the guide is ${g.color} on ${g.backgroundColor}, the app ${W.getComputedStyle(D.body).color} on ${bg()}`); f.remove();
       }
@@ -921,14 +921,14 @@
     const was = stored(), wide = frame.style.width, tall = frame.style.height, q = sel => D.querySelector(sel), rect = e => e.getBoundingClientRect(), L = G.LESSONS.find(l => l.id === 'perform-recording'), test = L.test;
     const size = async (w, h) => { frame.style.width = w + 'px'; frame.style.height = h + 'px'; ok(await until(() => W.innerWidth === w && W.innerHeight === h), `the frame is ${W.innerWidth} by ${W.innerHeight}, not ${w} by ${h}`); await sleep(30); };
     const open = async (hash, ready) => { await room(); W.location.hash = '#/progress'; await sleep(40); W.location.hash = hash; ok(await until(() => q(ready)), `${hash} does not open`); };
-    // How many lines the bar at the top has. The name and the three buttons are always together on one, and nothing is wider than the screen.
+    // How many lines the measure at the top has. The name and the three buttons are always together on one, and nothing is wider than the screen.
     const lines = about => { const mid = e => (rect(e).top + rect(e).bottom) / 2, seen = [...D.querySelectorAll('.top > :not(.tools), .tools > *')].filter(e => e.getClientRects().length), tools = seen.filter(e => e.closest('.tools')).map(mid), all = seen.map(mid).sort((a, b) => a - b);
       ok(tools.length === 4 && Math.max(...tools) - Math.min(...tools) < 5, `${about}: the name and the buttons at the top are not on one line`);
       ok(seen.every(e => rect(e).left >= 0 && rect(e).right <= W.innerWidth + 1) && D.documentElement.scrollWidth <= W.innerWidth, `${about}: the bar at the top is wider than the screen`);
       return 1 + all.filter((y, k) => k && y - all[k - 1] > 12).length; };
     try {
       for (const [w, h, name, front, lesson] of [[402, 714, 'Cleo', 1, 2], [402, 714, 'Daniel', 1, 2], [402, 714, 'Bartholomew-Alexander', 2, 2], [375, 553, 'Natalie', 2, 2], [320, 460, 'Cleo', 2, 3], [750, 340, 'Cleo', 1, 1], [820, 1000, 'Natalie', 1, 1], [980, 700, 'Natalie', 1, 1]]) {
-        await size(w, h); for (const [hash, ready, most] of [['#/', '.card', front], ['#/lesson/' + L.id, '.steps', lesson]]) { await open(hash, ready); q('#who b').textContent = name; await sleep(0); const about = `${name} on ${hash}, ${w} by ${h}`, n = lines(about); ok(n <= most, `${about}: the bar at the top has ${n} lines instead of ${most}`); ok(/Sign out/.test(q('#who').textContent) && [...D.querySelectorAll('.tools .lbl')].every(l => !!l.getClientRects().length === (w > 950)), `${about}: the bar at the top shows the wrong things`); }
+        await size(w, h); for (const [hash, ready, most] of [['#/', '.card', front], ['#/lesson/' + L.id, '.steps', lesson]]) { await open(hash, ready); q('#who b').textContent = name; await sleep(0); const about = `${name} on ${hash}, ${w} by ${h}`, n = lines(about); ok(n <= most, `${about}: the measure at the top has ${n} lines instead of ${most}`); ok(/Sign out/.test(q('#who').textContent) && [...D.querySelectorAll('.tools .lbl')].every(l => !!l.getClientRects().length === (w > 950)), `${about}: the measure at the top shows the wrong things`); }
         const home = q('#crumbs a'); ok(rect(home).right < rect(q('#crumbs')).right, `${name}, ${w} by ${h}: the way back is cut off`);
       }
       // with the largest text, too; and in a school, whose name can be long, for a teacher, who has a long name and one link more
@@ -939,16 +939,16 @@
       for (const school of ['', 'Riverside Primary School', 'Musikgrundschule-Donaudampfschifffahrtsgesellschaft-Oberammergau']) {
         if (school && !schoolName) { playingSchool = true; swap({ classroom: () => true, home: () => false, picks: () => null, allowed: () => null, school: () => ({ name: schoolName, color: '' }), record: () => ({ first: 'Tess' }), myClass: () => null, live: async () => ({ now: 1, all: [], ago: {}, students: {} }), classes: () => [], studentsOf: () => [], current: () => ({ ...me, role: 'teacher', first: 'Bartholomew-Alexander' }) }); }
         schoolName = school; for (const look of [undefined, BIG]) for (const [w, h] of [[402, 714], [320, 460], [750, 340], [980, 700]]) { save({ ...was, look }); await size(w, h);
-          for (const [hash, ready] of [['#/', '.card'], ['#/lesson/' + L.id, '.steps']]) { await open(hash, ready); ok(!!q('#who a[href="#/teacher"]') === !!school && (!school || q('.brand').textContent.includes(school)), 'the bar at the top is not a school\'s'); const about = `${school || 'home'} on ${hash}, ${w} by ${h}${look ? ', with the largest text' : ''}`, b = q('.top'), tall = rect(b).height > D.documentElement.clientHeight / 5, stays = () => W.getComputedStyle(b).position === 'sticky'; lines(about); if (tall && h > 500) tallBars++; ok(await until(() => stays() === (h > 500 && !tall), 500), `${about}: the bar at the top, ${Math.round(rect(b).height)} high, ${stays() ? 'stays' : 'scrolls away'}`); } }
+          for (const [hash, ready] of [['#/', '.card'], ['#/lesson/' + L.id, '.steps']]) { await open(hash, ready); ok(!!q('#who a[href="#/teacher"]') === !!school && (!school || q('.brand').textContent.includes(school)), 'the measure at the top is not a school\'s'); const about = `${school || 'home'} on ${hash}, ${w} by ${h}${look ? ', with the largest text' : ''}`, b = q('.top'), tall = rect(b).height > D.documentElement.clientHeight / 5, stays = () => W.getComputedStyle(b).position === 'sticky'; lines(about); if (tall && h > 500) tallBars++; ok(await until(() => stays() === (h > 500 && !tall), 500), `${about}: the measure at the top, ${Math.round(rect(b).height)} high, ${stays() ? 'stays' : 'scrolls away'}`); } }
       }
-      ok(tallBars > 0, 'the bar at the top was never too tall in these checks'); Object.assign(A, real); playingSchool = false; save(was);
+      ok(tallBars > 0, 'the measure at the top was never too tall in these checks'); Object.assign(A, real); playingSchool = false; save(was);
       // An answer at the lower edge: “Continue” comes into view by itself, and after it the next question from its beginning.
       const bar = () => (W.getComputedStyle(q('.top')).position === 'sticky' ? rect(q('.top')).bottom : 0), visible = e => rect(e).top >= bar() && rect(e).bottom <= W.innerHeight;
-      L.test = () => [1, 2, 3].map(n => G.C.q(`Question ${n}: what does somebody do who can't see the button?`, 'right, and so long an answer that it takes two lines on the screen of a phone', ['wrong', 'not this one, which also needs two lines on the screen of any phone', 'nor this one, and it has more words than would fit on one line, too'], 'This explanation is long enough for several lines on a phone, so the button below it ends up where nobody can see it, behind the bar that the browser keeps at the lower edge.'));
+      L.test = () => [1, 2, 3].map(n => G.C.q(`Question ${n}: what does somebody do who can't see the button?`, 'right, and so long an answer that it takes two lines on the screen of a phone', ['wrong', 'not this one, which also needs two lines on the screen of any phone', 'nor this one, and it has more words than would fit on one line, too'], 'This explanation is long enough for several lines on a phone, so the button below it ends up where nobody can see it, behind the measure that the browser keeps at the lower edge.'));
       for (const [w, h] of [[402, 560], [750, 340]]) {
         await size(w, h); await open('#/lesson/' + L.id, '.steps'); q('.steps button[data-k="3"]').click(); q('#start').click();
         for (let n = 1; n <= 3; n++) {
-          ok(await until(() => q('.choice') && new RegExp(`Question ${n} of 3`).test(q('.progress').textContent)), `question ${n} does not come`); if (n > 1) ok(await until(() => visible(q('.progress')), 6000), `${w} by ${h}: question ${n} does not begin in view (${Math.round(rect(q('.progress')).top)}, the bar ends at ${Math.round(bar())})`);
+          ok(await until(() => q('.choice') && new RegExp(`Question ${n} of 3`).test(q('.progress').textContent)), `question ${n} does not come`); if (n > 1) ok(await until(() => visible(q('.progress')), 6000), `${w} by ${h}: question ${n} does not begin in view (${Math.round(rect(q('.progress')).top)}, the measure ends at ${Math.round(bar())})`);
           const all = [...D.querySelectorAll('.choice')], last = all[all.length - 1]; W.scrollTo(0, W.scrollY + rect(last).bottom - W.innerHeight + 2); await sleep(20); ok(visible(last), 'the last answer is not at the lower edge');
           all.find(b => b.textContent.trim() === 'wrong').click(); ok(shown(D, '#nextx') && await until(() => visible(q('#nextx')), 6000), `${w} by ${h}: “Continue” is out of sight after question ${n} (${Math.round(rect(q('#nextx')).bottom)} of ${W.innerHeight})`);
           W.scrollTo(0, D.documentElement.scrollHeight); await sleep(20); q('#nextx').click();
@@ -1129,7 +1129,7 @@
       const paste = data => { box.value = ''; const e = new W.Event('paste', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'clipboardData', { value: { types: Object.keys(data), getData: k => data[k] || '' } }); if (box.dispatchEvent(e)) { box.value = data['text/uri-list'] || data['text/plain'] || ''; box.dispatchEvent(new W.Event('input', { bubbles: true })); } return box.value; };
       ok(paste({ 'text/plain': TUNE, 'text/uri-list': LINK }) === TUNE, `the box shows ${JSON.stringify(box.value)}`); ok(paste({ 'text/plain': LINK }) === TUNE && paste({ 'text/uri-list': LINK }) === TUNE, `with nothing but the link the box shows ${JSON.stringify(box.value)}`);
       ok(/put back into ABC/.test(D.querySelector('#abcmsg').textContent), 'it does not say what it did'); ok(paste({ 'text/plain': TUNE }) === TUNE, 'an ordinary paste is changed');
-      paste({ 'text/plain': TUNE, 'text/uri-list': LINK }); D.querySelector('#load').click(); ok(/Loaded “My Tune”/.test(D.querySelector('#abcmsg').textContent) && D.querySelector('#run h3'), `loading it says “${D.querySelector('#abcmsg').textContent}”`);
+      paste({ 'text/plain': TUNE, 'text/uri-list': LINK }); D.querySelector('#load').click(); ok(/Loaded “My Tune\.”/.test(D.querySelector('#abcmsg').textContent) && D.querySelector('#run h3'), `loading it says “${D.querySelector('#abcmsg').textContent}”`);
       ok((stored().tunes || {}).piano[0].abc === TUNE, 'it is not kept as the tune it is');
       paste({ 'text/plain': TUNE + '\n' + TUNE.replace('X:1', 'X:2') }); D.querySelector('#load').click(); ok(/has 1 more tune:/.test(D.querySelector('#abcmsg').textContent), 'a second tune is dropped without a word');
     } catch (e) { ok(false, `stopped: ${e.message}`); } finally { save(was); W.location.hash = '#/progress'; await sleep(60); }
@@ -1166,8 +1166,8 @@
       await begin('violin', 1); await play(3); ok(/Go on where you are/.test(says()) && !!stored().placed.violin['violin-15'], 'a poorer second test takes lessons away');
       // the same when everything from the starting point on has been passed, and the course goes back to what was skipped
       save({ ...stored(), progress: pass(list('violin').slice(n15).map(l => l.id)) }); await begin('violin', 0); await play(3); await open('#/track/violin', '.placed'); ok(!D.querySelector('.lrow.locked') && !!stored().placed.violin['violin-15'], 'after finishing the course, a poorer test locks lessons again'); save({ ...stored(), progress: {} });
-      save({ ...stored(), placed: { ...stored().placed, piano: { 'piano-3': '2026-12-20' } } }); await open('#/place', '.placedlist'); ok(D.querySelectorAll('.placedlist li').length === 2 && /Violin: unit 15, “.+?” \(\d+ \w+ \d{4}\)/.test(says()) && /Piano: unit 3.*20 December 2026/.test(says()), 'the places found so far are not listed'); named(D.getElementById('app'));
-      let asks = ''; W.confirm = t => { asks = t; return false; }; D.querySelector('[data-unplace=violin]').click(); ok(/Violin/.test(asks) && !!stored().placed.violin, 'a course goes back to lesson 1 although it was cancelled'); W.confirm = () => true; D.querySelector('[data-unplace=violin]').click(); ok(!(stored().placed || {}).violin && !!stored().placed.piano && D.querySelectorAll('.placedlist li').length === 1, 'going back to lesson 1 in one course changes another, or doesn\'t show');
+      save({ ...stored(), placed: { ...stored().placed, piano: { 'piano-3': '2026-12-20' } } }); await open('#/place', '.placedlist'); ok(D.querySelectorAll('.placedlist li').length === 2 && /Violin: unit 15, “.+?” \(\w+ \d+, \d{4}\)/.test(says()) && /Piano: unit 3.*December 20, 2026/.test(says()), 'the places found so far are not listed'); named(D.getElementById('app'));
+      let asks = ''; W.confirm = t => { asks = t; return false; }; D.querySelector('[data-unplace=violin]').click(); ok(/Violin/.test(asks) && !!stored().placed.violin, 'a course goes back to lesson 1 although it was canceled'); W.confirm = () => true; D.querySelector('[data-unplace=violin]').click(); ok(!(stored().placed || {}).violin && !!stored().placed.piano && D.querySelectorAll('.placedlist li').length === 1, 'going back to lesson 1 in one course changes another, or doesn\'t show');
       await open('#/track/violin', '.lrow.locked'); ok(!D.querySelector('.placed') && D.querySelectorAll('.lrow.locked').length === list('violin').length - 1, 'the course can\'t be started from lesson 1 again'); save({ ...stored(), placed: {} });
       await begin('violin', 2); await play(0); ok(/Start at the beginning/.test(says()) && !(stored().placed || {}).violin, 'somebody who skips everything doesn\'t start at the beginning');
       // left halfway, and stopped after a good set
@@ -1189,7 +1189,7 @@
         chord.chords[0].midis.forEach(m => { G.Sound.midiHeld.add(m); midi(chord, m); }); control.skip(); await sleep(220); G.Sound.midiHeld.clear(); control.skip(); ok(res && res.length === 2 && res.every(r => r.skipped && r.score === 0), `a chord played just before Skip counts for the next question (${JSON.stringify(res && res.map(r => r.score))})`);
       } finally { G.Sound.metro.stop = stopMetro; G.Sound.stopMic = stopMic; }
       // recorded instruments that can't be fetched: other questions instead, or a second try, but never a smaller set
-      const byBand = x => (x.audio && x.audio.line || []).some(n => n.by), bandQ = real('ear', list('ear').findIndex(l => l.id === 'ear-instruments') + 1).find(byBand); ok(bandQ, 'the ear course has no question with recorded instruments any more');
+      const byBand = x => (x.audio && x.audio.line || []).some(n => n.by), bandQ = real('ear', list('ear').findIndex(l => l.id === 'ear-instruments') + 1).find(byBand); ok(bandQ, 'the ear course has no question with recorded instruments anymore');
       P.set = (t, k, e) => { at = k; asked = real(t, k, e); return e ? asked : (asked = [bandQ, ...asked.slice(1)]); }; band(false); await begin('theory', 0); ok(asked.length === 5 && !asked.some(byBand) && /^Question 1 of 5$/.test(D.querySelector('#run .progress span').textContent), `without its instruments a set is ${D.querySelector('#run .progress span').textContent}`); const bandUnit = list('ear').findIndex(l => l.id === 'ear-instruments') + 1; P.set = (t, k, e) => { at = k; return (asked = real(t, t === 'ear' ? bandUnit : k, e)); };
       await open('#/place/ear', '#start'); D.querySelector('#start').click(); await until(() => D.querySelector('#retry')); ok(D.querySelector('#retry') && !D.querySelector('#run .item'), 'questions about instruments are asked without their sounds'); band(true); D.querySelector('#retry').click(); ok(await until(() => D.querySelector('#run .item')) && asked.length === 5, 'the set doesn\'t begin once the sounds are there');
       P.set = (t, k, e) => { at = k; return (asked = real(t, k, e)); };
@@ -1317,7 +1317,7 @@
       L.test = test; await open('#/track/perform', '.lrow'); all('after a test'); ok(rows()[11].querySelector('.badge') && !rows()[0].querySelector('.badge'), 'the grade does not show beside its lesson');
       // the practice room asks about one lesson, or about those that have been taken
       const unit = () => app().querySelector('#unit'), opts = () => [...unit().options].map(o => o.value), cards = () => [...app().querySelectorAll('.ptype')].map(b => b.textContent).join(' | ');
-      save(some([])); await open('#/practice/perform', '.ptype'); ok(opts().join() === list.map(l => l.unit).join() && unit().value === '1' && /Practise: /.test(says()) && !/Practise up to|Unit \d|unlock/.test(says()) && !/melodies/.test(app().querySelector('h1 + p').textContent) && cards().includes(`“${name(1)}”`), `with nothing taken yet the practice room offers ${opts()} and begins with ${unit().value}: ${cards()}`);
+      save(some([])); await open('#/practice/perform', '.ptype'); ok(opts().join() === list.map(l => l.unit).join() && unit().value === '1' && /Practice: /.test(says()) && !/Practice up to|Unit \d|unlock/.test(says()) && !/melodies/.test(app().querySelector('h1 + p').textContent) && cards().includes(`“${name(1)}”`), `with nothing taken yet the practice room offers ${opts()} and begins with ${unit().value}: ${cards()}`);
       save(some([id(4)])); await open('#/practice/perform', '.ptype'); ok(opts().length === 13 && unit().value === '4', `with one lesson taken it begins with ${unit().value} of ${opts()}`);
       save(some([id(4), id(13)])); await open('#/practice/perform', '.ptype'); ok(opts()[0] === 'taken' && opts().length === 14 && unit().value === 'taken' && /The 2 lessons you have taken/.test(unit().options[0].textContent) && /on the lessons you have taken/.test(cards()), `with two lessons taken it begins with ${unit().value} of ${opts()}: ${cards()}`);
       const asked = new Set(), wrapped = list.map(l => [l.more, l.practice]); list.forEach((l, i) => { l.more = () => { asked.add(l.unit); return wrapped[i][0](); }; l.practice = () => { asked.add(l.unit); return wrapped[i][1](); }; });
@@ -1333,7 +1333,7 @@
         for (let k = 0; k < 40; k++) { const items = G.TUTOR.review('perform').items; ok(items.length >= 6, `a review has ${items.length} questions`); } ok([...asked].sort((a, b) => a - b).join() === '4,13', `the review asks about lessons ${[...asked]}`);
       } finally { list.forEach((l, i) => { [l.more, l.practice] = wrapped[i]; }); }
       await open('#/practice/perform/' + id(12), '.ptype'); ok(unit().value === '12', `from lesson 12 the practice room begins with ${unit().value}`);
-      await open('#/practice/theory', '.ptype'); ok(/Practise up to: /.test(says()) && /Unit 1 — /.test(says()) && /affects your grades or unlocks/.test(says()), 'the practice room of music theory has changed');
+      await open('#/practice/theory', '.ptype'); ok(/Practice up to: /.test(says()) && /Unit 1 — /.test(says()) && /affects your grades or unlocks/.test(says()), 'the practice room of music theory has changed');
       // today's plan leads to the list; the summary says which lessons were taken, for this course only
       const p = some([id(4), 'reading-1']); p.progress[id(13)] = { best: 40, last: 40, attempts: 1, date: '2026-01-01' }; p.lastTrack = 'perform'; save(p); await open('#/', '.plan'); const plan = [...app().querySelectorAll('.plan li')].map(x => [x.querySelector('a').getAttribute('href'), x.textContent.replace(/\s+/g, ' ')]);
       ok(plan[2][0] === '#/track/perform' && /Any lesson you need/.test(plan[2][1]) && /lessons you have taken/.test(plan[0][1]) && /your lessons so far/.test(plan[3][1]) && !/earlier units|every lesson so far/.test(plan.join()), `today's plan says ${plan.map(x => x.join(' ')).join(' | ')}`);
@@ -1523,7 +1523,7 @@
     $(m.box, '#go').click();
     await until(() => metro !== was);
     W.location.hash = '#/'; await sleep(120);                                 // walk away while it is running
-    midi(it, 60); G.Sound.onMidiOff(60, W.performance.now());                 // a stray note afterwards must be harmless
+    midi(it, 60); G.Sound.onMidiOff(60, W.performance.now());                 // a stray note afterward must be harmless
     W.dispatchEvent(new W.KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true }));
     await sleep(60);
     ok(!D.querySelector('#run'), 'the exercise is still on screen after leaving the page');

@@ -23,11 +23,11 @@
 
   const HOW_GRADED = `<p>Press <b>Start</b>: you get a count-in, then the notation lights up note by note. Each note you play is timed against the click:</p>
     <ul><li><b>Green</b> — within about a tenth of a second of the beat.</li><li><b>Amber</b> — noticeably early or late.</li><li><b>Red</b> — missed, far off, or the wrong note.</li></ul>
-    <p>Afterwards the app tells you whether you tend to <b>rush</b> (early) or <b>drag</b> (late) and names the exact bars to fix. In practice you can choose Slow, Medium or Full tempo and press “Listen first” to hear it; the test runs at full tempo and gives you two attempts, counting the better one.</p>
+    <p>Afterward the app tells you whether you tend to <b>rush</b> (early) or <b>drag</b> (late) and names the exact measures to fix. In practice you can choose Slow, Medium or Full tempo and press “Listen first” to hear it; the test runs at full tempo and gives you two attempts, counting the better one.</p>
     <p class="muted">The first time, press <b>Calibrate timing</b> and play along with eight clicks — this measures the delay in your microphone or keyboard so it isn't held against you. Headphones for the click give the cleanest results.</p>`;
   // The first “In time” lesson of a course explains the grading in full; later ones keep it to hand, folded away.
-  const grading = u => (u === 1 ? { h: 'How your timing is graded', body: () => HOW_GRADED } : { h: 'How your timing is graded', body: () => `<details class="more"><summary>Show the colours, the tempos and calibration again</summary>${HOW_GRADED}</details>` });
-  const FIRST = `<p>Right notes at the wrong time are wrong notes. A metronome gives you an honest, steady beat to measure against, and it is the fastest way to find the spots where your hands hesitate. The rule that makes it work: <b>slow enough to be perfect</b>, then speed up — never the other way round. Each of these lessons adds one practice skill, and they build on one another.</p>`;
+  const grading = u => (u === 1 ? { h: 'How your timing is graded', body: () => HOW_GRADED } : { h: 'How your timing is graded', body: () => `<details class="more"><summary>Show the colors, the tempos and calibration again</summary>${HOW_GRADED}</details>` });
+  const FIRST = `<p>Right notes at the wrong time are wrong notes. A metronome gives you an honest, steady beat to measure against, and it is the fastest way to find the spots where your hands hesitate. The rule that makes it work: <b>slow enough to be perfect</b>, then speed up — never the other way around. Each of these lessons adds one practice skill, and they build on one another.</p>`;
   const skillOf = u => TIME.skills[(u - 1) % TIME.skills.length], sightOf = u => ({ h: TIME.sight[(u - 1) % TIME.sight.length].h, body: () => TIME.sight[(u - 1) % TIME.sight.length].body });
   const skillQ = u => { const [a, b, c, d] = skillOf(u).ask; return q(a, b, c, d); }, earLevel = u => (u <= 2 ? 1 : u <= 5 ? 2 : u <= 9 ? 3 : u <= 25 ? 4 : u <= 27 ? 5 : 6);
   const troubleOf = t => ({ h: `What usually goes wrong on the ${INSTRUMENTS.of(t).name.replace(/\b(?!French|B♭|F\b)[A-Z]/g, c => c.toLowerCase())}`, body: () => TEACH.table(['If this happens', 'The usual cause', 'Try this'], TIME.trouble[t]) });
@@ -111,7 +111,7 @@
       'Longer mixed patterns. Keep your eyes one note ahead of your hand.',
       'Dotted half notes: one tap held for three counts.',
       'Dotted quarter plus eighth: “1 (2) &” — the short note falls on the “&”, halfway between beat 2 and beat 3.',
-      'Sixteenth notes: four taps per click, “1 e & a”. The tempo is slower to make room.',
+      'Sixteenth notes: four taps per click, “1 e & a.” The tempo is slower to make room.',
       'Syncopation: the long note starts on the “&”. Count every eighth note out loud.',
       'All the rhythm values mixed, at a faster tempo.',
       '6/8 time: the click is the dotted quarter, with three even eighth notes to each click.',
@@ -126,12 +126,12 @@
       'Alto-clef reading: the viola line. Anchor on the middle line, middle C.',
       'Tenor-clef reading: the high cello, bassoon and trombone line. Middle C is the fourth line.',
       'Triplets against a steady beat, and dotted figures that must not turn into triplets.',
-      'Bass-clef reading again, faster. Keep your eyes a bar ahead.',
-      'Alto clef at speed. Recognise shapes — steps, skips, repeats — instead of naming every note.',
+      'Bass-clef reading again, faster. Keep your eyes a measure ahead.',
+      'Alto clef at speed. Recognize shapes — steps, skips, repeats — instead of naming every note.',
       'Everything together at a brisk tempo: the reading speed a real score asks for.',
-      'Sixteenths and syncopation at a quick pulse. One look at each bar must be enough.',
+      'Sixteenths and syncopation at a quick pulse. One look at each measure must be enough.',
       'Twos and threes by turns. The foot keeps the beat, and the hand divides it.',
-      'Seven eighths to a bar, in groups of two, two and three. Lean on the first of each group.',
+      'Seven eighths to a measure, in groups of two, two and three. Lean on the first of each group.',
       'A familiar rhythm while your eyes read the soprano clef, where middle C stands on the lowest line.',
       'Very short notes in a slow beat, and lines in the baritone clef, where middle C stands on the top line.'],
     piano: ['Single notes exactly on the click. Let each note last until the next click arrives.',
@@ -144,7 +144,7 @@
       'Minor scales and chords at a steady tempo; keep the wide F–G♯ step in time.',
       'Arpeggios cover distance, so the thumb crossing is where time is lost. Slow tempo first.',
       'Seventh-chord arpeggios in time, four notes to a chord.',
-      'Scales in new keys at one tempo. If one key is slower than the others, that is the one to practise.',
+      'Scales in new keys at one tempo. If one key is slower than the others, that is the one to practice.',
       'The blues scale and the Für Elise figure in strict time, before adding any swing or rubato.',
       'Minor and inverted arpeggios evenly, then the rolling left-hand pattern as steady eighth notes.',
       'Seventh-chord arpeggios in every quality, four even notes to a chord.'],
@@ -220,7 +220,7 @@
       learn: [{ h: 'This lesson\'s focus', body: () => `<p>${V.focus || FOCUS[track][u - 1]}</p>` },
         ...(many ? [{ h: many > 1 ? 'The studies' : 'The study', body: () => studies().map(it => `<h4>${it.title}</h4>${scoreHtml(it)}<p class="hsay">${TEACH.tuneBtn(it.str, 'Hear it at half speed', { bpm: Math.round(it.bpm / 2), time: it.time, click: true, lh: it.lhs })} ${TEACH.tuneBtn(it.str, 'Hear it in tempo', { bpm: it.bpm, time: it.time, click: false, lh: it.lhs })}</p>${it.why ? `<p>${it.why}</p>` : ''}`).join('') }] : []),
         S, { h: 'Building the speed', body: () => TEACH.table(['Day', 'Speed', 'How'], [['First', `♩ = ${Math.round(V.bpm * 0.5)}`, 'Every note separate. Three times running without a slip.'], ['Second', `♩ = ${Math.round(V.bpm * 0.65)}`, `${tap ? 'As written' : 'With the slurs or strokes as written'}. Record it once and listen.`], ['Third to sixth', `♩ = ${Math.round(V.bpm * 0.8)}`, 'Bursts of one beat at full speed, then the whole line at this one.'], ['After a week', `♩ = ${V.bpm}`, 'Cold, first thing in the day. If it holds, it is yours.']]) },
-        ...(tap ? [] : [sightOf(u)]), troubleOf(track), { h: 'How your timing is graded', body: () => `<details class="more"><summary>Show the colours, the tempos and calibration</summary>${HOW_GRADED}</details>` }],
+        ...(tap ? [] : [sightOf(u)]), troubleOf(track), { h: 'How your timing is graded', body: () => `<details class="more"><summary>Show the colors, the tempos and calibration</summary>${HOW_GRADED}</details>` }],
       slips: [S.slip], check: () => [q(...S.ask), EAR.pickRhythm({ level: V.k < 6 ? 5 : 6 }), EAR.pickRhythm({ level: V.k < 6 ? 5 : 6 })],
       practice: () => [...V.easy(), ...V.lines(), ...V.studies(), ...V.sight(1)],
       test: () => [...pick(V.lines(2), 1), ...pick(V.studies(2), 1), ...V.sight('test', 1), q(...S.ask), ...pick(mcOf(A), 2)] };
@@ -233,7 +233,7 @@
       return { id: `${track}-${u}b`, track, level: lv, unit: u, part: 1, title: `${A.title} — In Time`, goal: 'Play this unit\'s rhythms with a metronome, evenly and without stopping.',
         video: 'snare drum how to practice with a metronome beginner',
         warm: `<p>Set a slow pulse going in your foot and play eight strokes with each hand on it. Then alternate. Nothing else matters as much as that pulse.</p>`,
-        aims: ['play this unit\'s rhythms evenly with the click', `use a new practice skill: ${skillOf(u).h.replace(/^.*?: /, '').toLowerCase()}`, 'recognise a rhythm by ear and find it on the page'],
+        aims: ['play this unit\'s rhythms evenly with the click', `use a new practice skill: ${skillOf(u).h.replace(/^.*?: /, '').toLowerCase()}`, 'recognize a rhythm by ear and find it on the page'],
         learn: [{ h: 'This lesson\'s focus', body: () => (u === 1 ? FIRST : '') + `<p>${FOCUS[track][u - 1]}</p>${TEACH.rhythm(rhythmLine(u, 2), { bpm: R_BPM[u - 1], time: u === 11 ? '6/8' : '4/4', label: 'Hear an example', say: 'The numbers under the notes are the counts to say out loud.' })}` }, skillOf(u), troubleOf(track), grading(u)],
         slips: [skillOf(u).slip], check: () => [EAR.pickRhythm({ level: earLevel(u) }), skillQ(u), EAR.pickRhythm({ level: earLevel(u) })],
         practice: () => [bump('Rhythm 1'), bump('Rhythm 2'), bump('Rhythm 3 — lead with the left hand'), bump('Rhythm 4'), bump('Rhythm 5')],
@@ -245,7 +245,7 @@
       return { id: `reading-${u}b`, track, level: lv, unit: u, part: 1, title: `${A.title} — Rhythm & Sight-Reading`,
         goal: 'Tap written rhythms in time with a metronome and read notes without any hints.',
         video: 'how to count and clap rhythms with a metronome beginner',
-        warm: `<p>Reading has two halves: <b>which</b> note and <b>when</b>. This lesson drills both. Set a slow click going in your head and tap your knee: “1, 2, 3, 4”.</p><p class="muted">You can tap with the Space bar or the on-screen button, or turn on the microphone and clap. For the sight-reading drills, name each note by tapping its letter (or typing it). No instrument needed.</p>`,
+        warm: `<p>Reading has two halves: <b>which</b> note and <b>when</b>. This lesson drills both. Set a slow click going in your head and tap your knee: “1, 2, 3, 4.”</p><p class="muted">You can tap with the Space bar or the on-screen button, or turn on the microphone and clap. For the sight-reading drills, name each note by tapping its letter (or typing it). No instrument needed.</p>`,
         aims: [TIME.reading[u - 1].aim, `read a line of notes at sight in the ${clef} clef`, 'name notes more quickly than last time'],
         learn: [...(u === 1 ? [{ h: 'Why tap with a metronome', body: () => FIRST.replace(' Each of these lessons adds one practice skill, and they build on one another.', '') }] : []), TIME.reading[u - 1],
           { h: 'This lesson\'s focus', body: () => `<p>${FOCUS.reading[u - 1]}</p>${TEACH.rhythm(rhythmLine(u, 2), { bpm: R_BPM[u - 1], time: rTime(u), beam: u === 28 ? [1, 1, 1.5] : undefined, label: 'Hear a line like the ones in Practice', say: 'The numbers under the notes are the counts to say out loud.' })}` }, sightOf(u), grading(u)],
@@ -288,8 +288,8 @@
     reading: [['hotcross', { shift: 7 }], ['mary', { shift: -12, clef: 'bass' }], ['twinkle'], ['auclair'], ['yankee'], ['greensleeves'], ['minuet'], ['ode'], ['frere'], ['furelise'], ['row'], ['birthday'], ['ode', { clef: 'alto', note: 'You read this tune in treble clef in unit 8. Here it is at exactly the same pitch, written in alto clef — the way a viola player would see it.' }],
       ['surprise'], ['mozart40'], ['largo', { shift: -12, clef: 'bass' }], ['nachtmusik'], ['spring'], ['canonbass', { clef: 'bass' }], ['wenceslas', { shift: -12, clef: 'alto', note: 'Written here in alto clef, an octave lower: the way a viola would read it.' }],
       ['auldlang', { shift: -12, clef: 'tenor', note: 'Written here in tenor clef, an octave lower: the way a cello or bassoon would read a high passage.' }], ['silentnight'], ['sakura'], ['deckhalls', { clef: 'alto' }], ['sym5'],
-      ['gavotte', { up: [1, 2], note: 'Bach wrote it in E major. Here it stands a whole step higher, in F♯ major with six sharps: every note is sharp except B.' }], ['apres', { note: 'Triplets and pairs of eighths take turns, and the accompaniment, which you must imagine, beats steady eighths throughout.' }], ['promenade', { note: 'Read each bar as five beats and then six.' }],
-      ['horn3', { clef: 'soprano', note: 'It is written in the soprano clef here, at the pitch of the horn part: middle C stands on the lowest line. Eighteenth-century singers would have read it like this.' }], ['faune', { note: 'The bar has nine eighths, and you should hardly feel any of them. Count exactly at first. Then let the counting disappear, and keep the lengths.' }]],
+      ['gavotte', { up: [1, 2], note: 'Bach wrote it in E major. Here it stands a whole step higher, in F♯ major with six sharps: every note is sharp except B.' }], ['apres', { note: 'Triplets and pairs of eighths take turns, and the accompaniment, which you must imagine, beats steady eighths throughout.' }], ['promenade', { note: 'Read each measure as five beats and then six.' }],
+      ['horn3', { clef: 'soprano', note: 'It is written in the soprano clef here, at the pitch of the horn part: middle C stands on the lowest line. Eighteenth-century singers would have read it like this.' }], ['faune', { note: 'The measure has nine eighths, and you should hardly feel any of them. Count exactly at first. Then let the counting disappear, and keep the lengths.' }]],
     piano: [['hotcross'], ['ode'], ['mary', { shift: -12, clef: 'bass', hand: 'Left hand, in the C position you learned in this unit.' }], ['twinkle'],
       ['jingle', { extra: () => [blockP('Chords that fit Jingle Bells', [['C', 'C4 E4 G4'], ['F', 'F4 A4 C5'], ['C', 'C4 E4 G4'], ['G', 'G4 B4 D5'], ['C', 'C4 E4 G4']], 'Block chords. Later, play these in the left hand (an octave lower) while the right hand plays the tune.')] }],
       ['minuet'], ['alberti', { hand: 'Left hand.' }], ['greensleeves'], ['bach'],
@@ -315,7 +315,7 @@
   };
   Object.assign(SETS, AUTO);
   TRACKS.forEach(t => base[t].forEach((A, k) => { if (A.adv && SETS[t]) SETS[t][k] = A.adv.piece; }));      // the upper units name their own piece (js/repertoire.js)
-  // Two hands on two staves, a few bars to a line (as in the exercise itself: see timedItem in app.js)
+  // Two hands on two staves, a few measures to a line (as in the exercise itself: see timedItem in app.js)
   function twoStaves(it) {
     const evs = s => s.filter(x => !x.bar), rh = evs(it.seq), lh = evs(it.lh), min = Math.min(...[...rh, ...lh].map(e => e.beats)), ppb = Math.max(40, Math.min(104, 22 / min)), bars = Math.round(it.totalBeats / it.barLen), per = Math.max(1, Math.floor(640 / (it.barLen * ppb))), out = [];
     for (let b = 0; b < bars; b += per) { const from = b * it.barLen, to = Math.min(bars, b + per) * it.barLen, part = list => R.between(list, from, to).map(({ finger, ...e }) => e);
@@ -348,7 +348,7 @@
     const bare = /\bposition\b/.test(`${o.note || ''} ${o.about || ''}`);      // the words say where the hand goes; the range then names no other place
     const moved = () => (drum ? 0 : whole().seq.find(e => e.midi != null).midi - timed('', P.notes, { inst: tab(inst) ? inst : 'piano', time: P.time }).seq.find(e => e.midi != null).midi);      // half steps this instrument plays it above or below the original
     let per = P.time === '3/8' || key === 'bach' ? 2 : 4, parts = phrases(P.notes, per);
-    if (P.notes.split('|').length <= 2 * per) { per = 2; parts = phrases(P.notes, 2); }          // a very short piece: practise it two bars at a time
+    if (P.notes.split('|').length <= 2 * per) { per = 2; parts = phrases(P.notes, 2); }          // a very short piece: practice it two measures at a time
     if (parts.length < 2) { per = 0; parts = [P.notes, P.notes]; }
     const chordsOf = k => (P.chords ? (per ? P.chords.split('|').slice(k * per, k === parts.length - 1 ? undefined : (k + 1) * per).join('|') : P.chords) : undefined);     // the chords under one phrase
     const tapOf = (str, title, weight) => timed(title, toX(str), { inst: 'tap', bpm: P.bpm, time: P.time, weight, prompt: 'Tap the rhythm of the melody with the metronome, counting out loud.' });
@@ -361,9 +361,9 @@
       goal: drum ? `Play the rhythm of ${quoted(P.name)} in time from start to finish, then pass a review of everything so far.` : reading ? `Read ${quoted(P.name)} — rhythm and pitch — then pass a review of everything so far.` : `Play ${quoted(P.name)} in time from start to finish, then pass a review of everything so far.`,
       // what to look for on YouTube. The first tunes have no search: it would find them in any key. The app plays those itself (watch).
       video: A.adv ? `${P.name} ${P.short || ''} ${INSTRUMENTS.of(track).name.replace(/ in .*/, '').toLowerCase()} masterclass`.replace(/ +/g, ' ') : reading && u > 25 ? `${P.name} ${P.short || ''} score` : '',
-      warm: `<p>This lesson puts the unit to work on real music. When you know how it goes, look through the whole score without playing: find the highest and lowest notes, any repeated bars, and the hardest-looking spot.</p>`,
+      warm: `<p>This lesson puts the unit to work on real music. When you know how it goes, look through the whole score without playing: find the highest and lowest notes, any repeated measures, and the hardest-looking spot.</p>`,
       watch: () => ({ ...(drum ? tapOf(P.notes, P.name) : whole()), watch: true }),      // shown and played on the warm-up page, with the very notes of the lesson
-      aims: drum ? [`play the rhythm of ${quoted(P.name)} from start to finish with the metronome`, 'find the bars that repeat and the bar that is hardest', 'show that you remember the units so far'] : [reading ? `read ${quoted(P.name)}, first its rhythm and then its notes` : `play ${quoted(P.name)} from start to finish with the metronome`, 'find what repeats, the widest jump and the busiest bar before you begin', reading ? 'show that you remember the units so far' : 'shape the tune, not only its notes'],
+      aims: drum ? [`play the rhythm of ${quoted(P.name)} from start to finish with the metronome`, 'find the measures that repeat and the measure that is hardest', 'show that you remember the units so far'] : [reading ? `read ${quoted(P.name)}, first its rhythm and then its notes` : `play ${quoted(P.name)} from start to finish with the metronome`, 'find what repeats, the widest jump and the busiest measure before you begin', reading ? 'show that you remember the units so far' : 'shape the tune, not only its notes'],
       learn: [
         { h: `About ${quoted(P.name)}`, body: () => `<p><i>${P.by[0].toUpperCase()}${P.by.slice(1)}.</i> ${o.about || P.about || ''}</p>${o.hand ? `<p>${o.hand}</p>` : ''}${o.note ? `<p>${o.note}</p>` : ''}` },
         { h: 'Listen first', body: () => { const sh = moved(), src = drum ? toX(P.notes) : P.notes, o2 = { bpm: P.bpm, time: P.time, shift: drum ? undefined : sh || undefined, click: drum };
@@ -371,14 +371,14 @@
             return `<p>${drum ? 'Hear the rhythm' : 'Hear the tune'} before you ${reading && !drum ? 'read' : 'play'} it, so that your ear knows where it is going.</p><p class="hsay">${TEACH.tuneBtn(src, 'The whole piece', o2)}${parts.length > 1 && per ? parts.slice(0, 6).map((ph, k) => ' ' + TEACH.tuneBtn(drum ? toX(ph) : ph, `Phrase ${k + 1}`, { ...o2, lh: both ? phrases(both, per)[k] : undefined })).join('') : ''}</p>`; } },
         { h: 'What to notice', body: () => TEACH.study(whole(), { track, tap: drum, home: P.home, flats: P.flats, shift: moved(), bare }).html },
         { h: 'The score', body: () => scoreHtml(whole()) + (tab(inst) && !reading ? '<p class="muted">Numbers on the lines are frets; the numbers underneath are the counts. Wider spacing means a longer note.</p>' : '') },
-        { h: 'A plan for this piece', body: () => TEACH.study(whole(), { track, tap: drum, home: P.home, flats: P.flats, shift: moved(), bare }).plan + (reading && !drum ? '<p>In this course you name the notes; nothing has to be played. If you do play an instrument, try the tune on it afterwards.</p>' : '') },
+        { h: 'A plan for this piece', body: () => TEACH.study(whole(), { track, tap: drum, home: P.home, flats: P.flats, shift: moved(), bare }).plan + (reading && !drum ? '<p>In this course you name the notes; nothing has to be played. If you do play an instrument, try the tune on it afterward.</p>' : '') },
         A.adv ? { h: ADVANCED.MUSIC[A.adv.k % 12].h, body: () => ADVANCED.MUSIC[A.adv.k % 12].body } : { h: TIME.music[(u - 1) % TIME.music.length].h, body: () => TIME.music[(u - 1) % TIME.music.length].body }],
       check: () => [...pick(review(track, u, 6), 2), drum ? EAR.pickRhythm({ level: earLevel(u) }) : EAR.change({ kinds: u < 5 ? ['pitch'] : ['pitch', 'rhythm'], clef: clefOf(track) })],
       practice: () => (reading
         ? [...parts.slice(0, 4).flatMap((ph, k) => [tapOf(ph, `Phrase ${k + 1}: ${drum ? 'play' : 'tap'} the rhythm`), ...(drum ? [] : [readOf(ph, `Phrase ${k + 1}: read the notes`)])]), tapOf(P.notes, `Whole piece: ${drum ? 'play' : 'tap'} the rhythm`)]
         : both
         ? [...parts.slice(0, 3).flatMap((ph, k) => { const low = phrases(both, per || 99)[k], one = (title, str, o3) => timed(`${P.name}: phrase ${k + 1}, ${title}`, str, { ...opts, ...more, chords: undefined, ...o3 });
-            const rh = /[A-G]/.test(ph), lh = /[A-G]/.test(low);      // (a hand that only waits has nothing to practise)
+            const rh = /[A-G]/.test(ph), lh = /[A-G]/.test(low);      // (a hand that only waits has nothing to practice)
             return alike([...(rh ? [one('right hand', ph, { prompt: 'The right hand alone, until it needs no attention.' })] : []), ...(lh ? [one('left hand', low, { clef: 'bass', prompt: 'The left hand alone. In most music it is the one that keeps the time.' })] : []), ...(rh && lh ? [one('both hands', ph, { lh: low, prompt: 'Together, slowly. One beat plus one note is enough at first.' })] : [])]); }), whole(), ...extra()]
         : [...alike(parts.map((ph, k) => timed(`${P.name}: phrase ${k + 1}`, ph, { ...opts, ...more, chords: chordsOf(k), prompt: 'One phrase at a time. Use Slow until every note is green.' }))), whole(), ...extra()]),
       test: () => (reading

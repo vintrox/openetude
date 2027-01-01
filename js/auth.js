@@ -152,7 +152,7 @@ const ACCOUNT = (() => {
   async function saveSettings(s) { const r = await post('/api/admin/settings', s); await DB.reload(); return r; }
   async function importRoster(csv) { const r = await post('/api/admin/import', { csv }); await after(); return r.result; }
   const providers = () => srv().providers || [];
-  // The school's name, logo, colour, sign-in note and support email (classroom copy; {} elsewhere).
+  // The school's name, logo, color, sign-in note and support email (classroom copy; {} elsewhere).
   const school = () => (classroom() ? srv().school || {} : {});
   // Which release this copy is: “1.4” (see edition.py). '' if that isn't known, or isn't for this person to see (classroom.py).
   const releaseNumber = () => (/^\d+(\.\d+){1,2}$/.test(srv().release) ? srv().release : '');
@@ -202,7 +202,7 @@ const ACCOUNT = (() => {
   // 'away': on any other; 'ask': on its own computer, while nobody has said for how many people it is. '': there are accounts, and everybody signs in.
   const one = () => (home() && srv().one) || '';
   const openHere = (answer = {}) => post('/api/open', answer).then(() => DB.reload()), reopen = () => post('/api/open');      // (the sign-in had ended, and the page goes on)
-  // earlier: somebody has practised here while it was for one person, and that can go into an account.
+  // earlier: somebody has practiced here while it was for one person, and that can go into an account.
   const alone = () => (srv().me || {}).login === 'open', earlier = () => !!srv().earlier;
   // A change by the one person. If the sign-in has run out, it is renewed without a word: nobody signs in here.
   const mine = (path, body) => post(path, body).catch(e => { if (e.status !== 401 || !alone()) throw e; return reopen().then(() => post(path, body)); });
@@ -293,7 +293,7 @@ const ACCOUNT = (() => {
   // The school grade a class is in (0: kindergarten; null: not set). Only its teacher sees it: lessons for that grade
   // come first when they choose lessons (js/grades.js).
   const setClassGrade = (cls, grade) => teach('class-grade', { cls, grade }).then(after);
-  // Who in a class (null: in any of this teacher's) is practising, and the progress that has arrived since the server's time `since`.
+  // Who in a class (null: in any of this teacher's) is practicing, and the progress that has arrived since the server's time `since`.
   // (lost: students whose progress the server couldn't read so far.)
   const live = (cls, since) => teach('live', { cls, since, lost: studentsOf(current().username, cls).filter(s => s.trouble).map(s => s.username) });
   const clearNotes = target => teach('notes-clear', { student: norm(target) }).then(after);      // what the server noted about a student's saves

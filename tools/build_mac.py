@@ -8,7 +8,7 @@ Only on a Mac with Xcode or its command line tools (for swiftc, lipo, codesign a
     MacOS/OpenEtude Home       the window, compiled from tools/home-app/OpenEtudeHome.swift
     Resources/app              the copy, without what only other computers need
     Resources/python           a Python of its own (tools/pythons.py), so nobody has to install one
-    Resources/openetude-home.py, icon.icns, licences
+    Resources/openetude-home.py, icon.icns, licenses
 Everything in it runs on Apple silicon and on Intel Macs, from macOS 12 on. The app isn't registered with Apple (it is only
 signed "ad hoc"), so a Mac asks before it opens it the first time: "If your Mac won't open it.txt" says what to do.
 """

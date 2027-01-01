@@ -61,7 +61,7 @@ const copy = (name, port = PORT, panel = PANEL) => {
     w = await panel(); const link = w.link; ok((await store()).one === 'open' && w.one === true && /^#\/link\/[\w-]{20,}$/.test(link) && w.counts.profiles === 0, 'one person: it opens by itself: ' + JSON.stringify([w.one, w.link]));
     r = await ask(PORT + 40, 'POST', '/api/open', {}); ok(r.status === 200 && (await panel()).counts.profiles === 1, 'and it opens');
     await o.do('stop'); await o.do('start'); ok(o.conf().people === 'one' && (await store()).one === 'open' && (await panel()).link === link, 'it is remembered, and the link with it');
-    // removed (the Mac app does this) and installed again: it is new, asks once more, and what was practised is still there
+    // removed (the Mac app does this) and installed again: it is new, asks once more, and what was practiced is still there
     ok((await o.do('status')).said.new === undefined, 'it runs, and is new all the same'); await ask(PORT + 40, 'GET', '/'); r = await o.do('remove');
     ok(r.code === 0 && r.said.running === false && (await ask(PORT + 40, 'GET', '/')).status === 0 && fs.existsSync(path.join(o.data, 'profiles.json')) && !fs.existsSync(path.join(o.data, 'cloudflared')) && o.conf().remote === false, 'removing it: ' + (r.err || r.out).slice(0, 200));
     r = await o.do('status'); ok(r.said.new === true && r.said.several === false, 'installed again, nobody is asked: ' + r.out);

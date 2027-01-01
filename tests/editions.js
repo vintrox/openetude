@@ -14,6 +14,13 @@ const other = e => (e === 'home' ? 'classroom' : 'home');
 const clean = extra => ({ ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('MUSIC_TUTOR_'))), ...extra });
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(f => (f.isDirectory() ? walk(path.join(d, f.name)) : [path.join(d, f.name)]));
+// American English in everything people read. What keeps its old name: ids that profiles hold, names in code, the British words that lessons explain, and titles by others.
+function british(root) {
+  const words = /\b(practis(e|ed|es|ing)|colour\w*|programmes?|licen[c]es?|(centi|milli|kilo)?metres?|centred?|neighbour\w*|favourites?|behaviour|humour|flavour|(recogn|memor|real|organ|harmon|apolog|summar|emphas|special)is(e|ed|es|ing|ation\w*)|analysed?|travell\w+|pedall\w+|labell(?!edby)\w+|grey|anticlockwise|whilst|learnt|spelt|catalogues?|theatres?|judgement|towards|afterwards|straight away|for ever|leading notes?|(im)?perfect cadences?|interrupted cadence|\d ?cm|\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)\b(?! \w*measure))\b/gi;
+  const kept = /\(British: [^)]*\)|theory-(metre|harmonise)|perform-programme|#licence|["'(]licence["')]|licence\.txt|licences["/]|-licences|\brealise\(|\brealise = |function (realise|metre)\(|[[(, ]metre(?=[,\]()])|\b[A-Z]{4,}\b|\.metre\(|\bmetre: \(|\bspelt\b(?= = |\)\.)|saved, practised = |if practised:|now - practised|'colour'|\bpractised\b(?=["']|\s*=)/g;
+  const files = [...['js', 'panel', 'editions', 'tools/home-app', 'tools/windows'].filter(d => fs.existsSync(path.join(root, d))).flatMap(d => walk(path.join(root, d))), ...['index.html', 'server.py', 'classroom.py', 'manager.py', 'away.py'].map(f => path.join(root, f))];
+  return files.filter(f => /\.(js|html|css|py|nsi|swift)$/.test(f) && !/videos\.js$|about\.html$|vendor/.test(f) && fs.existsSync(f)).flatMap(f => (read(f).replace(kept, '').match(words) || []).map(w => `${path.relative(root, f)}: ${w}`));
+}
 const python = (cwd, args, env) => new Promise(res => execFile(PYTHON, [...PYARGS, ...args], { cwd, env: clean(env), timeout: 60000 }, (err, out, errs) => res({ code: err ? err.code || 1 : 0, out: out + errs })));
 const get = (port, p, host) => new Promise(res => { const q = http.get({ host: '127.0.0.1', port, path: p, agent: false, headers: { Host: host || 'localhost:' + port } }, r => { let b = ''; r.on('data', d => (b += d)); r.on('end', () => res({ status: r.statusCode, body: b })); }); q.on('error', e => res({ status: 0, body: e.message })); });
 const ask = (port, method, p, body, cookie) => new Promise(res => {
@@ -67,7 +74,7 @@ async function edition(e) {
     ok(ed.status === 200 && ed.body.includes(`id: '${e}'`), `the ${e} copy serves its own js/edition.js`);
     ok(bundle.body.includes(`id: '${e}'`) && !bundle.body.includes(`id: '${o}'`) && new RegExp(`bundle\\.js\\?v=\\d+-${e}"`).test(phone.body), `phones get the ${e} edition in the one-file bundle`);
     ok(JSON.parse((await get(port, '/manifest.json')).body).name === { home: 'OpenEtude Home', classroom: 'OpenEtude Classroom' }[e], `the ${e} copy installs under its own name`);
-    ok(['LICENSE', 'LICENSE-CONTENT.txt', 'LICENSES.md'].every(f => fs.existsSync(path.join(copy, f))), `the ${e} copy goes out without its licences`);
+    ok(['LICENSE', 'LICENSE-CONTENT.txt', 'LICENSES.md'].every(f => fs.existsSync(path.join(copy, f))), `the ${e} copy goes out without its licenses`);
     const mine = fs.readdirSync(path.join(ROOT, 'editions', e, 'web', 'guides')), theirs = fs.readdirSync(path.join(ROOT, 'editions', o, 'web', 'guides')).filter(f => !mine.includes(f));
     for (const g of mine) ok((await get(port, '/guides/' + g)).status === 200, `the ${e} copy serves guides/${g}`);
     for (const g of mine.filter(f => f.endsWith('.html'))) for (const [, l] of (await get(port, '/guides/' + g)).body.matchAll(/(?:src|href)="\.\.\/([^"#]+)"/g)) ok((await get(port, '/' + l)).status === 200, `the ${e} copy doesn't serve ${l}, which guides/${g} uses`);
@@ -113,6 +120,7 @@ async function release(e, port) {
 }
 
 (async () => {
+  { const w = british(ROOT); ok(!w.length, `${w.length} British words, or dates with the day first: ${[...new Set(w)].slice(0, 8).join(', ')}`); }
   console.log('Separate editions checks');
   let code = 1;
   try {
@@ -139,14 +147,14 @@ async function release(e, port) {
       refuses('the classroom copy on home data', C, ['server.py', '8879'], env(homeData), /belongs to the home edition/),
       refuses('the classroom control panel on home data', C, ['manager.py'], { ...env(homeData), PORT: '8880', MUSIC_TUTOR_PANEL_PORT: '8881' }, /belongs to the home edition/),
     ]);
-    // a school's data from before folders were marked is recognised by the school's settings
+    // a school's data from before folders were marked is recognized by the school's settings
     fs.rmSync(path.join(roomData, 'edition.txt'));
     await refuses('the home copy on a school\'s older data', H, ['server.py', '8878'], env(roomData), /belongs to the classroom edition/);
     // who owns older folders, which have no mark; and a folder that both have been started on
     const folders = { '{}': null, '{"profiles.json":"{}"}': 'home', '{"home-accounts.json":"{}"}': 'home', '{"classroom-settings.json":"{}"}': 'classroom', '{"classroom-settings.json":"{\\"setup_done\\": true}","profiles.json":"{}"}': 'classroom',
       '{"classroom-settings.json":"{\\"setup_done\\": true}","profiles.json":"{}","home-accounts.json":"{}"}': 'classroom', '{"classroom-settings.json":"{}","profiles.json":"{}"}': 'home', '{"classroom-settings.json":"{ damaged","profiles.json":"{}"}': 'classroom' };
     const own = await python(ROOT, ['-c', `import sys, os, json, tempfile\nsys.dont_write_bytecode = True\nsys.path.insert(0, ".")\nimport edition\nout = []\nfor f in json.loads(sys.argv[1]):\n    d = tempfile.mkdtemp(dir=sys.argv[2])\n    for k, v in json.loads(f).items(): open(os.path.join(d, k), "w").write(v)\n    out.append(edition.owner(d))\nprint(json.dumps(out))`, JSON.stringify(Object.keys(folders)), tmp]);
-    ok(own.out.trim() === JSON.stringify(Object.values(folders)).replace(/,/g, ', '), 'an older data folder is recognised by what is in it: ' + own.out.trim());
+    ok(own.out.trim() === JSON.stringify(Object.values(folders)).replace(/,/g, ', '), 'an older data folder is recognized by what is in it: ' + own.out.trim());
     const bare = path.join(tmp, 'bare'); fs.mkdirSync(bare); fs.writeFileSync(path.join(bare, 'profiles.json'), '{"users": {}, "data": {}}');
     await refuses('the classroom copy on older home data', C, ['server.py', '8879'], env(bare), /belongs to the home edition/);
     ok(fs.readdirSync(bare).join() === 'profiles.json', 'and it changes nothing there');

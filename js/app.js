@@ -169,14 +169,14 @@ const App = (() => {
       });
       r.missing.filter(p => !handled.has(p)).forEach(p => {
         const on = strings.filter(x => x.f >= 0 && pcOf(x) === p).map(x => `string ${x.s} (${where(x)})`);
-        out.push(`I can't hear ${nm(p)} — that's ${on.join(' and ')}. A neighbouring finger may be touching it, or it needs firmer pressure just behind the fret.`);
+        out.push(`I can't hear ${nm(p)} — that's ${on.join(' and ')}. A neighboring finger may be touching it, or it needs firmer pressure just behind the fret.`);
       });
     } else if (r.missing.length === 1 && r.extra.length === 1) {
       const d = ((r.missing[0] - r.extra[0] + 18) % 12) - 6, n = Math.abs(d);
       out.push(`You played ${nm(r.extra[0])} where ${nm(r.missing[0])} belongs — move that finger ${n} key${n === 1 ? '' : 's'} to the ${d > 0 ? 'right' : 'left'}.`);
     } else {
       if (r.missing.length) out.push(`I can't hear ${r.missing.map(nm).join(' or ')} — press ${r.missing.length > 1 ? 'those keys' : 'that key'} at the same moment as the others, with equal weight.`);
-      if (r.extra.length) out.push(`I can hear ${r.extra.map(nm).join(' and ')}, which ${r.extra.length > 1 ? "aren't" : "isn't"} in ${ch.name} — a finger is on a neighbouring key.`);
+      if (r.extra.length) out.push(`I can hear ${r.extra.map(nm).join(' and ')}, which ${r.extra.length > 1 ? "aren't" : "isn't"} in ${ch.name} — a finger is on a neighboring key.`);
     }
     return out.join(' ');
   }
@@ -493,7 +493,7 @@ const App = (() => {
     }
     // Played with the metronome: graded on when each note lands (and, for instruments, on which note it is).
     // Options carried on the item: lh (second, left-hand line), expr (dynamics / articulation, MIDI only),
-    // byEar (notation hidden until after the attempt), vanish (bars disappear as they start), loopOf (looping a few bars).
+    // byEar (notation hidden until after the attempt), vanish (measures disappear as they start), loopOf (looping a few measures).
     function timedItem(box, it) {
       const I = INSTRUMENTS.of(it.inst), g = I.strums, tapOnly = !it.pitch, two = !!it.lh, strum = g && tapOnly;
       const rhEv = it.seq.filter(x => !x.bar).map((e, k) => ({ ...e, k, hand: 'R' }));
@@ -517,7 +517,7 @@ const App = (() => {
         return e.k === exp[0].k && ex.type === 'legato' ? 'legato' : ''; };
       const lab = e => e.count + (markOf(e) ? '  ' + markOf(e) : '');
 
-      // bass notes for the backing track, when the chords over each bar are known ("C G | Am - | …")
+      // bass notes for the backing track, when the chords over each measure are known ("C G | Am - | …")
       const roots = [], acc = [], spans = [], duet = [];
       let liveCents = null;
       const chart = it.over || it.chords, cshift = it.over ? 0 : it.cshift || 0;
@@ -538,7 +538,7 @@ const App = (() => {
           const pickN = c.length ? c.sort((a, b) => (Math.abs(a - (e.midi - 4)) + 0.3 * Math.abs(a - (prev == null ? e.midi - 4 : prev))) - (Math.abs(b - (e.midi - 4)) + 0.3 * Math.abs(b - (prev == null ? e.midi - 4 : prev))))[0] : e.midi - 12;
           prev = pickN; duet.push({ midi: pickN, at: e.at, len: e.hold || e.beats, vol: 0.28 }); }); }
       let scoreHtml;
-      if (two) {                                            // both hands on a grand staff, a few bars per system
+      if (two) {                                            // both hands on a grand staff, a few measures per system
         const minDur = Math.min(...events.map(e => e.beats)), ppb = Math.max(40, Math.min(104, 22 / minDur));
         const per = Math.max(1, Math.floor(640 / (it.barLen * ppb))), sys = [];
         for (let b = 0; b < nBars; b += per) { const from = b * it.barLen, to = Math.min(nBars, b + per) * it.barLen;
@@ -562,7 +562,7 @@ const App = (() => {
       }
 
       const loopRow = it.loopOf ? '<p class="phase">🔁 Looping: it restarts after each pass until you press Stop. <button class="btn ghost" id="unloop">← Back to the whole exercise</button></p>'
-        : !test && nBars > 1 && !it.byEar ? `<p class="looprow muted">Loop a tricky spot: bars <select id="la" aria-label="First bar to loop">${Array.from({ length: nBars }, (_, n) => `<option>${n + 1}</option>`).join('')}</select> to <select id="lb" aria-label="Last bar to loop">${Array.from({ length: nBars }, (_, n) => `<option ${n === Math.min(1, nBars - 1) ? 'selected' : ''}>${n + 1}</option>`).join('')}</select> <button class="btn ghost" id="loopgo">🔁 Loop these bars</button></p>` : '';
+        : !test && nBars > 1 && !it.byEar ? `<p class="looprow muted">Loop a tricky spot: measures <select id="la" aria-label="First measure to loop">${Array.from({ length: nBars }, (_, n) => `<option>${n + 1}</option>`).join('')}</select> to <select id="lb" aria-label="Last measure to loop">${Array.from({ length: nBars }, (_, n) => `<option ${n === Math.min(1, nBars - 1) ? 'selected' : ''}>${n + 1}</option>`).join('')}</select> <button class="btn ghost" id="loopgo">🔁 Loop these measures</button></p>` : '';
       box.innerHTML = it.watch ? `<div class="watching"><div class="transport"><button type="button" class="btn" id="go">▶ Play it</button><label class="chk">Tempo <select id="rate"><option value="0.6">Slow</option><option value="0.8" selected>Medium</option><option value="1">Full</option></select></label>
           <span class="muted" id="bpm"></span><span class="grow"></span><span class="beat" id="beat"></span><span class="count" id="count"></span></div>
         ${it.pitch ? '<div class="scroll" id="diagram"></div>' : ''}<div class="score" id="score">${scoreHtml}</div><div class="fb" id="fb"></div><button type="button" class="btn ghost" id="more" hidden></button></div>`
@@ -599,7 +599,7 @@ const App = (() => {
       };
       // On the warm-up page the picture stands above the music: as high as its highest note needs from the start, so that the music never jumps, and beside it on a low screen (.tall).
       const steady = () => { const d = $('#diagram', box); if (!d) return; d.style.minHeight = ''; let h = 0; exp.filter((e, k) => exp.findIndex(x => x.midi === e.midi) === k).forEach(e => { diagram([e]); h = Math.max(h, d.offsetHeight); }); d.style.minHeight = `${h}px`; d.parentNode.classList.toggle('tall', h > 130); diagram(null); };
-      const where = e => `${two ? (e.hand === 'L' ? 'left hand, ' : 'right hand, ') : ''}bar ${Math.floor(e.at / it.barLen + 1e-6) + 1}, count ${e.count}`;
+      const where = e => `${two ? (e.hand === 'L' ? 'left hand, ' : 'right hand, ') : ''}measure ${Math.floor(e.at / it.barLen + 1e-6) + 1}, count ${e.count}`;
       const unveil = () => { const s = $('#score', box); if (s) s.classList.remove('veiled'); marks.forEach(m => m && m.classList.remove('gone')); const n = $('#earnote', box); if (n) n.hidden = true; };
 
       const showPhase = () => { const el = $('#phase', box); if (el) el.innerHTML = phase === 'slow' ? '<b>Step 1 of 2 — slower run-through (not scored).</b> Reach 70% to open the scored run at full tempo.' : '<b>Step 2 of 2 — scored run at full tempo.</b> Two attempts; the better one counts.'; };
@@ -637,7 +637,7 @@ const App = (() => {
           if (beat < 0) cEl.textContent = 'Count-in: ' + (Math.floor((beat + run.countIn) / it.pulse + 1e-6) + 1);
           else {
             const bar = Math.floor(beat / it.barLen);
-            cEl.textContent = 'Bar ' + (bar + 1);
+            cEl.textContent = 'Measure ' + (bar + 1);
             const now = events.filter(e => e.at <= beat + 0.03 && beat < e.at + e.beats - 0.02), key = now.map(e => e.k).join(',');
             if (key !== shown) {
               lit.forEach(e => marks[e.k] && marks[e.k].classList.remove('n-cur'));
@@ -645,7 +645,7 @@ const App = (() => {
               now.forEach(e => marks[e.k] && marks[e.k].classList.add('n-cur'));
               if (now[0] && marks[now[0].k] && !it.byEar) marks[now[0].k].scrollIntoView({ block: 'nearest', inline: 'center' });
               if (!test || run.kind === 'demo') diagram(now.filter(e => !e.rest));
-              // read-ahead training: a bar disappears the moment it begins, so your eyes have to be on the next one
+              // read-ahead training: a measure disappears the moment it begins, so your eyes have to be on the next one
               if (it.vanish && run.kind === 'run') events.forEach(e => { if (Math.floor(e.at / it.barLen + 1e-6) <= bar && marks[e.k]) marks[e.k].classList.add('gone'); });
             }
           }
@@ -678,7 +678,7 @@ const App = (() => {
         if (hits.length < exp.length * 0.6) return { score: null, note: 'Dynamics and touch can only be graded from a USB/MIDI keyboard, which reports how hard and how long each key is pressed. This run was graded on notes and timing only.' };
         if (ex.type === 'pf') {
           const soft = mean(hits.filter(x => x.e.at < ex.split).map(x => x.p.vel)), loud = mean(hits.filter(x => x.e.at >= ex.split).map(x => x.p.vel)), d = loud - soft;
-          return { score: cl(d / 25), note: d >= 25 ? `Clear contrast between soft and loud (key strength ${Math.round(soft)} → ${Math.round(loud)} out of 127).` : d > 8 ? `Some contrast (${Math.round(soft)} → ${Math.round(loud)}), but exaggerate it: let the soft bars barely speak, and use arm weight for the loud ones.` : `The soft and loud bars came out about the same (${Math.round(soft)} and ${Math.round(loud)}). Soft means slower key travel, not just lighter fingers.` };
+          return { score: cl(d / 25), note: d >= 25 ? `Clear contrast between soft and loud (key strength ${Math.round(soft)} → ${Math.round(loud)} out of 127).` : d > 8 ? `Some contrast (${Math.round(soft)} → ${Math.round(loud)}), but exaggerate it: let the soft measures barely speak, and use arm weight for the loud ones.` : `The soft and loud measures came out about the same (${Math.round(soft)} and ${Math.round(loud)}). Soft means slower key travel, not just lighter fingers.` };
         }
         if (ex.type === 'cresc' || ex.type === 'dim') {
           const third = Math.max(1, Math.floor(hits.length / 3)), a = mean(hits.slice(0, third).map(x => x.p.vel)), z = mean(hits.slice(-third).map(x => x.p.vel)), d = (z - a) * (ex.type === 'cresc' ? 1 : -1);
@@ -724,7 +724,7 @@ const App = (() => {
         if (!ins.length) tips.push(`I didn't hear anything. ${tapOnly ? 'Tap the button, press Space, or turn on the microphone and clap.' : hearHelp(I)}`);
         else {
           if (two) { const cnt = h => { const a = res.filter(x => x.e.hand === h); return `${a.filter(x => !x.miss && x.onTime && x.okPitch).length} of ${a.length}`; }; tips.push(`Right hand ${cnt('R')} correct and on the beat; left hand ${cnt('L')}.`); }
-          if (bias > 60) tips.push(`You are consistently <b>late</b> (about ${Math.round(bias)} ms behind the click) — you're dragging. Aim to land with the click, not after you hear it. If it feels on the beat to you, run “Calibrate timing”.`);
+          if (bias > 60) tips.push(`You are consistently <b>late</b> (about ${Math.round(bias)} ms behind the click) — you're dragging. Aim to land with the click, not after you hear it. If it feels on the beat to you, run “Calibrate timing.”`);
           else if (bias < -60) tips.push(`You are consistently <b>early</b> (about ${Math.round(-bias)} ms ahead) — you're rushing. Count out loud and wait for each click.`);
           const missed = res.filter(x => x.miss);
           if (missed.length) tips.push(`Missed ${missed.length === 1 ? 'the note' : missed.length + ' notes'} at ${missed.slice(0, 3).map(x => where(x.e)).join('; ')}${missed.length > 3 ? '…' : ''}.`);
@@ -798,7 +798,7 @@ const App = (() => {
         const cut = seq => { const bars = [[]]; seq.forEach(x => (x.bar ? bars.push([]) : bars[bars.length - 1].push(x))); const part = [], at0 = (a - 1) * it.barLen;
           bars.slice(a - 1, b).forEach((bar, n) => { if (n) part.push({ bar: true }); bar.forEach(e => part.push({ ...e, at: e.at - at0 })); }); return part; };
         stop();
-        timedItem(box, { ...it, title: `${it.title} — bars ${a}${b > a ? '–' + b : ''}`, seq: cut(it.seq), lh: two ? cut(it.lh) : null, totalBeats: (b - a + 1) * it.barLen, loopOf: it, chords: it.chords && it.chords.split('|').slice(a - 1, b).join('|'), over: it.over && it.over.split('|').slice(a - 1, b).join('|'), weight: undefined, vanish: false });
+        timedItem(box, { ...it, title: `${it.title} — measures ${a}${b > a ? '–' + b : ''}`, seq: cut(it.seq), lh: two ? cut(it.lh) : null, totalBeats: (b - a + 1) * it.barLen, loopOf: it, chords: it.chords && it.chords.split('|').slice(a - 1, b).join('|'), over: it.over && it.over.split('|').slice(a - 1, b).join('|'), weight: undefined, vanish: false });
       };
       if ($('#demo', box)) $('#demo', box).onclick = () => begin('demo');
       if (!test) $('#rate', box).onchange = e => { rate = +e.target.value; showBpm(); };
@@ -824,7 +824,7 @@ const App = (() => {
       let run = null, timer = 0, best = null;
       box.innerHTML = `<h3>${it.title}</h3><p class="muted">${it.prompt}</p>
         <div class="scroll">${I.notation({ notes: it.notes, at: -1, labels: true, clef: I.clefFor(it.notes, it.clef) })}</div><div class="scroll" id="diagram">${I.diagram({ all: it.notes, cur: [], labels: true })}</div>
-        <div class="transport"><button class="btn" id="go">● Start</button>${it.question ? '<button class="btn ghost" id="hearq">🔊 Hear the question</button>' : ''}<span class="muted">♩ = ${it.bpm} · ${it.bars} bars${it.question ? ' (two to listen, two to answer)' : ''}</span><span class="grow"></span><span class="count" id="count"></span></div>
+        <div class="transport"><button class="btn" id="go">● Start</button>${it.question ? '<button class="btn ghost" id="hearq">🔊 Hear the question</button>' : ''}<span class="muted">♩ = ${it.bpm} · ${it.bars} measures${it.question ? ' (two to listen, two to answer)' : ''}</span><span class="grow"></span><span class="count" id="count"></span></div>
         <p class="clickrow muted">Drums and a bass note play along. With the microphone on, wear headphones so the backing is not heard as your playing.</p>
         ${micBar(I, '')}
         <div class="fb" id="fb"></div><div class="row"><button class="btn" id="nextx" hidden>Continue →</button></div>`;
@@ -838,11 +838,11 @@ const App = (() => {
       function finish() {
         const r = run; stop();
         const ins = r.inputs.filter(p => p.t >= r.m.t0 + from * spbMs - 250);
-        if (!ins.length) { feedback(box, 'bad', `I didn't hear anything${it.question ? ' in your two bars' : ''}. ${hearHelp(I)}`); return; }
+        if (!ins.length) { feedback(box, 'bad', `I didn't hear anything${it.question ? ' in your two measures' : ''}. ${hearHelp(I)}`); return; }
         const good = ins.filter(p => inSet(p.midi)).length, want = (it.bars - from / 4) * 2, kinds = new Set(ins.map(p => p.midi % 12)).size, last = ins[ins.length - 1], home = last.midi % 12 === homePc;
         const score = 0.5 * (good / ins.length) + 0.3 * Math.min(1, ins.length / want) + 0.2 * (home ? 1 : 0), pct = Math.round(score * 100), tips = [];
         if (good < ins.length) tips.push(`${ins.length - good} of your ${ins.length} notes were outside the set — stay on ${it.notes.map(n => n.name).join(', ')}.`);
-        if (ins.length < want) tips.push('Play a little more: aim for at least two notes in every bar.');
+        if (ins.length < want) tips.push('Play a little more: aim for at least two notes in every measure.');
         if (kinds < Math.min(3, it.notes.length)) tips.push('Try using more of the notes; three different ones make a tune.');
         if (!home) tips.push(`You finished on ${M.midiName(last.midi)}. End on ${it.home.name} and it will sound complete.`);
         feedback(box, pct >= 80 ? 'good' : 'bad', `<b>${pct}%</b> — ${ins.length} notes, ${good} from the set${home ? ', and you finished on the home note' : ''}. ${tips.join(' ') || 'That was a real phrase. Now do it again and change one thing: the rhythm, the order, or where you leave a gap.'}`);
@@ -856,7 +856,7 @@ const App = (() => {
         const beats = listenOnly ? 8 : total;
         Sound.metro.start({ bpm: it.bpm, totalBeats: beats, pulse: 1, barLen: 4, countIn: 4, inst: it.inst, backing: { bass: true, roots: [{ at: 0, midi: 40 + ((homePc + 8) % 12) }] }, notes: it.question || [] })
           .then(m => { run = { m, inputs: [] };
-            if (it.question && !listenOnly) setTimeout(() => { if (run) $('#fb', box).textContent = 'Now your answer — two bars.'; }, Math.max(0, m.t0 - performance.now()) + 8 * spbMs - 200);
+            if (it.question && !listenOnly) setTimeout(() => { if (run) $('#fb', box).textContent = 'Now your answer — two measures.'; }, Math.max(0, m.t0 - performance.now()) + 8 * spbMs - 200);
             timer = setTimeout(() => (listenOnly ? stop() : finish()), Math.max(0, m.t0 - performance.now()) + beats * spbMs + 350); });
       };
       $('#go', box).onclick = () => (run ? stop() : begin(false));
@@ -948,7 +948,7 @@ const App = (() => {
         if (!z || done) return;
         const letter = M.stepName(+z.dataset.step)[0];
         if ((sel > 0) !== sharp) return miss(`${it.name} is written with <b>${kind}s</b>, not ${sharp ? 'flats' : 'sharps'}.`);
-        if (n >= need) return miss(`${it.name} has only ${need} ${kind}${need === 1 ? '' : 's'} — you already have them all. Press “That's all of them”.`);
+        if (n >= need) return miss(`${it.name} has only ${need} ${kind}${need === 1 ? '' : 's'} — you already have them all. Press “That's all of them.”`);
         if (letter !== ORDER[n]) return miss(`You placed it on <b>${letter}</b>. The ${ORD[n]} ${kind} is always <b>${ORDER[n]}</b>: ${kind}s come in the order ${ORDER.split('').join(' ')}.`);
         n++; say(true, `✓ ${ORD[n - 1]} ${kind}: <b>${letter}${sharp ? '♯' : '♭'}</b>. It is drawn in its standard place on the staff.`); draw();
       };
@@ -959,7 +959,7 @@ const App = (() => {
       $('#nextx', box).onclick = next;
       draw();
     }
-    // Score following: the excerpt plays with a moving line, stops somewhere, and the learner clicks the bar it stopped in.
+    // Score following: the excerpt plays with a moving line, stops somewhere, and the learner clicks the measure it stopped in.
     function followItem(box, it) {
       const sc = C.scores.build(it.score), ppb = sc.barLen === 2 ? 74 : 46, rounds = it.rounds || 3;
       let round = 0, right = 0, stopBar = 0, waiting = false, timer = 0, raf = 0, run = null;
@@ -968,7 +968,7 @@ const App = (() => {
       box.innerHTML = `<h3>${it.title}</h3><p class="muted">${it.prompt}</p>
         <div class="scroll" id="sys">${R.system({ staves: sc.staves, from: 0, to: sc.total, barLen: sc.barLen, time: sc.time, ppb, firstBar: sc.firstBar, zones: true })}</div>
         <p class="muted">${sc.note || ''}</p>
-        <div class="transport"><button class="btn" id="go">▶ Play — round 1 of ${rounds}</button><button class="btn ghost" id="all">🔊 Hear it all</button><span class="muted">♩ = ${sc.bpm} · ${sc.bars} bars · one bar of clicks first</span></div>
+        <div class="transport"><button class="btn" id="go">▶ Play — round 1 of ${rounds}</button><button class="btn ghost" id="all">🔊 Hear it all</button><span class="muted">♩ = ${sc.bpm} · ${sc.bars} measures · one measure of clicks first</span></div>
         <div class="fb" id="fb"></div><div class="row"><button class="btn" id="nextx" hidden>Continue →</button></div>`;
       const cur = () => $('.scursor', box), fb = (cls, html) => feedback(box, cls, html);
       const notesTo = beats => C.scores.notes(sc, beats);
@@ -989,9 +989,9 @@ const App = (() => {
       $('#all', box).onclick = () => { waiting = false; fb('', 'Listening to the whole excerpt…'); play(sc.total, () => fb('', 'That was all of it. Press Play when you are ready to be tested.')); };
       $('#go', box).onclick = () => {
         if (round >= rounds) return;
-        stopBar = sc.bars <= 2 ? 1 : 1 + Math.floor(Math.random() * (sc.bars - 1));          // stops after this many bars
+        stopBar = sc.bars <= 2 ? 1 : 1 + Math.floor(Math.random() * (sc.bars - 1));          // stops after this many measures
         waiting = false; fb('', 'Follow the moving line…'); $('#go', box).disabled = true;
-        play(stopBar * sc.barLen, () => { waiting = true; fb('', '<b>Where did the music stop?</b> Click the last bar you heard.'); });
+        play(stopBar * sc.barLen, () => { waiting = true; fb('', '<b>Where did the music stop?</b> Click the last measure you heard.'); });
       };
       $('#sys', box).onclick = e => {
         const z = e.target.closest('.barzone');
@@ -999,10 +999,10 @@ const App = (() => {
         waiting = false;
         const n = +z.dataset.bar, ok = n === stopBar - 1, target = box.querySelector(`.barzone[data-bar="${stopBar - 1}"]`);
         if (target) target.classList.add('hit');
-        if (!ok) { z.classList.add('miss'); misses.push({ text: `chose bar ${sc.firstBar + n}; the music stopped in bar ${sc.firstBar + stopBar - 1}` }); } else right++;
+        if (!ok) { z.classList.add('miss'); misses.push({ text: `chose measure ${sc.firstBar + n}; the music stopped in measure ${sc.firstBar + stopBar - 1}` }); } else right++;
         round++;
         const done = round >= rounds;
-        fb(ok ? 'good' : 'bad', (ok ? `✓ Yes — it stopped in bar ${sc.firstBar + stopBar - 1}.` : `✗ It stopped in bar ${sc.firstBar + stopBar - 1} (shown in green); you chose bar ${sc.firstBar + n}. Count the bar lines as they go by, one per ${sc.barLen === 2 ? 'two' : sc.barLen === 3 ? 'three' : 'four'} beats.`) + (done ? ` <b>${right} of ${rounds} correct.</b>` : ''));
+        fb(ok ? 'good' : 'bad', (ok ? `✓ Yes — it stopped in measure ${sc.firstBar + stopBar - 1}.` : `✗ It stopped in measure ${sc.firstBar + stopBar - 1} (shown in green); you chose measure ${sc.firstBar + n}. Count the bar lines as they go by, one per ${sc.barLen === 2 ? 'two' : sc.barLen === 3 ? 'three' : 'four'} beats.`) + (done ? ` <b>${right} of ${rounds} correct.</b>` : ''));
         if (done) { results[i] = { kind: 'play', label: it.title, score: right / rounds, misses }; $('#go', box).hidden = true; offer(box); }
         else { $('#go', box).disabled = false; $('#go', box).textContent = `▶ Play — round ${round + 1} of ${rounds}`; }
       };
@@ -1210,7 +1210,7 @@ const App = (() => {
     return `<section class="today stage"><div class="todayhead"><h2>Today's plan — ${TR[track].name}</h2>
         <span class="muted">${started.filter(t => t !== track).map(t => `<a href="#/" data-plan="${t}">${TR[t].name}</a>`).join(' · ')}</span></div>
       <div class="stats"><div><b>${lg.streak}</b><span>day streak</span></div><div><b>${lg.today}</b><span>min today</span></div><div><b>${lg.week}</b><span>min this week</span></div><div class="goalnote"><span>${EXTRAS.goalLine()}</span></div>
-        <div class="spark" title="Minutes practised over the last 7 days">${lg.days.map(d => `<i style="height:${Math.max(6, Math.round((d.min / max) * 100))}%" class="${d.min >= 3 ? 'on' : ''}" title="${d.date}: ${d.min} min"></i>`).join('')}</div></div>
+        <div class="spark" title="Minutes practiced over the last 7 days">${lg.days.map(d => `<i style="height:${Math.max(6, Math.round((d.min / max) * 100))}%" class="${d.min >= 3 ? 'on' : ''}" title="${TUTOR.longDay(d.date)}: ${d.min} min"></i>`).join('')}</div></div>
       <ol class="plan">${steps.map(([done, href, name, desc, time]) => `<li class="${done ? 'done' : ''}"><a href="${href}"><span class="tick">${done ? '✓' : ''}</span><span><b>${name}</b> — ${desc}${time ? `<small>${time}</small>` : ''}</span></a></li>`).join('')}</ol>
       <p class="muted">Short and regular beats long and occasional: twenty minutes a day does more than two hours on a Sunday. A day counts toward the streak after three minutes of practice.</p></section>`;
   }
@@ -1224,7 +1224,7 @@ const App = (() => {
     document.querySelectorAll('[data-plan]').forEach(a => (a.onclick = e => { e.preventDefault(); store.set({ ...store.get(), lastTrack: a.dataset.plan }); viewHome(); }));
     if (newHere()) showAround();
   }
-  // Somebody new gets the guided tour (js/tour.js): nothing done yet, and the tour neither finished nor skipped. Whoever has practised or written
+  // Somebody new gets the guided tour (js/tour.js): nothing done yet, and the tour neither finished nor skipped. Whoever has practiced or written
   // music before there was a tour knows their way around. (A teacher's classes say nothing: the admin may have brought them in with the
   // school's roster.) The profile page can start it at any time.
   const legible = () => { try { return JSON.parse(DB.getItem(ACCOUNT.key()) || '{}') || {}; } catch (e) { return null; } };      // null: it can't be read, so nothing may be saved over it
@@ -1346,11 +1346,10 @@ const App = (() => {
   // Where somebody who already plays should start (js/placement.js; only at home). It is taken from the profile page, never offered inside a course.
   // A test that is going on is kept while the app stays open.
   const placing = {}, knowing = track => FLAT(track) || track === 'reading';      // placing: whose, and in which course -> the search so far; knowing: a course that needs no instrument
-  const longDay = d => (d ? `${+d.slice(8)} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.slice(5, 7) - 1]} ${d.slice(0, 4)}` : '');
   const stepName = (track, l, list) => (FLAT(track) ? `lesson ${list.indexOf(l) + 1}` : `unit ${l.unit}`);
   function placeLine(track, list) {                          // a course page says why lessons in it are marked as skipped, and nothing else about the test
     const here = PLACEMENT.at(track), up = here && nextOf(list, list);
-    return here ? `<p class="muted placed">🎯 You started with ${stepName(track, here.lesson, list)} after a <a href="#/place">placement test</a>${here.d ? ` on ${longDay(here.d)}` : ''}. The lessons before it are open, but they don't count as passed.${up ? ` Next: <a href="#/lesson/${up.id}">lesson ${list.indexOf(up) + 1}, “${up.title}”</a>.` : ''}</p>` : '';
+    return here ? `<p class="muted placed">🎯 You started with ${stepName(track, here.lesson, list)} after a <a href="#/place">placement test</a>${here.d ? ` on ${TUTOR.longDay(here.d)}` : ''}. The lessons before it are open, but they don't count as passed.${up ? ` Next: <a href="#/lesson/${up.id}">lesson ${list.indexOf(up) + 1}, “${up.title}”</a>.` : ''}</p>` : '';
   }
   // The test begins with a choice (#/place, from the profile page): what do you want to be tested on? The places found so far are listed there too.
   const TESTS = { reading: ['Reading sheet music', 'Notes, clefs, rhythm and keys on the page. You need no instrument.'], ear: ['Listening', 'Notes, intervals, chords and instruments, told apart by ear. You need sound.'],
@@ -1361,7 +1360,7 @@ const App = (() => {
     const st = store.get(), found = TRACKS.map(t => [t, PLACEMENT.at(t, st)]).filter(([, p]) => p), going = t => (placing[placeKey(t)] ? ' <small class="tag">Not finished</small>' : '');
     app().innerHTML = `<h1>🎯 Placement test</h1>
       <p class="muted">For people who play or read music already. A test takes about ten minutes. It finds the place where you should start, and opens every lesson up to there.</p>
-      ${found.length ? `<section class="stage placedlist"><h2>Where you started</h2><ul>${found.map(([t, p]) => { const list = trackOf(p.lesson); return `<li><span class="grow"><b>${TR[t].icon} ${TR[t].name}</b>: ${stepName(t, p.lesson, list)}, “${p.lesson.title}”${p.d ? ` <span class="muted">(${longDay(p.d)})</span>` : ''}</span><button type="button" class="btn ghost small" data-unplace="${t}" aria-label="${TR[t].name}: start from lesson 1 instead">Start from lesson 1 instead</button></li>`; }).join('')}</ul></section>` : ''}
+      ${found.length ? `<section class="stage placedlist"><h2>Where you started</h2><ul>${found.map(([t, p]) => { const list = trackOf(p.lesson); return `<li><span class="grow"><b>${TR[t].icon} ${TR[t].name}</b>: ${stepName(t, p.lesson, list)}, “${p.lesson.title}”${p.d ? ` <span class="muted">(${TUTOR.longDay(p.d)})</span>` : ''}</span><button type="button" class="btn ghost small" data-unplace="${t}" aria-label="${TR[t].name}: start from lesson 1 instead">Start from lesson 1 instead</button></li>`; }).join('')}</ul></section>` : ''}
       <h2 class="placeask">What do you want to be tested on?</h2>
       <div class="cards placecards">${NAMING.filter(t => mayUse(t) && PLACEMENT.covers(t)).map(t => `<a class="card" href="#/place/${t}"><span class="icon">${TR[t].icon}</span><h2>${TESTS[t][0]}</h2><p>${TESTS[t][1]}</p>${going(t)}</a>`).join('')}</div>
       <h2 class="placeask">Or on an instrument</h2>
@@ -1572,7 +1571,7 @@ const App = (() => {
         ${work.length ? `<div class="work"><h3>What to work on</h3><ul>${work.map(w => `<li>${w}</li>`).join('')}</ul></div>` : ''}
         <div class="row" style="justify-content:center"><button class="btn ghost" id="retake">↻ Retake test</button><button class="btn ghost" id="review">Review lesson</button><a class="btn ghost" href="#/practice/${L.track}/${L.id}">🎲 Practice room</a>
         ${!nextL ? `<a class="btn" href="#/track/${L.track}">Back to all lessons</a>` : passed(L.id) || anyOrder(L.track) ? `<a class="btn" href="#/lesson/${nextL.id}">Next lesson: ${nextL.title} →</a>` : ''}</div>
-        ${nextL ? `<p class="muted" style="text-align:center;margin-top:14px">${pct >= PASS ? (old.best >= PASS ? '' : `🔓 Lesson ${nextN}, “${nextL.title}”, is now ${anyOrder(L.track) ? 'next' : 'unlocked'}.`) : passed(L.id) ? `This attempt was below ${PASS}%, but your earlier pass (${old.best}%) keeps the next lesson open.` : anyOrder(L.track) ? `Try this one again whenever you are ready.` : `🔒 Lesson ${nextN} stays locked until you score ${PASS}% or better here — you need ${PASS - pct} more point${PASS - pct === 1 ? '' : 's'}.`}</p>` : ''}`;
+        ${nextL ? `<p class="muted" style="text-align:center;margin-top:14px">${pct >= PASS ? (old.best >= PASS ? '' : `🔓 Lesson ${nextN}, “${nextL.title},” is now ${anyOrder(L.track) ? 'next' : 'unlocked'}.`) : passed(L.id) ? `This attempt was below ${PASS}%, but your earlier pass (${old.best}%) keeps the next lesson open.` : anyOrder(L.track) ? `Try this one again whenever you are ready.` : `🔒 Lesson ${nextN} stays locked until you score ${PASS}% or better here — you need ${PASS - pct} more point${PASS - pct === 1 ? '' : 's'}.`}</p>` : ''}`;
       $('#retake').onclick = testIntro;
       $('#review').onclick = () => { step = 1; show(); };
     }
@@ -1592,7 +1591,7 @@ const App = (() => {
     const what = t => WHAT[t] || (INSTRUMENTS.of(t).rhythmOnly ? 'New rhythms to read and play with the metronome.' : 'New melodies, sight-reading, technique, ear training and making up your own.');
     const card = t => `<a class="card" href="#/practice/${t}"><span class="icon">${TR[t].icon}</span><h2>${TR[t].name}</h2><p>${what(t)}${+sets[t] ? ` <span class="muted">${+sets[t]} set${+sets[t] === 1 ? '' : 's'} done.</span>` : ''}</p></a>`;
     const group = (name, ts) => (ts.length ? `<h2 class="famhead">${name}</h2><div class="cards">${ts.map(card).join('')}</div>` : '');
-    app().innerHTML = `<section class="hero"><h1>🎲 Practice room</h1><p>Choose what to practise. The exercises are new every time and fit the lessons you have reached. Nothing here affects your grades.</p>
+    app().innerHTML = `<section class="hero"><h1>🎲 Practice room</h1><p>Choose what to practice. The exercises are new every time and fit the lessons you have reached. Nothing here affects your grades.</p>
       ${group('What you are learning', mine)}${group('For every instrument', rest.filter(t => NAMING.includes(t)))}${group('Instruments', rest.filter(t => !NAMING.includes(t)))}</section>`;
   }
   // Practice room: generated material, never the same twice. Nothing here affects grades or unlocks.
@@ -1607,7 +1606,7 @@ const App = (() => {
     const saved = () => ((store.get().tunes || {})[track] || []);
     app().innerHTML = `<h1>🎲 ${T.name} practice room</h1>
       <p class="muted">Fresh material every time you press a button — ${open ? 'questions on the lessons you choose here, and performances to listen to. Nothing here affects your grades,' : 'new melodies, rhythms, drills and questions, built from what you have covered. Nothing here affects your grades or unlocks,'} so repeat as often as you like. <a href="#/track/${track}">${T.name} lessons</a></p>
-      <p><label>${open ? 'Practise' : 'Practise up to'}: <select id="unit" class="sel">${taken.length > 1 ? `<option value="taken" ${unit === taken ? 'selected' : ''}>The ${taken.length} lessons you have taken</option>` : ''}${units.map(u => `<option value="${u}" ${u === unit ? 'selected' : ''}>${open ? 'Lesson' : 'Unit'} ${u} — ${C.gen.unitTitle(track, u)}</option>`).join('')}</select></label>
+      <p><label>${open ? 'Practice' : 'Practice up to'}: <select id="unit" class="sel">${taken.length > 1 ? `<option value="taken" ${unit === taken ? 'selected' : ''}>The ${taken.length} lessons you have taken</option>` : ''}${units.map(u => `<option value="${u}" ${u === unit ? 'selected' : ''}>${open ? 'Lesson' : 'Unit'} ${u} — ${C.gen.unitTitle(track, u)}</option>`).join('')}</select></label>
         <span class="muted" id="pstat"></span></p>
       <div class="cards ptypes" id="types"></div>
       <div id="room"></div>
@@ -1654,7 +1653,7 @@ const App = (() => {
       const text = PRACTICE.readable($('#abc').value), msg = $('#abcmsg'); $('#abc').value = text;
       try {
         const t = PRACTICE.fromAbc(track, text);
-        msg.textContent = `Loaded “${t.title}”.${t.more ? ` The text has ${t.more} more tune${t.more === 1 ? '' : 's'}: paste each one by itself.` : ''}`;
+        msg.textContent = `Loaded “${t.title}.”${t.more ? ` The text has ${t.more} more tune${t.more === 1 ? '' : 's'}: paste each one by itself.` : ''}`;
         const second = [...text.matchAll(/^X:/gm)][1], own = second ? text.slice(0, second.index).trim() : text;      // only the tune that was loaded is kept: a pasted tune book can be larger than all progress may be
         if (own.length > 30000) throw new Error(`“${t.title}” is too long to be kept.`);
         if (text !== PRACTICE.SAMPLE) { const st = store.get(), all = { ...(st.tunes || {}) }; all[track] = [{ title: t.title, abc: own }, ...(all[track] || []).filter(x => x.abc !== own)].slice(0, 20); st.tunes = all; store.set(st); drawSaved(); }
@@ -1696,9 +1695,9 @@ const App = (() => {
     crumbs([['Home', '#/'], [T.name, '#/track/' + track], ['Review']]);
     store.set({ ...store.get(), lastTrack: track });
     const weak = TUTOR.weak(track), due = TUTOR.due(track), tm = TUTOR.timing(track);
-    const when = r => (r.due <= TUTOR.today() ? '<b>due now</b>' : 'next on ' + r.due);
+    const when = r => (r.due <= TUTOR.today() ? '<b>due now</b>' : 'next on ' + TUTOR.longDay(r.due));
     app().innerHTML = `<h1>🔁 ${T.name} review</h1>
-      <p class="muted">A short session built from what you have got wrong and from ${OPEN(track) ? 'the lessons you have taken' : 'earlier units'}. Anything you miss comes back the next day; each time you get it right the gap doubles (1, 2, 4, 8, 16 days) until it is retired.</p>
+      <p class="muted">A short session built from what you have gotten wrong and from ${OPEN(track) ? 'the lessons you have taken' : 'earlier units'}. Anything you miss comes back the next day; each time you get it right the gap doubles (1, 2, 4, 8, 16 days) until it is retired.</p>
       <div class="row"><button class="btn" id="startrev">Start today's review${due.length ? ` — ${due.length} weak spot${due.length === 1 ? '' : 's'} due` : ''}</button>${TUTOR.reviewedToday(track) ? '<span class="muted" style="align-self:center">✓ Already done today — you can still run it again.</span>' : ''}</div>
       <div id="room"></div>
       <div class="stage" style="margin-top:20px"><h2>Your weak spots</h2>
@@ -1830,7 +1829,7 @@ const App = (() => {
     if (!el) return;
     el.innerHTML = !me ? '' : me.role === 'admin' ? `<b>Admin</b> · <a href="#/" id="signout">Sign out</a>`
       : `${me.first ? '<span class="hi">Hi, </span>' : ''}<a href="#/profile" title="Your profile${me.role === 'teacher' ? ', invite link and students' : ''}"><b>${escHtml(me.first || 'Profile')}</b></a>${me.role === 'teacher' ? ' · <a href="#/teacher">My classes</a>' : ''}${ACCOUNT.alone() ? '' : ' · <a href="#/" id="signout">Sign out</a>'}`;
-    LOOK.show(LOOK.mine());                                                // their own colours; the standard ones when nobody is signed in
+    LOOK.show(LOOK.mine());                                                // their own colors; the standard ones when nobody is signed in
     document.body.classList.toggle('signedout', !me);
     document.body.classList.toggle('adminmode', !!me && me.role === 'admin');
     const help = document.getElementById('helplink');                       // the guide for this person's role
@@ -1884,20 +1883,20 @@ const App = (() => {
     let up = mode === 'up';
     // The classroom copy before it is set up: say how to start.
     if (room && !ACCOUNT.hasAdmin()) {
-      app().innerHTML = `<section class="hero login"><h1>${EDITION.name}</h1><p>This copy has not been set up yet. Set-up creates the admin account, chooses how people sign in (the school's Google or Microsoft accounts, or passwords) and can import the school roster. It asks for the set-up code shown in the window where OpenEtude is running. If OpenEtude was installed on Windows, the Start menu shows it: “Show the set-up code”.</p>
+      app().innerHTML = `<section class="hero login"><h1>${EDITION.name}</h1><p>This copy has not been set up yet. Set-up creates the admin account, chooses how people sign in (the school's Google or Microsoft accounts, or passwords) and can import the school roster. It asks for the set-up code shown in the window where OpenEtude is running. If OpenEtude was installed on Windows, the Start menu shows it: “Show the set-up code.”</p>
         <p><a class="btn" href="#/setup">Set up</a></p></section>`;
       return;
     }
     const sso = room ? ACCOUNT.providers() : [], pw = ACCOUNT.passwordsOn();
     if (room && up && teacher && !pw) up = false;                  // joining with a school account only
     const sup = ACCOUNT.school().support, help = sup ? ` If you need help, email <a href="mailto:${escHtml(sup)}?subject=${encodeURIComponent('OpenEtude sign-in')}">${escHtml(sup)}</a>.` : ' If you need help, ask your teacher.';
-    const why = { 'not-found': 'Account not found. Make sure you signed in with your school account.' + help, domain: 'Account not found. Please sign in with your school account.' + help, expired: 'The sign-in took too long or was interrupted. Please try again.', cancelled: 'Sign-in was cancelled.', untrusted: 'The sign-in could not be checked. Please try again, and tell your teacher if it keeps happening.', 'no-email': 'Sign-in could not be completed: your account did not share a verified email address.' + help, failed: 'The sign-in service could not be reached. Please try again later.' + help }[signinError] || '';
+    const why = { 'not-found': 'Account not found. Make sure you signed in with your school account.' + help, domain: 'Account not found. Please sign in with your school account.' + help, expired: 'The sign-in took too long or was interrupted. Please try again.', cancelled: 'Sign-in was canceled.', untrusted: 'The sign-in could not be checked. Please try again, and tell your teacher if it keeps happening.', 'no-email': 'Sign-in could not be completed: your account did not share a verified email address.' + help, failed: 'The sign-in service could not be reached. Please try again later.' + help }[signinError] || '';
     signinError = '';
     const ssoButtons = sso.length ? `<div class="ssobtns">${sso.map(p => `<a class="btn sso" href="/auth/${escHtml(p.id)}/start${teacher ? '?invite=' + encodeURIComponent(invite) : ''}">${teacher ? 'Join' : 'Sign in'} with ${escHtml(p.name)}</a>`).join('')}</div>` : '';
     const sch = ACCOUNT.school(), mailed = up && !teacher && ACCOUNT.mailOn();     // a new profile confirms its email address with a code
     app().innerHTML = `<section class="hero login">${sch.logo ? `<img class="loginlogo" src="${escHtml(sch.logo)}" alt="${escHtml(sch.name || 'School logo')}">` : ''}<p class="schoolname">${escHtml(sch.name || EDITION.name)}</p><h1>${up ? (teacher ? `Join ${escHtml(teacher.className || teacher.first + "'s class")}` : 'Create your profile') : 'Sign in'}</h1>
       ${sch.welcome && !up ? `<p class="schoolnote">${escHtml(sch.welcome)}</p>` : ''}
-      ${invite && !teacher ? `<div class="fb bad">This invite link is not valid any more. Ask your teacher for a new one.</div>` : ''}
+      ${invite && !teacher ? `<div class="fb bad">This invite link is not valid anymore. Ask your teacher for a new one.</div>` : ''}
       <p>${up ? (teacher ? `Create your profile. ${escHtml(teacher.first)} will see your weekly practice summary and the answers you give in tests, and choose which courses you use.` : fresh ? 'Welcome! Make a profile to begin. Everyone at home can have one, with their own lessons, grades and practice log.' : 'Each person gets their own lessons, grades, weak spots and practice log.') : sch.welcome ? '' : 'Sign in to pick up where you left off.'}${!up && teacher ? ` Already have a profile? Sign in, and you can add it to ${escHtml(teacher.first)}'s class.` : ''}</p>
       ${why ? `<div class="fb bad">${why}</div>` : ''}${ssoButtons}
       ${room && sso.length && !up ? `<details class="pwlogin" ${pw ? '' : ''}><summary class="muted">${pw ? 'Sign in with a username and password' : 'Admin sign-in'}</summary>` : ''}
@@ -1906,7 +1905,7 @@ const App = (() => {
         <label>Username<input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required></label>
         <label>Password${up ? ` <small class="muted">(${ACCOUNT.passwordRule()})</small>` : ''}<input id="pass" name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" required></label>
         ${up ? '<label>Password again<input id="pass2" type="password" autocomplete="new-password" required></label>' : ''}
-        ${up && ACCOUNT.earlier() ? '<label class="chk" style="align-items:flex-start"><input type="checkbox" id="earlier" checked style="margin-top:4px"> <span>Take over what has been practised here so far, without an account. (Uncheck this if somebody else did that.)</span></label>' : ''}
+        ${up && ACCOUNT.earlier() ? '<label class="chk" style="align-items:flex-start"><input type="checkbox" id="earlier" checked style="margin-top:4px"> <span>Take over what has been practiced here so far, without an account. (Uncheck this if somebody else did that.)</span></label>' : ''}
         ${mailed ? '<label>Email address<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required></label><p class="muted small">A code is sent to it now, and again whenever you change your password or reset a forgotten one.</p><label id="codebox" hidden>Code from the email<input id="ecode" inputmode="numeric" autocomplete="one-time-code" maxlength="15" placeholder="123 456 789"></label><p class="muted small" id="coderedo" hidden><a href="#/" id="codeagain">No code, or a different address? Start again</a></p>' : ''}
         <div class="fb" id="lmsg"></div>
         <button class="btn" type="submit">${up ? (mailed ? 'Continue' : 'Create profile') : 'Sign in'}</button>
@@ -2054,7 +2053,7 @@ const App = (() => {
     $(had ? '#empw' : '#em').focus();
   }
 
-  // ---------- the school's name, logo and colour (classroom copy) ----------
+  // ---------- the school's name, logo and color (classroom copy) ----------
   function brandSchool() {
     const brand = document.querySelector('.brand');
     if (!brand) return;
@@ -2156,7 +2155,7 @@ const App = (() => {
     b.hidden = (st.server && !st.failing) || st.unreached;
     b.textContent = st.offline ? 'Working offline: progress is kept on this device and will be sent to OpenEtude when it becomes available.'
       : !st.server ? 'Progress is being saved in this browser only, and would be lost if its site data is cleared. Start the app with “Start OpenEtude” to keep profiles on the computer.'
-      : st.why === 'signin' && ACCOUNT.alone() ? 'OpenEtude does not open here by itself any more, so recent progress is not saved yet. It is kept in this browser. '
+      : st.why === 'signin' && ACCOUNT.alone() ? 'OpenEtude does not open here by itself anymore, so recent progress is not saved yet. It is kept in this browser. '
       : st.why === 'signin' ? 'Your sign-in has ended, so recent progress is not saved yet. It is kept in this browser and saved as soon as you sign in again. '
       : st.why === 'big' ? 'Your progress has grown too large to be saved (more than 1 MB), so recent practice is not saved yet. Delete tunes that you brought into the practice room, or pieces in My music; then it saves by itself.'
       : 'Can\'t reach the OpenEtude server, so recent progress is not saved yet. Keep this page open — it will save as soon as the server is running again.';

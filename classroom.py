@@ -252,7 +252,7 @@ def all_in_one(users, names, read):
 
 
 def for_teacher(progress):
-    """A student's progress as their teacher gets it: without the colours and accessibility settings they chose (js/look.js), which are their
+    """A student's progress as their teacher gets it: without the colors and accessibility settings they chose (js/look.js), which are their
     own business, and without lists longer than the app ever keeps (600 results; 30 days for a lesson). A save that somebody edited must not
     keep their teacher's page busy."""
     if not isinstance(progress, dict):
@@ -610,7 +610,7 @@ class Classroom:
         self.after = _After()
         self.saves = {}                        # user -> their last saves of progress, oldest first: (version, the save's own id)
         self.started = int(time.time())
-        self.arrived = {}                      # in a school: {student: [when their last save came, when they last practised while connected]} (see live)
+        self.arrived = {}                      # in a school: {student: [when their last save came, when they last practiced while connected]} (see live)
         self.conf_path = os.path.join(data_dir, "home-accounts.json" if home else "classroom-settings.json")
         self.sess_path = os.path.join(data_dir, "sessions.json")
         self.conf = self._read(self.conf_path, {}, needed=not home)
@@ -941,7 +941,7 @@ class Classroom:
         return next((u for u, r in users.items() if r.get("role") != "admin"), None) if self._alone(users) else None
 
     def _earlier(self, users):
-        """What somebody practised while this copy was for one person, as long as nobody has taken it into an account."""
+        """What somebody practiced while this copy was for one person, as long as nobody has taken it into an account."""
         return next((u for u, r in users.items() if r.get("open") is True), None) if self.home and not self._alone(users) else None
 
     def one_person(self, h, users):
@@ -988,7 +988,7 @@ class Classroom:
         the record. body.one is the answer on the first page."""
         here, link = self.on_this_computer(h), str(body.get("link") or "")
         if not here and not (self.link and hmac.compare_digest(link.encode("utf-8", "replace"), self.link.encode("utf-8"))):
-            raise Refused(403, "This private link is not valid any more. Open the one that the control panel shows now." if link else "Open the private link that the control panel shows, on the computer OpenEtude is installed on.")
+            raise Refused(403, "This private link is not valid anymore. Open the one that the control panel shows now." if link else "Open the private link that the control panel shows, on the computer OpenEtude is installed on.")
         with self.lock:
             store = self.load()
             users = store["users"]
@@ -1365,7 +1365,7 @@ class Classroom:
                     except Exception as e:                    # whatever is wrong with the check, nobody may lose their progress by it
                         print("A student's save could not be compared with the one before it: %r" % e, file=sys.stderr)
                 self.save(store)
-                if student:                                   # practising at this moment: a little more practice, or another answer in a test
+                if student:                                   # practicing at this moment: a little more practice, or another answer in a test
                     now, (was, test) = int(time.time()), [_dict(b).get("open") for b in (before, body if method != "DELETE" else None)]
                     self.arrived[me] = [now, now if not joined and more <= STEP and (more > 0 or (test and test != was)) else self.arrived.get(me, [0, 0])[1]]
                 rev, save_id = data_rev(store["data"].get(me)), str(h.headers.get("X-Music-Tutor-Save") or "")[:40]
@@ -1460,7 +1460,7 @@ class Classroom:
         if not self.providers() and self.conf.get("passwords") is False:
             raise Refused(400, "Turn on at least one way to sign in: a single sign-on service, or passwords.")
 
-    # ---------- the school's own name, logo, colour and options ----------
+    # ---------- the school's own name, logo, color and options ----------
     LOGO_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}     # no SVG: it can carry script
 
     def _apply_school(self, sc):
@@ -1471,7 +1471,7 @@ class Classroom:
         if "color" in sc:
             c = text("color", 7)
             if c and not re.match(r"^#[0-9a-fA-F]{6}$", c):
-                raise Refused(400, "The colour must look like #2a6f97.")
+                raise Refused(400, "The color must look like #2a6f97.")
             cur["color"] = c.lower()
         if "welcome" in sc:
             cur["welcome"] = text("welcome", 300)
@@ -1590,8 +1590,8 @@ class Classroom:
                 raise Refused(429, "Too many new profiles from here. Wait five minutes and try again.")
             self.failures.setdefault(key, []).append(now)
         if self.home:
-            if body.get("invite"):                            # from a page that was opened before there were no invites any more
-                raise Refused(404, "Invite links are not used any more. Reload the page to create your profile.")
+            if body.get("invite"):                            # from a page that was opened before there were no invites anymore
+                raise Refused(404, "Invite links are not used anymore. Reload the page to create your profile.")
             role = "admin" if body.get("admin") else "student"
             if role != "admin" and not self.may_join(h):
                 raise Refused(403, "New profiles are made at home, on the computer that runs OpenEtude.")
@@ -1610,7 +1610,7 @@ class Classroom:
                 if self.mail and role != "admin" and self._email_taken(store["users"], email):     # no code was sent: same reply
                     self._failed(h)
                     raise Refused(403, "That code is not right, or it has expired. Ask for a new one.")
-                # What was practised here while it was for one person goes into the account of whoever says that it is theirs, on this computer.
+                # What was practiced here while it was for one person goes into the account of whoever says that it is theirs, on this computer.
                 old = self._earlier(store["users"]) if body.get("earlier") is True and role != "admin" and self.on_this_computer(h) else None
                 if old:
                     store["users"].pop(old)
@@ -1635,7 +1635,7 @@ class Classroom:
         with self.lock:
             hit = self.invite_owner(body.get("invite"))
             if not hit:
-                raise Refused(404, "That invite link is not valid any more. Ask your teacher for a new one.")
+                raise Refused(404, "That invite link is not valid anymore. Ask your teacher for a new one.")
             store = self.load()
             user = self._new_user(store["users"], body.get("first"), body.get("username"), teacher=hit[0], password=body.get("password"), cls=hit[2])
             self.save(store)
@@ -1980,7 +1980,7 @@ class Classroom:
 
     # ---------- a teacher ----------
     def live(self, me, cls, since, lost):
-        """What an open class page asks for every few seconds, in a school: how many seconds ago each student who is practising last sent
+        """What an open class page asks for every few seconds, in a school: how many seconds ago each student who is practicing last sent
         something, the progress that has arrived since the time `since` (by this computer's clock; the reply says what it is now), and
         who is in the class. cls None: all of this teacher's classes. Nothing is changed by it, so it waits for nobody's save.
         "again": everything has to be fetched again, because what was saved before this server was started isn't known here.
@@ -2094,7 +2094,7 @@ class Classroom:
                     for c in targets:
                         c.setdefault("videos", {})[lesson] = dict(info)
                     reply["video"] = info
-            elif op == "music-save":                         # a piece the whole class can read and practise
+            elif op == "music-save":                         # a piece the whole class can read and practice
                 c, p = klass(), body.get("piece")
                 if not isinstance(p, dict):
                     raise Refused(400, "There is no piece to share.")
@@ -2388,7 +2388,7 @@ class Classroom:
 
         Microsoft: the optional "email" claim can be set to any address by the administrators of whichever Microsoft
         tenant the person signs in from - including a tenant someone made themselves, when OpenEtude accepts any
-        organisation ("organizations"). So it is used only when Microsoft marks its domain as verified (xms_edov).
+        organization ("organizations"). So it is used only when Microsoft marks its domain as verified (xms_edov).
         Otherwise the sign-in name (preferred_username) is used: for a work or school account that is its UPN, whose
         domain Microsoft requires the tenant to have proved it owns."""
         if p["kind"] == "microsoft":
@@ -2427,7 +2427,7 @@ class Classroom:
         fail = lambda why: self._redirect(h, "/#/signin-error/" + why, [clear]) or True
         state = (query.get("state") or [""])[0]
         # The reply must come back to the browser that started this sign-in. Otherwise someone could sign in with
-        # their own account, stop at this step, and send the link to a classmate - who would then be practising in
+        # their own account, stop at this step, and send the link to a classmate - who would then be practicing in
         # (and saving progress to) the other person's profile without noticing.
         if not state or not hmac.compare_digest(self._cookie_token(h, SSO_COOKIE) or "", state):
             return fail("expired")

@@ -12,7 +12,7 @@ everybody who prefers to see what they run.
 
 ## Start it
 
-You need **Python 3.9 or newer** (free, from https://www.python.org/downloads/; on Windows, tick **"Add python.exe to PATH"**) and
+You need **Python 3.9 or newer** (free, from https://www.python.org/downloads/; on Windows, check **"Add python.exe to PATH"**) and
 an up-to-date Chrome, Edge, Firefox or Safari.
 
 | Launcher | Who can use it |
@@ -41,8 +41,8 @@ Which release you have is shown at the bottom of your profile page (click your n
 The makers of OpenEtude receive nothing. Something leaves your computer only if you play a lesson video (YouTube) or switch on
 the address on the internet: then everything, passwords too, passes through Cloudflare.
 
-## Licence and credits
+## License and credits
 
 Free for noncommercial use: [LICENSES.md](LICENSES.md) says what applies to what. The pictures were made for OpenEtude and
-the instrument sounds are free recordings of real instruments. How they were made and their licences are listed in
+the instrument sounds are free recordings of real instruments. How they were made and their licenses are listed in
 `photos/CREDITS.txt` and `samples/CREDITS.txt`. Keep those files with any copy you pass on.

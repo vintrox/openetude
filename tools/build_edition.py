@@ -43,11 +43,11 @@ def number(which):
 
 
 def licence(name="LICENSE"):
-    """Where a licence file is: at the top of the published source, and with the other public pages in the project itself."""
+    """Where a license file is: at the top of the published source, and with the other public pages in the project itself."""
     for folder_ in (ROOT, os.path.join(os.path.dirname(ROOT), ".github", "openetude")):
         if os.path.isfile(os.path.join(folder_, name)):
             return os.path.join(folder_, name)
-    sys.exit("Stopped: %s is missing. No copy goes out without its licence." % name)
+    sys.exit("Stopped: %s is missing. No copy goes out without its license." % name)
 
 
 def named(name, ending):

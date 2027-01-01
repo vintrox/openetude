@@ -8,7 +8,7 @@ set PY=
 where py >nul 2>nul && set PY=py -3
 if not defined PY where python >nul 2>nul && set PY=python
 if not defined PY (
-  echo OpenEtude needs Python 3. Install it from https://www.python.org/downloads/ ^(tick "Add python.exe to PATH"^), then try again.
+  echo OpenEtude needs Python 3. Install it from https://www.python.org/downloads/ ^(check "Add python.exe to PATH"^), then try again.
   pause
   exit /b 1
 )

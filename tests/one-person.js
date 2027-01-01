@@ -56,7 +56,7 @@ const ACCOUNTS = [['/api/login', { username: 'me', password: '' }], ['/api/login
     const me = browser(), s0 = await me.state();
     ok(s0.one === 'open' && !s0.me && s0.join === false && !s0.earlier && !s0.hasAdmin, 'before the first opening: ' + JSON.stringify(s0));
     ok((await me.get('/api/store')).status === 200 && !(await me.state()).me, 'only looking at the page let somebody in');
-    // everybody else, before anybody has practised here: without the link nothing opens, whatever is sent instead of it
+    // everybody else, before anybody has practiced here: without the link nothing opens, whatever is sent instead of it
     for (const from of FAR) {
       const b = browser(from), s = await b.state();
       ok(s.one === 'away' && !s.me && s.join === false && !s.names, `${from}, new: ` + JSON.stringify(s));
@@ -123,10 +123,10 @@ const ACCOUNTS = [['/api/login', { username: 'me', password: '' }], ['/api/login
   // ---- a new link was made in the control panel: the old one is worth nothing, and neither is what was opened with it ----
   await serve('one', async () => {
     const b = browser('tunnel', { ...last.phone }), st = await b.state(), r = await b.post('/api/open', { link: KEY });
-    ok(!st.me && st.one === 'away' && (await b.put('/api/data/me', { xp: 0 })).status === 401 && r.status === 403 && /not valid any more/.test(r.text), 'the old link still works: ' + JSON.stringify([st, r.text]));
+    ok(!st.me && st.one === 'away' && (await b.put('/api/data/me', { xp: 0 })).status === 401 && r.status === 403 && /not valid anymore/.test(r.text), 'the old link still works: ' + JSON.stringify([st, r.text]));
     ok((await b.post('/api/open', { link: KEY2 })).status === 200 && (await b.get('/api/store')).json.data.me.note === 'later' && (await browser('', { ...last.here }).state()).me, 'the new link does not work');
   }, { dir: kept, link: KEY2, keep: true });
-  // ---- installed again, for several people: everybody has an account from now on, and what was practised goes into the first ----
+  // ---- installed again, for several people: everybody has an account from now on, and what was practiced goes into the first ----
   await serve('several', async ({ file }) => {
     const me = browser(), s = await me.state();
     ok(!s.one && s.join === true && s.earlier === true && !s.me && !s.names.length, 'installed again for several people: ' + JSON.stringify(s));

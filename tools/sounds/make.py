@@ -3,8 +3,8 @@
     blender -b --factory-startup -P make.py -- <folder with the recordings> <folder for the result> [instrument ...]
 
 It runs in Blender's own Python because that one brings numpy and a reader for sound files. Which recordings go where: README.md.
-Every third note becomes one small file: in tune, as loud as its neighbours, beginning on time, and with an even tone colour. The app
-moves a recording by one half step at most; where nobody recorded a note, the nearest one is moved here, and keeps its colour.
+Every third note becomes one small file: in tune, as loud as its neighbors, beginning on time, and with an even tone color. The app
+moves a recording by one half step at most; where nobody recorded a note, the nearest one is moved here, and keeps its color.
 """
 import aud, numpy as np, collections, glob, json, os, re, sys
 
@@ -110,7 +110,7 @@ def resample(x, step, n):            # reads x at another speed (a windowed sinc
     for j in range(-W + 1, W + 1): k = k0 + j; u = t - k; g = np.sinc(u * c) * c * np.cos(np.clip(u / W, -1, 1) * np.pi / 2) ** 2; ok = (k >= 0) & (k < len(x)); y[ok] += g[ok] * x[k[ok]]
     return y
 GRID = np.log2(np.geomspace(40, 16000, 140))
-def outline(y, f, top=12000.):       # the smooth outline of the overtones, in dB over GRID: the tone colour
+def outline(y, f, top=12000.):       # the smooth outline of the overtones, in dB over GRID: the tone color
     n = 1 << 17; h = y[int(.15 * R):int(1.4 * R)]; S = np.abs(np.fft.rfft(h * np.hanning(len(h)), n)); q = np.fft.rfftfreq(n, 1 / R); K = np.arange(1, max(3, int(top / f) + 1)); A = np.array([S[(q > k * f * .97) & (q < k * f * 1.03)].max() for k in K]); own = np.log2(K * f)
     W = np.exp(-.5 * ((np.clip(GRID, own[0], own[-1])[:, None] - own[None, :]) / .45) ** 2) + 1e-12; return (W * (20 * np.log10(A / A.max() + 1e-5))).sum(1) / W.sum(1)
 def equal(y, G): S = np.fft.rfft(y); q = np.fft.rfftfreq(len(y), 1 / R); return np.fft.irfft(S * 10 ** (np.interp(np.log2(np.maximum(q, 1)), GRID, G) / 20), len(y))
@@ -147,7 +147,7 @@ def make(inst):
         y = resample(x, rate * r / R, int(min(s if dies else 6., len(x) / r / rate) * R) - 30); S = np.fft.rfft(y); f = np.fft.rfftfreq(len(y), 1 / R); y = np.fft.irfft(S * f ** 4 / (f ** 4 + (.45 * hz(m)) ** 4), len(y)); y = y[onset(y, R):]
         if abs(q['k'] - m) > 1.2 and inst != 'timpani': y = colour(y, true, hz(m))
         made.append([m, q, longer(y, 2.4) if inst == 'guitar' else y if dies else held(quick(y), sec)])
-    if inst not in ('piano', 'mallets', 'timpani'):      # neighbours recorded on another string or day: bring their colours closer together
+    if inst not in ('piano', 'mallets', 'timpani'):      # neighbors recorded on another string or day: bring their colors closer together
         E = np.array([outline(y, hz(m)) for m, _, y in made]); on = np.array([GRID > np.log2(hz(m) * .8) for m, _, _ in made]); band = (GRID > np.log2(300)) & (GRID < np.log2(4000)); E -= E[:, band].mean(1, keepdims=True); M = np.array([m for m, _, _ in made], float)
         for i, row in enumerate(made):
             W = np.exp(-.5 * ((M - M[i]) / 4.5) ** 2)[:, None] * on; T = (W * E).sum(0) / np.maximum(W.sum(0), 1e-9); G = np.where(on[i], np.clip(.6 * (T - E[i]), -6, 6), 0); row[2] = equal(row[2], np.convolve(np.r_[[G[0]] * 6, G, [G[-1]] * 6], np.ones(13) / 13, 'valid'))

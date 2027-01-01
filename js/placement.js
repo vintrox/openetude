@@ -8,7 +8,7 @@
 // only grow. It is taken back by removing the course, and by nothing else.
 //
 // The test looks for the border between what went well and what didn't. It asks a set of five from one unit, then goes up or down by half of
-// what is left, until a good unit and a poor one are neighbours. A set that nearly went well is tried once more with other questions.
+// what is left, until a good unit and a poor one are neighbors. A set that nearly went well is tried once more with other questions.
 const PLACEMENT = (() => {
   const GOOD = 0.75, CLOSE = 0.55, MOST = 7;                 // a good set; one worth a second try; the most sets anybody is asked
   const offered = () => EDITION.id === 'home' && !ACCOUNT.classroom();

@@ -12,7 +12,7 @@
 // Lessons at Conservatory level prepare for a music college. They are marked “Beyond grade 12” and are suggested for no school grade;
 // a class can be given them all the same. Preparing for an Audition/Performance has no levels: auditions come in high school, and so do the lessons on them.
 //
-// These are our own judgement: nobody who wrote the guides has seen or approved them.
+// These are our own judgment: nobody who wrote the guides has seen or approved them.
 const GRADES = (() => {
   const BEYOND = 13, TOP = { 0: 0, 1: 2, 3: 4, 5: 6, 7: 8, 9: 12, [BEYOND]: Infinity };      // the first grade of each band, and its last (0 = kindergarten)
   const three = (a, b) => u => (u <= a ? 5 : u <= b ? 7 : 9);      // an instrument: units up to a, up to b, and the rest

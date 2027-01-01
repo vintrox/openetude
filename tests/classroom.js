@@ -104,7 +104,7 @@ function browser() {
     let lastGuess = 0;
     for (let k = 0; k < 9; k++) lastGuess = (await anon.postFrom('203.0.113.7', '/api/setup', { code: 'AAAA-000' + k, admin: { username: 'x', password: 'xxxxxxx' } })).status;
     ok(lastGuess === 429, 'guessing the set-up code is slowed down (status ' + lastGuess + ')');
-    ok((await anon.postFrom('198.51.100.1, 203.0.113.7', '/api/setup', { code, admin: { username: 'x', password: 'xxxxxxx' } })).status === 429, 'a made-up address in front of the real one (X-Forwarded-For) does not get round the limit');
+    ok((await anon.postFrom('198.51.100.1, 203.0.113.7', '/api/setup', { code, admin: { username: 'x', password: 'xxxxxxx' } })).status === 429, 'a made-up address in front of the real one (X-Forwarded-For) does not get around the limit');
     ok((await anon.postFrom('203.0.113.7', '/api/setup/check', { code, provider: { kind: 'oidc', issuer: `http://127.0.0.1:${IDP}` } })).status === 429, 'the connection check is slowed down too');
     let ck = await anon.post('/api/setup/check', { code, provider: { kind: 'oidc', issuer: `http://127.0.0.1:${IDP}` } });
     ok(ck.status === 200 && ck.json.issuer === `http://127.0.0.1:${IDP}`, 'set-up checks that the sign-in service can be reached: ' + ck.text);
@@ -123,12 +123,12 @@ function browser() {
     // ---- the school's settings ----
     s = await anon.store();
     const sc = s.session.school;
-    ok(sc.name === 'Riverside School' && sc.color === '#2a6f97' && sc.welcome === 'Welcome!' && sc.support === 'helpdesk@school.test' && !('courses' in sc) && !('goal' in sc) && /^\/api\/school\/logo\?v=/.test(sc.logo), 'set-up saves the school\'s name, colour, note, support email and logo, shown before sign-in');
+    ok(sc.name === 'Riverside School' && sc.color === '#2a6f97' && sc.welcome === 'Welcome!' && sc.support === 'helpdesk@school.test' && !('courses' in sc) && !('goal' in sc) && /^\/api\/school\/logo\?v=/.test(sc.logo), 'set-up saves the school\'s name, color, note, support email and logo, shown before sign-in');
     const logo = await new Promise(res => http.get({ host: '127.0.0.1', port: APP, path: sc.logo, headers: { Host: 'localhost:' + APP } }, r => { const b = []; r.on('data', d => b.push(d)); r.on('end', () => res({ status: r.statusCode, type: r.headers['content-type'], nosniff: r.headers['x-content-type-options'], len: Buffer.concat(b).length })); }));
     ok(logo.status === 200 && logo.type === 'image/png' && logo.nosniff === 'nosniff' && logo.len > 60, 'the logo is served as a PNG');
     ok((await admin.post('/api/admin/settings', { school: { logo: 'data:image/svg+xml;base64,' + Buffer.from('<svg onload="alert(1)"/>').toString('base64') } })).status === 400, 'an SVG logo (which can carry script) is refused');
     ok((await admin.post('/api/admin/settings', { school: { logo: 'data:image/png;base64,' + Buffer.from('<html>not a png</html>').toString('base64') } })).status === 400, 'a file pretending to be a PNG is refused');
-    ok((await admin.post('/api/admin/settings', { school: { color: 'red; background:url(x)' } })).status === 400, 'only a plain #rrggbb colour is accepted');
+    ok((await admin.post('/api/admin/settings', { school: { color: 'red; background:url(x)' } })).status === 400, 'only a plain #rrggbb color is accepted');
     ok((await admin.post('/api/admin/settings', { school: { support: 'the office' } })).status === 400, 'the support address must be an email address');
     ok((await tess_probe()).status === 403, 'only the admin changes school settings');
     ok((await admin.post('/api/admin/settings', { school: { name: 'Riverside Primary', logo: 'remove' } })).status === 200 && !(await anon.store()).session.school.logo && (await anon.store()).session.school.name === 'Riverside Primary', 'the admin renames the school and removes the logo');
@@ -235,7 +235,7 @@ function browser() {
       for (let i = 0; i < 12; i++) await save(d = add(d, 15), 15);
       await save(d = add(d, 0, [['piano-1', 45]]), 4); await save(d = add(d, 15), 11); await save(d = add(d, 0, [['piano-1', 85]]), 90); await save(d = add(d, 0, [['piano-2', 72]]), 60);
       let n = await notes(); ok(!n.length, `ordinary practice is noted for the teacher (${why(n)})`);
-      await save(d = add(d, 2700, many(4, 40)), 90000); n = await notes(); ok(why(n) === 'late' && n[0].min === 45 && n[0].passed === 4, `45 minutes practised without a connection are noted as “${why(n)}”`);
+      await save(d = add(d, 2700, many(4, 40)), 90000); n = await notes(); ok(why(n) === 'late' && n[0].min === 45 && n[0].passed === 4, `45 minutes practiced without a connection are noted as “${why(n)}”`);
       let full = copy(d); full.history = Array.from({ length: 600 }, (_, i) => ({ d: '2026-12-01', id: 'piano-1', pct: 40 + (i % 50) })); await save(full, 90000); await notes();
       await save(full = add(full, 15, [['piano-3', 90]]), 300); await save(full = add(full, 15, [['piano-4', 90], ['piano-5', 60]]), 900); n = await notes(); ok(!n.length && full.history.length === 600, `the oldest of 600 results dropping off is noted (${why(n)})`);
       await save(d, 90000); await notes();
@@ -301,9 +301,9 @@ function browser() {
       ok(!/"(saved|owed|hash|salt|email|uid)"/.test(JSON.stringify(r)), 'the class page is told more than it needs'); ok(r.again === false && (await live(tess, myCls, 5)).json.again === true, 'a page from before the server was started should be told to fetch everything again');
       await pause(1100); const then = (await live(tess, myCls, null)).json.now; await pause(1100);
       r = (await live(tess, myCls, then)).json; ok(!Object.keys(r.students).length && r.ago.lee >= 1 && r.ago.lee < 10, 'without news only the time since the last practice should come: ' + JSON.stringify(r));
-      // the colours and accessibility settings a student chose are kept for them, and never sent to their teacher
+      // the colors and accessibility settings a student chose are kept for them, and never sent to their teacher
       const had = (await lee.get('/api/store')).json.data.lee; await lee.put('/api/data/lee', { ...had, look: { theme: 'contrast-dark', read: 'easy' } });
-      ok((await lee.get('/api/store')).json.data.lee.look.theme === 'contrast-dark', 'a student\'s own colours are not kept');
+      ok((await lee.get('/api/store')).json.data.lee.look.theme === 'contrast-dark', 'a student\'s own colors are not kept');
       const seen = [(await live(tess, myCls, then)).json.students.lee.data, (await tess.get('/api/store')).json.data.lee]; ok(seen.every(d => d && d.progress && !('look' in d)), 'a teacher is sent the accessibility settings of a student: ' + JSON.stringify(seen).slice(0, 200));
       await lee.put('/api/data/lee', had); await pause(1100);
       await save(1015 + 900); r = (await live(tess, myCls, then)).json; ok(r.students.lee && r.ago.lee >= 2, 'a quarter of an hour in one go is not practice at this moment: ' + JSON.stringify(r.ago));
@@ -411,7 +411,7 @@ function browser() {
     ok((st0.headers['set-cookie'] || []).some(c => /^mt_sso=[^;]+; Path=\/auth\/; HttpOnly; SameSite=Lax/.test(c)), 'starting single sign-on sets a short-lived, HttpOnly cookie for this browser');
     const back0 = new URL(await new Promise(r => http.get(st0.location, res => { res.resume(); r(res.headers.location); })));
     ok((await browser().get(back0.pathname + back0.search)).location === '/#/signin-error/expired', 'a sign-in reply only works in the browser that started it');
-    const there = await starter.get(back0.pathname + back0.search); ok(there.location === '/#/', '... and still works there afterwards: ' + there.location);
+    const there = await starter.get(back0.pathname + back0.search); ok(there.location === '/#/', '... and still works there afterward: ' + there.location);
     // password guessing from many made-up addresses
     ok((await admin.post('/api/admin/create', { first: 'Pat', username: 'pat', password: 'patpw12', role: 'student' })).status === 200, 'the admin adds a password student');
     let lastPw = 0;

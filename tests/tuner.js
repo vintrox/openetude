@@ -36,9 +36,9 @@ console.log('The tuner');
   p.silence(); for (let n = 0; n < 12; n++) { p.pluck(40, 60); p.silence(190); } ok(!c.done.size, 'short blips are taken for a string that rings');
   p.silence(); p.pluck(40, 500); ok(!c.done.size, 'half a second is enough'); p.silence(); p.pluck(40.03); ok(c.done.has(0), '3 cents is not in tune');
   p.hear(40); p.pluck(40.02, 2500); ok(c.now().i === 1 && c.now().kind === 'wait', `the string before, still ringing, is taken for the next one: ${JSON.stringify(c.now())}`);
-  p.silence(); p.pluck(40); ok(c.now().kind === 'other' && c.now().j === 0, 'the string before, plucked again, is not recognised');
+  p.silence(); p.pluck(40); ok(c.now().kind === 'other' && c.now().j === 0, 'the string before, plucked again, is not recognized');
 }
-{ // a peg turned the wrong way, or one that works the other way round
+{ // a peg turned the wrong way, or one that works the other way around
   const { c, p } = start(); p.pluck(39.6); p.silence(); let s = p.pluck(39.1); ok(s.kind === 'low' && s.wrong === 'away', `turned the wrong way: ${JSON.stringify(s)}`);
   p.silence(); s = p.pluck(39.4); ok(s.wrong === 'back', `then the right way: ${JSON.stringify(s)}`); p.silence(); s = p.pluck(40.3); ok(s.kind === 'high' && s.wrong === 'over', `then past it: ${JSON.stringify(s)}`);
   p.silence(); s = p.pluck(40.75); ok(s.wrong === 'away', 'away on the other side'); p.silence(); p.pluck(40); ok(c.done.has(0) && !c.now().wrong, 'then in tune');

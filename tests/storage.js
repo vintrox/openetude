@@ -67,7 +67,7 @@ const signIn = async (who = 'ann') => (await request('POST', '/api/login', { use
       fs.chmodSync(f.file, 0o600);
       ok(f.read() === before, 'the file was changed while it could not be read (Ann had 150, now ' + f.xp() + ')');
       ok(!f.damaged().length, 'a file that only could not be read was treated as damaged');
-      ok((await request('PUT', '/api/data/ann', { xp: 102 }, ann)).status === 200 && f.xp() === 102, 'saving should work again afterwards');
+      ok((await request('PUT', '/api/data/ann', { xp: 102 }, ann)).status === 200 && f.xp() === 102, 'saving should work again afterward');
       // a moment's trouble isn't noticed at all
       fs.chmodSync(f.file, 0); setTimeout(() => fs.chmodSync(f.file, 0o600), 250);
       ok((await request('PUT', '/api/data/ann', { xp: 103 }, ann)).status === 200 && f.xp() === 103, 'a quarter of a second\'s trouble should be ridden out');

@@ -4,7 +4,7 @@
 //   SC.scale('D', 'major', 4, 2)             two octaves up from D4
 //   SC.round('A', 'melodic', 3, 1)           up and back down (the melodic minor comes down in its natural form)
 //   SC.arp('G', 'dom7', 3, 2)                a chord played one note at a time
-//   SC.line(names, 's', { slur: [4] })       the same notes as a timed line in the C.seq notation, bars and slurs included
+//   SC.line(names, 's', { slur: [4] })       the same notes as a timed line in the C.seq notation, measures and slurs included
 //   SC.study({ … })                          a short study on a chord progression, written for this course
 const SC = (() => {
   const LET = 'CDEFGAB', NAT = [0, 2, 4, 5, 7, 9, 11], SIGN = { '-2': 'bb', '-1': 'b', 0: '', 1: '#', 2: 'x' };
@@ -56,7 +56,7 @@ const SC = (() => {
   // Splits a length into notes tied together, so that no length has to be invented.
   const tiedTo = beats => { const out = []; let left = beats; for (const k of ['w', 'h.', 'h', 'q.', 'q', 'e.', 'e', 's']) while (left > LEN[k] - 1e-6 && out.length < 4) { out.push(k); left -= LEN[k]; if (left < 1e-6) return out; } return out; };
   //   dur   the length of every note;   o: { time, slur: group sizes, over and over (1 = tongued or bowed by itself), last: the least length of the final note, first: length of the first note }
-  // The first note is lengthened, if need be, so that the last one lands on a beat, and the last is held to the end of its bar.
+  // The first note is lengthened, if need be, so that the last one lands on a beat, and the last is held to the end of its measure.
   function line(names, dur, o = {}) {
     // (time is counted in 96ths of a beat: three thirds added up can come to a hair less than one, and a bar line would be lost)
     const tick = x => Math.round(x * 96) / 96, [a, b] = (o.time || '4/4').split('/').map(Number), bar = (a * 4) / b, beat = b === 8 && a % 3 === 0 ? 1.5 : b === 8 ? 0.5 : 1, d = LEN[dur], n = names.length;

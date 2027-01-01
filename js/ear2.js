@@ -1,5 +1,5 @@
 // Listening questions for the upper half of the courses, made the same way as those in ear.js and added to EAR: inversions, longer
-// progressions, chromatic chords, changes of key, irregular metres, modes and other scales, two voices at once, a misprint to find,
+// progressions, chromatic chords, changes of key, irregular meters, modes and other scales, two voices at once, a misprint to find,
 // tuning in cents, and hearing with the eyes. They follow what the highest examinations and college entrance tests ask by
 // ear (the About page names the outlines: tools/sources.json).
 Object.assign(EAR, (() => {
@@ -12,7 +12,7 @@ Object.assign(EAR, (() => {
   //   o: { seventh: true for the four positions of a dominant seventh }
   function position(o = {}) {
     const t = o.seventh ? [0, 4, 7, 10] : rnd([[0, 4, 7], [0, 3, 7]]), i = Math.floor(Math.random() * t.length), root = 52 + Math.floor(Math.random() * 8), ch = t.map((x, k) => root + x + (k < i ? 12 : 0)).sort((a, b) => a - b);
-    const say = o.seventh ? ['the root is at the bottom, and the 7th is far away at the top', 'the 3rd is in the bass, and two neighbours rub at the very top', 'the 5th is in the bass, and two neighbours rub in the middle', 'the 7th is in the bass, and two neighbours rub at the very bottom']
+    const say = o.seventh ? ['the root is at the bottom, and the 7th is far away at the top', 'the 3rd is in the bass, and two neighbors rub at the very top', 'the 5th is in the bass, and two neighbors rub in the middle', 'the 7th is in the bass, and two neighbors rub at the very bottom']
       : ['the root is at the bottom and the chord stands firmly, one 3rd on another', 'the root is on top with a 4th beneath it: lighter, and ready to move', 'the root is in the middle and there is a 4th at the bottom: the most unsettled of the three'];
     return ask(o.seventh ? 'You hear a dominant seventh. Which position is it in?' : 'You hear a triad. Which position is it in?', SPOT[i], SPOT.slice(0, t.length), `${SPOT[i]}: ${say[i]}. Sing the chord from the bottom up, and find the note that sounds like its home.`, { notes: [ch, ...ch, ch], gap: 0.62 });
   }
@@ -31,13 +31,13 @@ Object.assign(EAR, (() => {
     const four = pick(PROG[o.level || 1], 4), right = four[0], list = right.split(' '), show = s => s.split(' ').join(' – '), clues = list.filter(c => NOTE[c]).map(c => NOTE[c]);
     return ask('You hear five chords. Which progression is it?', show(right), four.map(show), `The bass goes ${list.map(c => BASS[(CH[c][0] + 12) % 12]).join(' ')}: follow it first, and most of the chords name themselves.${clues.length ? ` ${clues[0].replace(/^./, c => c.toUpperCase())}.` : ''}`, { line: played(list, rnd(KEYS)), bpm: 84 });
   }
-  const COLOUR = { 'A secondary dominant, V7/V': ['V7/V', 'a dominant seventh on the 2nd note, with a raised 4th that wants to rise'], 'A borrowed iv': ['iv', 'an ordinary IV whose 3rd has been lowered, so the major key turns grey'], 'The Neapolitan sixth': ['N6', 'a major chord with no business in this key, soft and dark, over the 4th note in the bass'], 'An augmented sixth': ['Ger6', 'it sounds like a dominant seventh a half step above the dominant, and opens outward'] };
+  const COLOUR = { 'A secondary dominant, V7/V': ['V7/V', 'a dominant seventh on the 2nd note, with a raised 4th that wants to rise'], 'A borrowed iv': ['iv', 'an ordinary IV whose 3rd has been lowered, so the major key turns gray'], 'The Neapolitan sixth': ['N6', 'a major chord with no business in this key, soft and dark, over the 4th note in the bass'], 'An augmented sixth': ['Ger6', 'it sounds like a dominant seventh a half step above the dominant, and opens outward'] };
   function chromatic() {
     const name = rnd(Object.keys(COLOUR)), [c, say] = COLOUR[name];
     return ask('I, then a chord from outside the key, then I6/4 – V – I. What was the second chord?', name, Object.keys(COLOUR), `${name}: ${say}.`, { line: played(['I', c, 'I6/4', 'V', 'I'], rnd(KEYS)), bpm: 76 });
   }
   // A phrase that settles in a key, and then ends there or somewhere else.
-  const ROADS = { 'In the home key': [['IV', 'V7', 'I'], 'It never left.'], 'In the dominant': [['vi', 'V7/V', 'V'], 'A new leading note, the raised 4th, made the 5th note sound like home: brighter, one step up on the circle of fifths.'], 'In the subdominant': [['I', 'V7/IV', 'IV'], 'The leading note was lowered, and the home chord turned into a dominant: softer, one step down on the circle of fifths.'], 'In the relative minor': [['ii6', 'V7/vi', 'vi'], 'A raised 5th led to the 6th note, and the phrase ended in the minor.'] };
+  const ROADS = { 'In the home key': [['IV', 'V7', 'I'], 'It never left.'], 'In the dominant': [['vi', 'V7/V', 'V'], 'A new leading tone, the raised 4th, made the 5th note sound like home: brighter, one step up on the circle of fifths.'], 'In the subdominant': [['I', 'V7/IV', 'IV'], 'The leading tone was lowered, and the home chord turned into a dominant: softer, one step down on the circle of fifths.'], 'In the relative minor': [['ii6', 'V7/vi', 'vi'], 'A raised 5th led to the 6th note, and the phrase ended in the minor.'] };
   function journey() {
     const name = rnd(Object.keys(ROADS)), [end, say] = ROADS[name];
     return ask('The phrase begins by fixing a key. In which key does it end?', name, Object.keys(ROADS), `${say} Keep humming the first home note, and compare it with the last chord.`, { line: played(['I', 'IV', 'V7', 'I', ...end], rnd(KEYS), 1.5), bpm: 88 });
@@ -48,7 +48,7 @@ Object.assign(EAR, (() => {
   function groups(o = {}) {
     const n = rnd(o.of || [5, 7, 8]), right = rnd(GROUPS[n]), g = right.split(' + ').map(Number), k = rnd([48, 50, 53]), starts = g.map((_, i) => g.slice(0, i).reduce((a, b) => a + b, 0)), line = [];
     for (let bar = 0; bar < 4; bar++) for (let i = 0; i < n; i++) { const first = starts.includes(i); line.push({ midi: first ? (i ? k + 7 : k) : k + 19, at: (bar * n + i) * 0.5, len: 0.4, vol: first ? (i ? 0.55 : 0.7) : 0.2 }); }
-    return ask(`Each bar has ${['', '', '', '', '', 'five', '', 'seven', 'eight'][n]} quick beats. How are they grouped?`, right, GROUPS[n], `${right}: the low notes start the groups, and the lowest starts the bar. Say it: ${g.map(x => (x === 2 ? 'ONE two' : 'ONE two three')).join(', ')}.`, { line, bpm: 118 });
+    return ask(`Each measure has ${['', '', '', '', '', 'five', '', 'seven', 'eight'][n]} quick beats. How are they grouped?`, right, GROUPS[n], `${right}: the low notes start the groups, and the lowest starts the measure. Say it: ${g.map(x => (x === 2 ? 'ONE two' : 'ONE two three')).join(', ')}.`, { line, bpm: 118 });
   }
 
   // Two even rhythms at once: the high notes divide the beat one way, the low notes another.
@@ -74,20 +74,20 @@ Object.assign(EAR, (() => {
 
   // ---------- the page and the ear ----------
   const CELLS = ['q q q q', 'q e e q q', 'q. e q q', 'h q q', 'q q h', 'e e q h', 'q q. e q', 'h. q'], TONIC = [['C', 0], ['G', 1], ['F', -1], ['D', 2], ['Bb', -2], ['A', 3], ['Eb', -3]];
-  // A melody of four bars in a major key, as a list of bars: [[place on the scale, length], …]
+  // A melody of four measures in a major key, as a list of bars: [[place on the scale, length], …]
   function melody() {
     let at = rnd([0, 2, 4]); const bars = []; for (let b = 0; b < 3; b++) bars.push(rnd(CELLS).split(' ').map((d, i) => { if (b || i) { const s = rnd(at > 7 ? [-1, -2] : at < 2 ? [1, 2] : [-2, -1, -1, 1, 1, 2]); at += s; } return [at, d]; }));
     bars.push([[at > 4 ? 6 : 1, 'q'], [at > 4 ? 8 : 2, 'q'], [at > 4 ? 7 : 0, 'h']]); return bars;
   }
   const sheet = (bars, names, ks, clef) => R.staff({ clef, keySig: ks, time: '4/4', gap: 28, notes: bars.flatMap((b, i) => [...(i ? [{ bar: true }] : []), ...b.map(([p, d]) => ({ name: names[p], dur: d }))]) });
   const LEN = { h: 2, 'h.': 3, q: 1, 'q.': 1.5, e: 0.5 }, sound = (bars, names, from = 0) => { let t = from; return bars.flat().map(([p, d]) => { const n = { midi: M.parse(names[p]).midi, at: t, len: LEN[d], vol: 0.42 }; t += LEN[d]; return n; }); };
-  // What is played differs from the page in one bar. Which one?
+  // What is played differs from the page in one measure. Which one?
   function misprint(o = {}) {
     const [k, ks] = rnd(TONIC), names = SC.scale(k, 'major', (['A', 'Bb', 'G'].includes(k) ? 3 : 4) - (/^(bass|tenor)$/.test(o.clef || '') ? 1 : 0), 2), bars = melody(), w = Math.floor(Math.random() * 4), page = bars.map(b => b.map(n => [...n])), b = page[w];
     const swap = b.findIndex((n, i) => i < b.length - 1 && n[1] === 'q' && b[i + 1][1] === 'q'); let say;
     if (w < 3 && swap >= 0 && Math.random() < 0.4) { b[swap][1] = 'q.'; b[swap + 1][1] = 'e'; say = 'The rhythm: the page has a long and a short note where you heard two equal ones.'; }
     else { const i = Math.floor(Math.random() * b.length), was = b[i][0]; b[i][0] += was > 7 ? -2 : was < 2 ? 2 : rnd([-2, -1, 1, 2]); if (w === 3 && i === 2) b[i][0] = was + 2; say = `The page has ${plain(names[b[i][0]])}, but you heard ${plain(names[was])}.`; }
-    return ask('Follow the page while you listen. One bar is printed wrongly. Which?', `Bar ${w + 1}`, ['Bar 1', 'Bar 2', 'Bar 3', 'Bar 4'], `Bar ${w + 1}. ${say} Here is what was played:<div class="scroll">${sheet(bars, names, ks, o.clef)}</div>`, { line: sound(bars, names), bpm: 96 }, { visual: sheet(page, names, ks, o.clef) });
+    return ask('Follow the page while you listen. One measure is printed wrongly. Which?', `Measure ${w + 1}`, ['Measure 1', 'Measure 2', 'Measure 3', 'Measure 4'], `Measure ${w + 1}. ${say} Here is what was played:<div class="scroll">${sheet(bars, names, ks, o.clef)}</div>`, { line: sound(bars, names), bpm: 96 }, { visual: sheet(page, names, ks, o.clef) });
   }
   // One short line on the page, two versions in the air.
   function audiate() {
@@ -127,7 +127,7 @@ Object.assign(EAR, (() => {
   function shaped() {
     const l = rnd(LINES), k = 60 + Math.floor(Math.random() * 6), top = l.indexOf(Math.max(...l)), first = Math.random() < 0.5, flat = l.map(() => 0.38), grown = l.map((_, i) => +(i <= top ? 0.2 + (0.42 * i) / top : 0.62 - (0.42 * (i - top)) / (l.length - 1 - top)).toFixed(3));
     const play = (vol, at) => l.map((d, i) => ({ midi: k + d, at: at + i, len: i === l.length - 1 ? 1.6 : 1, vol: vol[i] }));
-    return ask('You hear a phrase twice. In which performance does it lead to a goal?', first ? 'In the first' : 'In the second', ['In the first', 'In the second'], `${first ? 'The first' : 'The second'} grew toward its highest note and relaxed afterwards. In the other every note was equally loud, and so none of them mattered.`, { line: [...play(first ? grown : flat, 0), ...play(first ? flat : grown, l.length + 2)], bpm: 104 });
+    return ask('You hear a phrase twice. In which performance does it lead to a goal?', first ? 'In the first' : 'In the second', ['In the first', 'In the second'], `${first ? 'The first' : 'The second'} grew toward its highest note and relaxed afterward. In the other every note was equally loud, and so none of them mattered.`, { line: [...play(first ? grown : flat, 0), ...play(first ? flat : grown, l.length + 2)], bpm: 104 });
   }
   function strict() {
     const l = rnd(LINES), k = 60 + Math.floor(Math.random() * 6), first = Math.random() < 0.5, free = [1.25, 1.1, 0.9, 0.75, 0.8, 0.95, 1.15, 1.3], play = (len, at) => { let t = at; return l.map((d, i) => { const n = { midi: k + d, at: +t.toFixed(3), len: +(len[i] * 0.98).toFixed(3), vol: 0.42 }; t += len[i]; return n; }); };

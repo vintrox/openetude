@@ -35,7 +35,7 @@ function load({ session = 'yes', mic = 'yes', fallback = true, more = {} } = {})
 
   for (const [mic, id, fallback, name] of [['no', undefined, true, 'a microphone that is not allowed'], ['gone', 'x', false, 'no microphone at all']]) {
     ({ S, told } = load({ mic, fallback })); let err = null; await S.startMic(id).catch(e => (err = e));
-    ok(err && told[told.length - 1] === 'playback', name + ': sounds still play afterwards: ' + told);
+    ok(err && told[told.length - 1] === 'playback', name + ': sounds still play afterward: ' + told);
   }
   ({ S, told } = load({ mic: 'gone' })); await S.startMic('x');
   ok(told.join() === 'auto,microphone,microphone,auto,sound,listening', 'an unplugged microphone: the usual one is used: ' + told);
@@ -68,6 +68,6 @@ function load({ session = 'yes', mic = 'yes', fallback = true, more = {} } = {})
   ok(hits.join() === [1, 2, 3].map(n => `samples/drum/${n}.mp3`).join(), 'the snare drum is struck softly, middling and hard: ' + hits);
   g = load({ more }); ok(await g.S.ready([{ by: 'horn', midi: [60, 64] }, { by: 'drum', midi: 60 }]) && ['horn/60', 'horn/63', 'drum/2'].every(f => g.asked.some(a => a.startsWith(`samples/${f}.mp3?v=`))) && !g.asked.some(f => /piano/.test(f)), 'a phrase fetches just what it needs: ' + g.asked.length + ' files');
   g = load({ more: { ...more, fetch: () => Promise.reject(new Error('offline')) } }); g.S.useSamples('percussion'); await settle(); g.S.playLine([{ midi: 60, at: 0, len: 1, by: 'drum' }], 60);
-  ok(g.made.length === 1 && !last() && await g.S.ready([{ by: 'drum', midi: 60 }]) && !(await g.S.ready([{ by: 'horn', midi: 60 }])), 'without a connection the snare drum is modelled, and a horn is not played by something else');
+  ok(g.made.length === 1 && !last() && await g.S.ready([{ by: 'drum', midi: 60 }]) && !(await g.S.ready([{ by: 'horn', midi: 60 }])), 'without a connection the snare drum is modeled, and a horn is not played by something else');
   console.log(failures ? `\n${failures} FAILED` : '\nAll sound checks passed'); process.exit(failures ? 1 : 0);
 })();

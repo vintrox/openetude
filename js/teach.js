@@ -22,7 +22,7 @@ const TEACH = (() => {
 
   // ---------- words for notes and distances ----------
   const BOTTOM = { treble: 30, bass: 18, alto: 24, tenor: 22, soprano: 28, mezzo: 26, baritone: 20 }, ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'];
-  // where a note sits on the staff: “second line”, “third space”, “first ledger line below”
+  // where a note sits on the staff: “second line,” “third space,” “first ledger line below”
   function placeOf(clef, name) {
     const pos = M.parse(name).step - (BOTTOM[clef] || 30);
     if (pos >= 0 && pos <= 8) return pos % 2 ? `${ORD[(pos + 1) / 2]} space` : `${ORD[pos / 2 + 1]} line`;
@@ -33,7 +33,7 @@ const TEACH = (() => {
   const semis = d => { const n = Math.abs(d); return n <= 12 ? SEMI[n] : n === 24 ? 'two octaves' : `more than an octave`; };
   // what the ear can hold on to for each size of move
   const SOUNDS = d => { const n = Math.abs(d);
-    return n === 0 ? 'the pitch does not move' : n === 1 ? 'the smallest move there is: the two notes sound very close, almost leaning on each other' : n === 2 ? 'a step: close neighbours, like the first two notes of a scale'
+    return n === 0 ? 'the pitch does not move' : n === 1 ? 'the smallest move there is: the two notes sound very close, almost leaning on each other' : n === 2 ? 'a step: close neighbors, like the first two notes of a scale'
       : n <= 4 ? 'a skip: the tune jumps over one letter' : n <= 6 ? 'a small leap, wide enough to feel open' : n === 7 ? 'a wide, open leap' : n < 12 ? 'a big leap' : n === 12 ? 'an octave: the two notes blend and sound alike, one high and one low' : 'a very big leap'; };
   const stepWords = d => { const n = Math.abs(d), way = d > 0 ? 'higher' : 'lower'; return n === 0 ? 'the same' : n === 1 ? `one step ${way}` : n === 7 ? `an octave ${way}` : `${['', '', 'two', 'three', 'four', 'five', 'six'][n] || n} steps ${way}`; };
 
@@ -108,8 +108,8 @@ const TEACH = (() => {
 
   // ---------- a piece, looked at before it is played ----------
   const DNAME = { w: 'whole notes', 'h.': 'dotted half notes', h: 'half notes', 'q.': 'dotted quarter notes', q: 'quarter notes', 'e.': 'dotted eighth notes', e: 'eighth notes', s: 'sixteenth notes', z: 'thirty-second notes', et: 'triplet eighth notes', qt: 'triplet quarter notes', 'q..': 'double-dotted quarter notes', s5: 'quintuplet sixteenths', ht: 'triplet half notes', st: 'triplet sixteenth notes', 's.': 'dotted sixteenth notes' };
-  const FEEL = { '4/4': 'four quarter-note beats in a bar: <b>1</b> 2 3 4', '3/4': 'three quarter-note beats in a bar: <b>1</b> 2 3', '2/4': 'two quarter-note beats in a bar: <b>1</b> 2', '6/8': 'six eighth notes in a bar, felt as two beats of three: <b>1</b> 2 3 <b>4</b> 5 6', '3/8': 'three eighth notes in a bar, often felt as one swing: <b>1</b> 2 3', '2/2': 'two half-note beats in a bar', '9/8': 'nine eighth notes in a bar, felt as three beats of three', '12/8': 'twelve eighth notes in a bar, felt as four beats of three',
-    '5/4': 'five quarter-note beats in a bar, felt as three and two or as two and three', '7/8': 'seven eighth notes in a bar, felt here as two, two and three', '11/4': 'eleven quarter-note beats in a bar, felt as five and then six', '3/2': 'three half-note beats in a bar' };
+  const FEEL = { '4/4': 'four quarter-note beats in a bar: <b>1</b> 2 3 4', '3/4': 'three quarter-note beats in a bar: <b>1</b> 2 3', '2/4': 'two quarter-note beats in a bar: <b>1</b> 2', '6/8': 'six eighth notes in a measure, felt as two beats of three: <b>1</b> 2 3 <b>4</b> 5 6', '3/8': 'three eighth notes in a measure, often felt as one swing: <b>1</b> 2 3', '2/2': 'two half-note beats in a measure', '9/8': 'nine eighth notes in a measure, felt as three beats of three', '12/8': 'twelve eighth notes in a measure, felt as four beats of three',
+    '5/4': 'five quarter-note beats in a measure, felt as three and two or as two and three', '7/8': 'seven eighth notes in a measure, felt here as two, two and three', '11/4': 'eleven quarter-note beats in a measure, felt as five and then six', '3/2': 'three half-note beats in a measure' };
   const join = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
   const SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], Dorian: [0, 2, 3, 5, 7, 9, 10] }, USUAL = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   // Speed in the beat the learner taps: a dotted quarter in 6/8, an eighth in 3/8, otherwise a quarter. (it.bpm always counts quarters.)
@@ -123,12 +123,12 @@ const TEACH = (() => {
     const barOf = e => Math.floor(e.at / it.barLen + 1e-6) + 1, nBars = Math.round(it.totalBeats / it.barLen), nm = e => { const n = String(e.spelled || e.name); if (!I.fretted) return M.pretty(n); const own = n.replace(/-?\d+$/, ''), up = [...own.slice(1)].reduce((x, c) => x + (/[#♯x]/.test(c) ? 1 : /[b♭]/.test(c) ? -1 : 0), 0); return M.pretty(own + (Math.floor((e.midi - up) / 12) - 1)); }, FL = { 'C♯': 'D♭', 'D♯': 'E♭', 'F♯': 'G♭', 'G♯': 'A♭', 'A♯': 'B♭' }, plain = e => { const n = nm(e).replace(/-?\d/, ''); return (o.flats && FL[n]) || n; };
     const rows = [], facts = {}, put = (a, b) => rows.push([`<b>${a}</b>`, b]), [per1, unit] = speed(it), full = Math.round(it.bpm * per1), slow = Math.max(40, Math.round((full * 0.6) / 2) * 2);
     put('Time', `${it.time}: ${FEEL[it.time] || ''}`);
-    put('Length', `${nBars} bars. Full speed here is ${full} ${unit} a minute; ${slow < full ? `begin at about ${slow}` : 'that is slow enough to begin with'}.`);
+    put('Length', `${nBars} measures. Full speed here is ${full} ${unit} a minute; ${slow < full ? `begin at about ${slow}` : 'that is slow enough to begin with'}.`);
     const lens = [...new Set(ev.filter(e => !e.rest).map(e => e.dur))].filter(d => DNAME[d]).sort((a, b) => (ev.find(e => e.dur === b).beats - ev.find(e => e.dur === a).beats));
     if (lens.length) put('Rhythm', `Made of ${join(lens.map(d => DNAME[d]))}${ev.some(e => e.rest) ? ', with rests' : ''}${ev.some(e => e.tied) ? ' and ties' : ''}.`);
     const by = {}; ev.forEach(e => { if (!e.rest && !e.tied) by[barOf(e)] = (by[barOf(e)] || 0) + 1; });
     const busiest = Object.entries(by).sort((a, b) => b[1] - a[1]), many = busiest.filter(x => x[1] === busiest[0][1]).map(x => x[0]);
-    if (ev[0].rest) {                                          // how long to wait: in eighths where the bar is counted in eighths, otherwise in quarters
+    if (ev[0].rest) {                                          // how long to wait: in eighths where the measure is counted in eighths, otherwise in quarters
       let quiet = 0; for (const e of ev) { if (!e.rest) break; quiet += e.beats; }
       const eighths = /\/8$/.test(it.time || ''), n = eighths ? quiet * 2 : quiet, k = Math.floor(n + 1e-6), part = n - k, say = x => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][x] || x, unit = eighths ? 'eighth' : 'beat', up = quiet < it.barLen - 1e-6 && it.barLen - quiet <= it.barLen / 2 + 1e-6 ? ': a tune that starts early like this has an <b>upbeat</b>' : '';
       put('The start', part < 1e-6 ? `The tune does not begin on beat 1. Count ${say(k)} silent ${unit}${k === 1 ? '' : 's'} before the first note${up}.`
@@ -145,25 +145,25 @@ const TEACH = (() => {
       let leap = null;
       ns.forEach((e, k) => { if (!k) return; const d = e.midi - ns[k - 1].midi; if (!leap || Math.abs(d) > Math.abs(leap.d)) leap = { d, a: ns[k - 1], b: e }; });
       if (leap && Math.abs(leap.d) >= 3) facts.leap = { bar: barOf(leap.b), from: plain(leap.a), to: plain(leap.b) };
-      if (facts.leap) put('Widest jump', `Bar ${barOf(leap.b)}: from ${plain(leap.a)} ${leap.d > 0 ? 'up' : 'down'} to ${plain(leap.b)}, ${semis(leap.d)}. Practise just those two notes first.`);
+      if (facts.leap) put('Widest jump', `Measure ${barOf(leap.b)}: from ${plain(leap.a)} ${leap.d > 0 ? 'up' : 'down'} to ${plain(leap.b)}, ${semis(leap.d)}. Practice just those two notes first.`);
       else if (leap) put('Movement', 'It moves almost entirely by step, so each note is next door to the one before.');
     }
-    if (busiest[0][1] >= 4 && many.length === nBars && nBars > 2) put('Busy all the way', `Every bar has ${busiest[0][1]} notes. Choose a speed at which the hardest of them stays clean.`);
-    else if (busiest[0][1] >= 4 && many.length <= 4 && nBars > 2) put('Busiest bar' + (many.length > 1 ? 's' : ''), `Bar${many.length > 1 ? 's' : ''} ${join(many)}, with ${busiest[0][1]} notes. Set your speed by ${many.length > 1 ? 'these' : 'this one'}, not by the easy bars.`);
+    if (busiest[0][1] >= 4 && many.length === nBars && nBars > 2) put('Busy all the way', `Every measure has ${busiest[0][1]} notes. Choose a speed at which the hardest of them stays clean.`);
+    else if (busiest[0][1] >= 4 && many.length <= 4 && nBars > 2) put('Busiest measure' + (many.length > 1 ? 's' : ''), `Measure${many.length > 1 ? 's' : ''} ${join(many)}, with ${busiest[0][1]} notes. Set your speed by ${many.length > 1 ? 'these' : 'this one'}, not by the easy measures.`);
     // phrases that come back
     const per = nBars % 4 === 0 && nBars >= 8 ? 4 : nBars % 2 === 0 && nBars >= 4 ? 2 : 0;
     let shape = '';
     if (per) {
       const sig = n => ev.filter(e => barOf(e) > n * per && barOf(e) <= (n + 1) * per).map(e => (o.tap ? '' : e.midi || 'r') + '/' + e.dur + (e.tied ? '~' : '')), P = [];
       for (let n = 0; n < nBars / per; n++) P.push(sig(n));
-      const lines = [], name = n => `bars ${n * per + 1}–${(n + 1) * per}`;
+      const lines = [], name = n => `measures ${n * per + 1}–${(n + 1) * per}`;
       P.forEach((p, n) => { for (let m = 0; m < n; m++) if (P[m].join() === p.join()) { lines.push(`${name(n)[0].toUpperCase() + name(n).slice(1)} are the same as ${name(m)}.`); return; }
         for (let m = 0; m < n; m++) { const half = Math.ceil(P[m].length / 2); if (half >= 3 && P[m].slice(0, half).join() === p.slice(0, half).join()) { lines.push(`${name(n)[0].toUpperCase() + name(n).slice(1)} start like ${name(m)}, then change.`); return; } } });
       if (lines.length) shape = `<p><b>What comes back.</b> ${lines.join(' ')} ${lines.length > 1 ? 'That is less to learn than it looks.' : /then change/.test(lines[0]) ? 'Learn the shared beginning once, then look for the change.' : 'Learn it once and you have both.'}</p>`;
     }
     const hard = busiest[0][1] >= 4 && many.length <= 4 && nBars > 2 ? many : null;
-    const plan = [`<b>Listen</b> to it twice with the score in front of you, following every note with a finger.`, hard ? `<b>Tap the rhythm</b> of bar${hard.length > 1 ? 's' : ''} ${join(hard)}, the busiest, until it is easy.` : '<b>Tap the rhythm</b> of the whole tune once, counting aloud.',
-      ...(o.tap || !facts.leap ? [] : [`<b>Practise the widest jump</b>, in bar ${facts.leap.bar}, ${facts.leap.from} to ${facts.leap.to}, five times slowly.`]), `<b>One phrase at a time</b>, starting at about ${slow}. Get each phrase clean before the next.`, `<b>Join the phrases</b>, still slowly, without stopping at the joins.`, ...(slow < full ? [`<b>Only then raise the speed</b>, a little at a time, to ${full}.`] : [])];
+    const plan = [`<b>Listen</b> to it twice with the score in front of you, following every note with a finger.`, hard ? `<b>Tap the rhythm</b> of measure${hard.length > 1 ? 's' : ''} ${join(hard)}, the busiest, until it is easy.` : '<b>Tap the rhythm</b> of the whole tune once, counting aloud.',
+      ...(o.tap || !facts.leap ? [] : [`<b>Practice the widest jump</b>, in measure ${facts.leap.bar}, ${facts.leap.from} to ${facts.leap.to}, five times slowly.`]), `<b>One phrase at a time</b>, starting at about ${slow}. Get each phrase clean before the next.`, `<b>Join the phrases</b>, still slowly, without stopping at the joins.`, ...(slow < full ? [`<b>Only then raise the speed</b>, a little at a time, to ${full}.`] : [])];
     return { html: `<table class="plain study">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>${shape}`, plan: steps(plan), slow };
   }
 
