@@ -91,8 +91,10 @@ const ADV = (() => {
     chords: list.map(pair => { const [a, b] = [...pair].sort((p, r) => midi(p) - midi(r)), ms = [midi(a), midi(b)]; return { name: `${pretty(a)} and ${pretty(b)}`, keys: [a, b], midis: ms, pcs: [...new Set(ms.map(m => m % 12))], at: stopPlaces(I, a, b) }; }) });
 
   // ---------- exercises ----------
-  // High and low passages are written in the clef a player would meet them in: tenor or treble clef for a cello, treble for a viola.
-  const clefOf = (I, names) => { const ms = names.map(midi); return I.advClef ? I.advClef(ms.reduce((a, m) => a + m, 0) / (ms.length || 1), Math.max(...ms)) : I.clef; };
+  // High and low passages are written in the clef a player would meet them in: tenor or treble clef for a cello, treble for a viola. But not
+  // before the unit that teaches it (clefFrom); until then they stand in the nearest clef the learner knows.
+  const clefOf = (I, names) => { if (!I.advClef) return I.clef; const ms = names.map(midi), from = I.clefFrom || {};
+    return [I.advClef(ms.reduce((a, m) => a + m, 0) / (ms.length || 1), Math.max(...ms)), 'tenor', I.clef].find(c => c === I.clef || (from[c] && (I.unit || 99) >= from[c])); };
   const playItem = (I, title, notes, prompt) => ({ kind: 'play', inst: I.id, title, prompt, notes, clef: clefOf(I, notes.map(n => n.spelled)) });
   // Sixteenths need the run to come out on a beat: a small turn at the top does it.
   const evenOut = (all, up, dur) => { const per = dur === 's' ? 4 : 1; if (per === 1 || (all.length - 1) % 4 !== 2) return all; const t = up.length - 1; return [...all.slice(0, t + 1), all[t - 1], all[t], ...all.slice(t + 1)]; };
@@ -123,7 +125,7 @@ const ADV = (() => {
   // ---------- a course ----------
   const merge = (I, fam, spec) => (spec ? spec.split('+') : []).map(k => { const t = (TOPICS[fam] || {})[k]; if (!t) throw new Error(`${I.id}: no advanced topic “${fam}/${k}”`); return t; });
   const get = (list, f, I, ctx) => list.flatMap(t => (typeof t[f] === 'function' ? t[f](I, ctx) : t[f]) || []);
-  const sameFinger = 'In the pictures a filled circle is a hole, key or valve pressed down, or the place of the slide.';
+  const sameFinger = I => `In the pictures a filled circle is ${I.id === 'trombone' ? 'the place of the slide' : /Brass/i.test(I.family || '') ? 'a valve pressed down' : 'a hole covered or a key pressed down'}.`;
 
   function course(id, def) {
     const I = INSTRUMENTS.of(id), fam = def.family, had = LESSONS.filter(l => l.track === id).length, first = def.first || had + 1;
@@ -131,28 +133,28 @@ const ADV = (() => {
     const begins = def.range || I.range; let lo = begins[0], hi = begins[1];
     COURSES[id] = { first, units: def.units }; ORDER.push(id);
     def.units.forEach((U, k) => {
-      const u = first + k, level = levelOf(k), neu = (U.nn || '').split(/\s+/).filter(Boolean);
+      const u = first + k, at = Object.create(I, { unit: { value: u } }), level = levelOf(k), neu = (U.nn || '').split(/\s+/).filter(Boolean);
       neu.forEach(n => { lo = Math.min(lo, midi(n)); hi = Math.max(hi, midi(n)); });
       const [L, H] = [U.lo ? midi(U.lo) : lo, U.hi ? midi(U.hi) : hi], T = merge(I, fam, U.top), ctx = { k, u, lo: L, hi: H, I };
       const mats = (U.mat || []).map(s => material(I, s, L, H)), bpm = U.bpm || 60 + 2 * k, arts = U.art || [[2], [4], [1]];
       const Q = a => q(a[0], a[1], [...new Set(a[2])].filter(w => w !== a[1]).slice(0, 3), a[3]), allQs = [...get(T, 'qs', I, ctx), ...(U.qs || [])];
       const body = b => () => (typeof b === 'function' ? b(I, ctx) : /^\s*</.test(b) ? b : `<p>${b}</p>`), wrap = list => list.map(([h, b]) => ({ h, body: body(b) }));
       const figs = ns => (I.figure ? `<div class="figs">${ns.map(n => `<figure>${I.figure(midi(n))}<figcaption><b>${pretty(n)}</b> — ${I.fingering(midi(n))}</figcaption></figure>`).join('')}</div>` : '');
-      const where = n => (I.brief ? I.brief(midi(n)) : I.where ? I.where({ midi: midi(n) }) || (I.fingering && I.fingering(midi(n))) || '' : '');
-      const newSec = !neu.length ? [] : [{ h: `New note${neu.length > 1 ? 's' : ''}: ${neu.map(pretty).join(', ')}`, body: () => `${meet(neu, { clef: clefOf(I, neu), where })}${figs(neu)}${I.figure ? `<p class="muted">${sameFinger}</p>` : ''}${U.newSay ? `<p>${U.newSay}</p>` : ''}` }];
+      const where = n => (I.brief ? I.brief(midi(n)) : I.where ? I.where({ midi: midi(n), name: n }) || (I.fingering && I.fingering(midi(n), n)) || '' : '');
+      const newSec = !neu.length ? [] : [{ h: `New note${neu.length > 1 ? 's' : ''}: ${neu.map(pretty).join(', ')}`, body: () => `${meet(neu, { clef: clefOf(at, neu), where })}${figs(neu)}${I.figure ? `<p class="muted">${sameFinger(I)}</p>` : ''}${U.newSay ? `<p>${U.newSay}</p>` : ''}` }];
       const matSec = !mats.length ? [] : [{ h: 'Scales and patterns for this unit', body: () => { const m = mats[0], show = m.kind === 'scale' && /melodic/.test(m.spec) ? m.all : m.up;
-        return `${staff(show.join(' '), { clef: clefOf(I, show), keySig: m.ks, gap: 0.3, labels: show.length <= 16 ? show.map(plain) : undefined, label: `Hear ${m.title.replace(/,.*/, '').replace(/^Dominant|^Diminished|^Chromatic|^Whole/, x => 'the ' + x.toLowerCase())}`, say: 'Play along slowly, then alone.' })}
+        return `${staff(show.join(' '), { clef: clefOf(at, show), keySig: m.ks, gap: 0.3, labels: show.length <= 16 ? show.map(plain) : undefined, label: `Hear ${m.title.replace(/,.*/, '').replace(/^Dominant|^Diminished|^Chromatic|^Whole/, x => 'the ' + x.toLowerCase())}`, say: 'Play along slowly, then alone.' })}
           ${table(['Learn it by heart', 'Aim for', 'Hear it'], mats.map(x => [x.title, `♩ = ${bpm}, ${{ s: 'four notes to a beat', et: 'three notes to a beat' }[x.dur === 'e' && k > 2 ? 's' : x.dur] || 'two notes to a beat'}`, hear(x.all, 'Hear it', { gap: 0.2 })]))}
           <p>Begin at half that speed. A scale is ready when you can play it three times running without a slip, then again the next morning.</p>${stage(k)}`; } }];
-      const worksSec = !(U.works || []).length ? [] : [{ h: 'Music to learn beside this unit', body: () => `${table(['Composer', 'Work', 'What it gives you'], U.works)}<p class="muted">Choose one, not all, and live with it for some weeks. Music by composers who died more than 70 years ago is out of copyright in most countries, and can be found free in public libraries of scores such as IMSLP; a good printed edition has better fingerings and fewer mistakes. Newer music, marked or not, has to be bought or borrowed.</p>` }];
+      const worksSec = !(U.works || []).length ? [] : [{ h: 'Music to learn beside this unit', body: () => `${table(['Composer', 'Work', 'What it gives you'], U.works)}<p class="muted">Choose one, not all, and live with it for some weeks. Old music is out of copyright, and can be found free in public libraries of scores such as IMSLP: in most countries once its composer has been dead for 70 years, in the United States once it was published 95 years ago. A good printed edition has fewer mistakes and better advice. Newer music, marked or not, has to be bought or borrowed.</p>` }];
       const plays = () => [
-        ...(neu.length ? [playItem(I, 'The new notes', pn([...neu, ...neu.slice(0, -1).reverse(), ...(neu.length < 2 ? [neu[0], neu[0]] : [])].slice(0, 16).join(' ')), 'Each one slowly, held until it is steady and in tune.')] : []),
-        ...mats.slice(0, 3).map((m, j) => playItem(I, m.title, m.notes(m.octaves > 2 || m.all.length > 31 ? m.up : m.all), j ? 'No click yet. Every note the same length and the same sound.' : 'No click yet. Hear each note before you play it.')),
-        ...(U.play || []).map(([t, ns, say, at]) => playItem(I, t, place(I, pn(ns), at), say)),
+        ...(neu.length ? [playItem(at, 'The new notes', pn([...neu, ...neu.slice(0, -1).reverse(), ...(neu.length < 2 ? [neu[0], neu[0]] : [])].slice(0, 16).join(' ')), 'Each one slowly, held until it is steady and in tune.')] : []),
+        ...mats.slice(0, 3).map((m, j) => playItem(at, m.title, m.notes(m.octaves > 2 || m.all.length > 31 ? m.up : m.all), j ? 'No click yet. Every note the same length and the same sound.' : 'No click yet. Hear each note before you play it.')),
+        ...(U.play || []).map(([t, ns, say, pos]) => playItem(at, t, place(I, pn(ns), pos), say)),
         ...(U.stops || []).map(([t, list, say]) => stops(I, t, list, say)), ...(U.extra ? U.extra() : [])];
-      const noteQs = () => (I.clef ? pick([...new Set(mats.flatMap(m => m.up))].filter(n => !/[#bx]/.test(n)), 2).map(n => noteQ(clefOf(I, [n]), n)) : []);
+      const noteQs = () => (I.clef ? pick([...new Set(mats.flatMap(m => m.up))].filter(n => !/[#bx]/.test(n)), 2).map(n => noteQ(clefOf(at, [n]), n)) : []);
       const keyQ = () => { const ms = mats.filter(m => m.kind === 'scale' && /^\S+ (major|minor|melodic)/.test(m.spec)); if (!ms.length) return []; const m = rnd(ms), minor = !/ major/.test(m.spec); return [C.keySigQ(m.ks, minor, I.clef || 'treble')]; };
-      const earQ = () => EAR.higher(k);          // see js/ear2.js
+      const earQ = () => EAR.higher(k, I.clef);          // see js/ear2.js
       add({ id: `${id}-${u}`, track: id, level, title: U.t, goal: U.g, video: U.find || `${I.name.replace(/ in .*/, '')} ${U.t.toLowerCase()} masterclass`,
         warm: U.warm || `<p>Warm up as you would every day from now on: long, easy notes in the middle of the instrument, then one scale you know well, slowly, then the hardest pattern of the last unit once. ${I.tuner ? 'Tune first. ' : ''}Five minutes, no more.</p><p class="muted">The app hears your notes, your timing${I.intonation ? ', your tuning' : ''} and your speed. It cannot hear a beautiful tone or see a tight shoulder. At this level have ${EDITION.expert} listen as often as you can.</p>`,
         aims: [U.g.replace(/\.$/, '').replace(/^./, c => c.toLowerCase()), ...(neu.length ? [`add ${neu.length === 1 ? 'a new note' : 'new notes'} to your range: ${neu.map(pretty).join(', ')}`] : []), ...(mats.length ? [`play ${mats.slice(0, 2).map(m => m.title.replace(/^(Dominant|Diminished|Chromatic|Whole)/, x => 'the ' + x.toLowerCase()).replace(/, (\w+ octaves?)$/, ' ($1)')).join(' and ')} from memory`] : []), ...(U.aims || [])],
@@ -163,10 +165,10 @@ const ADV = (() => {
         test: () => [...pick([...allQs.map(Q), ...keyQ()], 3), ...pick(plays().filter(x => x.kind === 'play'), 2), ...pick(plays().filter(x => x.kind === 'chords'), 1)],
         adv: { k, focus: U.focus, bpm, get piece() { return U.piece || (typeof REPERTOIRE !== 'undefined' && REPERTOIRE.of[id] && REPERTOIRE.of[id][k]) || null; },      // see js/repertoire.js
           // the timed lines of the “In time” lesson
-          lines: weight => { const out = []; mats.forEach((m, j) => { const quick = m.dur === 's' || (k > 2 && m.dur === 'e'); out.push(timedLine(I, m, { dur: quick ? 's' : m.dur, slur: m.dur === 'et' ? [3] : arts[j % arts.length], bpm: quick ? bpm : m.dur === 'et' ? Math.round(bpm * 0.9) : bpm + 12, weight })); }); return out; },
-          easy: () => (mats.length ? [timedLine(I, mats[0], { dur: 'e', slur: arts[0], bpm: Math.max(52, bpm - 6), tag: 'two to a click' })] : []),
-          count: (U.st || []).length, studies: weight => (U.st || []).map(s => studyItem(I, s, bpm, weight)),      // count: how many there are, known without writing them out
-          sight: (n, weight) => { const ms = mats.filter(m => m.kind === 'scale' && /^\S+ (major|minor|melodic)/.test(m.spec)), m = ms.length ? rnd(ms) : null; if (!m) return []; const [t, kd] = m.spec.split(' '), it = sightLine(I, t, kd === 'melodic' ? 'minor' : kd, Math.max(L, begins[0]), Math.min(H, begins[1] + 5), k < 4 ? 1 : k < 8 ? 2 : 3, `Sight-reading ${n}`, weight, Math.max(56, bpm - 4)); return it ? [it] : []; } } });
+          lines: weight => { const out = []; mats.forEach((m, j) => { const quick = m.dur === 's' || (k > 2 && m.dur === 'e'); out.push(timedLine(at, m, { dur: quick ? 's' : m.dur, slur: m.dur === 'et' ? [3] : arts[j % arts.length], bpm: quick ? bpm : m.dur === 'et' ? Math.round(bpm * 0.9) : bpm + 12, weight })); }); return out; },
+          easy: () => (mats.length ? [timedLine(at, mats[0], { dur: 'e', slur: arts[0], bpm: Math.max(52, bpm - 6), tag: 'two to a click' })] : []),
+          count: (U.st || []).length, studies: weight => (U.st || []).map(s => studyItem(at, s, bpm, weight)),      // count: how many there are, known without writing them out
+          sight: (n, weight) => { const ms = mats.filter(m => m.kind === 'scale' && /^\S+ (major|minor|melodic)/.test(m.spec)), m = ms.length ? rnd(ms) : null; if (!m) return []; const [t, kd] = m.spec.split(' '), it = sightLine(at, t, kd === 'melodic' ? 'minor' : kd, Math.max(L, begins[0]), Math.min(H, begins[1] + 5), k < 4 ? 1 : k < 8 ? 2 : 3, `Sight-reading ${n}`, weight, Math.max(56, bpm - 4)); return it ? [it] : []; } } });
     });
   }
   // ---------- piano and guitars ----------
@@ -177,7 +179,7 @@ const ADV = (() => {
     const I = INSTRUMENTS.of(id), first = LESSONS.filter(l => l.track === id).length + 1; COURSES[id] = { first, units: [], count: units.length }; ORDER.push(id);
     units.forEach((U, k) => { const u = first + k, bpm = U.bpm || 60 + 2 * k, T = merge(I, kit.family, U.top), ctx = { k, u, I }, Q = a => q(a[0], a[1], pick(a[2].filter(w => w !== a[1]), 3), a[3]), allQs = [...get(T, 'qs', I, ctx), ...(U.qs || [])];
       const body = b => () => (typeof b === 'function' ? b(I, ctx) : /^\s*</.test(b) ? b : `<p>${b}</p>`), wrap = list => list.map(([h, b]) => ({ h, body: body(b) }));
-      const worksSec = !(U.works || []).length ? [] : [{ h: 'Music to learn beside this unit', body: () => `${table(['Composer', 'Work', 'What it gives you'], U.works)}<p class="muted">Choose one, not all, and live with it for some weeks. Music by composers who died more than 70 years ago is out of copyright in most countries, and can be found free in public libraries of scores such as IMSLP; a good printed edition has better fingerings and fewer mistakes. Newer music, marked or not, has to be bought or borrowed.</p>` }];
+      const worksSec = !(U.works || []).length ? [] : [{ h: 'Music to learn beside this unit', body: () => `${table(['Composer', 'Work', 'What it gives you'], U.works)}<p class="muted">Choose one, not all, and live with it for some weeks. Old music is out of copyright, and can be found free in public libraries of scores such as IMSLP: in most countries once its composer has been dead for 70 years, in the United States once it was published 95 years ago. A good printed edition has fewer mistakes and better advice. Newer music, marked or not, has to be bought or borrowed.</p>` }];
       add({ id: `${id}-${u}`, track: id, level: levelOf(k), title: U.t, goal: U.g, video: U.find, warm: U.warm || kit.warm,
         aims: [U.g.replace(/\.$/, '').replace(/^./, c => c.toLowerCase()), ...(U.aims || []), `reach ♩ = ${bpm} in this unit's patterns, evenly and from memory`],
         learn: [...wrap(get(T, 'more', I, ctx)), ...wrap(U.own || []), ...(kit.page ? kit.page(U, k, bpm) : []), ...worksSec],

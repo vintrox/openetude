@@ -1,0 +1,22 @@
+{
+  "clarinet-2c": {"video": "qvk98u7vE6o", "notes": ["E4", "D4", "C4", "D4", "E4", "E4", "E4", "D4"]},
+  "reading-13c": {"video": "6Jdh0WyNL3I", "notes": ["E4", "E4", "F4", "G4", "G4", "F4", "E4", "D4"]},
+  "cello-6c": {"video": "Hzg5xx8GCQY", "notes": ["F#3", "F#3", "E3", "D3", "D3", "E3", "E3", "G3"]},
+  "trumpet-11c": {"video": "6bx5ZsR8P48", "notes": ["E4", "E4", "F4", "G4", "G4", "F4", "E4", "D4"]},
+  "viola-6c": {"video": "RF1NOX4fJcA", "notes": ["F#4", "F#4", "E4", "D4", "D4", "E4", "E4", "G4"]},
+  "reading-11c": {"video": "U6jYoBg2sOg", "notes": ["C4", "C4", "C4", "D4", "E4", "E4", "D4", "E4"]},
+  "clarinet-9c": {"video": "WbSw24INs6k", "notes": ["G4", "A4", "G4", "F4", "E4", "F4", "G4", "D4"]},
+  "reading-10c": {"video": "UrFsJymqDNU", "notes": ["E5", "D#5", "E5", "D#5", "E5", "B4", "D5", "C5"]},
+  "clarinet-8c": {"video": "KWwuax6cvaQ", "notes": ["C4", "D4", "E4", "C4", "C4", "D4", "E4", "C4"]},
+  "bass-10c": {"video": "k4_-hWt9twg", "notes": ["C3", "C3", "C3", "D3", "E3", "D3", "C3", "E3"]},
+  "reading-8c": {"video": "zFw0cmcihxU", "notes": ["E4", "E4", "F4", "G4", "G4", "F4", "E4", "D4"]},
+  "trumpet-2c": {"video": "kKYJhEsioQE", "notes": ["E4", "D4", "C4", "D4", "E4", "E4", "E4", "D4"]},
+  "trumpet-4c": {"video": "XJHDFU8_sFU", "notes": ["G4", "E4", "E4", "F4", "D4", "D4", "C4", "D4"]},
+  "violin-4c": {"video": "Z-L8k7J38e4", "notes": ["C#5", "B4", "A4", "C#5", "B4", "A4", "A4", "A4"]},
+  "violin-10c": {"video": "LgYK_8cSraA", "notes": ["D5", "G4", "A4", "B4", "C5", "D5", "G4", "G4"]},
+  "flute-10c": {"video": "LK2WaYRxvI0", "notes": ["E5", "G5", "G5", "E5", "D5", "C5", "D5", "E5"]},
+  "flute-9c": {"video": "XoE0lI65rbM", "notes": ["G5", "A5", "G5", "F5", "E5", "F5", "G5", "D5"]},
+  "piano-2c": {"video": "Ni6bb7XggF8", "notes": ["E4", "E4", "F4", "G4", "G4", "F4", "E4", "D4"]},
+  "horn-9c": {"video": "ypY0Dzar55Q", "notes": ["G4", "A4", "G4", "F4", "E4", "F4", "G4", "D4"]},
+  "horn-1c": {"video": "YmtDlyJ1AEU", "notes": ["E4", "D4", "C4", "E4", "D4", "C4", "C4", "C4"]}
+}

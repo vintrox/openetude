@@ -16,19 +16,20 @@ function makeServer(data) {
 }
 // One browser: its storage, whether it is online, who is signed in, and the tabs open in it.
 function browser(server) {
-  const b = { ls: {}, online: true, me: 'ann', loseReply: false, slow: 0, ack: 0, tabs: [] };
+  const b = { ls: {}, online: true, me: 'ann', loseReply: false, slow: 0, ack: 0, tabs: [], refuse: 0, room: Infinity, again: 0 };      // refuse: how the server answers a save; room: letters that fit into the browser; again: pages started again
   b.open = () => {
     const ch = { postMessage: m => b.tabs.filter(t => t !== ch).forEach(t => setTimeout(() => t.onmessage && t.onmessage({ data: copy(m) }), 0)) };
     b.tabs.push(ch);
     const s_deletes = () => server.deletes++;
     const box = { console, JSON, Promise, Set, Object, Array, String, Number, Math, Error, RegExp, encodeURIComponent, setTimeout, clearTimeout,
-      localStorage: { getItem: k => (k in b.ls ? b.ls[k] : null), setItem: (k, v) => (b.ls[k] = String(v)), removeItem: k => delete b.ls[k] },
+      localStorage: { getItem: k => (k in b.ls ? b.ls[k] : null), setItem: (k, v) => { if (Object.entries(b.ls).reduce((n, [x, y]) => n + (x === k ? 0 : y.length), String(v).length) > b.room) throw new Error('full'); b.ls[k] = String(v); }, removeItem: k => delete b.ls[k] },
+      sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { reload: () => b.again++ },
       XMLHttpRequest: function () { this.open = () => {}; this.send = () => { if (!b.online) throw new Error('offline'); this.status = 200; this.responseText = JSON.stringify(server.store(b.me)); }; },
       fetch: async (url, o = {}) => {
         if (!b.online) throw new Error('offline');
         const reply = (code, j) => ({ ok: code < 400, status: code, json: async () => copy(j) });
         if (url === '/api/store') { const now = server.store(b.me); await wait(b.slow); return reply(200, now); }
-        if (url !== '/api/data/' + b.me) return reply(403, { error: 'no' });
+        if (url !== '/api/data/' + b.me) return reply(403, { error: 'no' }); if (b.refuse) return reply(b.refuse, { error: 'no' });
         if (o.method === 'DELETE') { s_deletes(); delete server.data.ann; return reply(200, { ok: true, rev: '0' }); }
         const [c, j] = server.put(o.body, o.headers['X-Music-Tutor-Rev'], o.headers['X-Music-Tutor-Save']); if (c === 200) (server.joined = server.joined || []).push(!!o.headers['X-Music-Tutor-Joined']); await wait(b.ack);
         if (b.loseReply && c === 200) { b.loseReply = false; throw new Error('connection lost'); }
@@ -176,6 +177,26 @@ const tests = {
     A.DB.received('sam', null, []); is([sam(), who('sam').notes], [{}, []], 'also when there is no progress any more');
     A.DB.received('ann', { log: {} }, []); A.DB.received('eve', { log: {} }, []); is([A.get(), A.DB.getItem('musicTutor:u:eve'), who('eve')], [start, null, undefined], 'the teacher\'s own progress, and somebody who isn\'t in the list, are left alone');
     await wait(400); is([s.puts, s.deletes], [0, 0], 'and none of it is sent back');
+  },
+  async 'somebody signs out, and somebody else in, while a second tab is open'() {
+    const s = makeServer(start), A = browser(s), one = A.open(), two = A.open(); await one.DB.reload(); await wait(20); is(A.again, 0, 'the same person again: the other tab goes on');
+    two.edit(d => { d.log[DAY] += 30; }); A.me = null; await one.DB.reload(); await wait(20);      // (not sent yet)
+    is([A.again, JSON.parse(A.ls['musicTutor:carry'])[K] && JSON.parse(JSON.parse(A.ls['musicTutor:carry'])[K]).log[DAY]], [1, 90], 'the other tab starts again, and what it had not sent waits for its owner');
+    one.close(); two.close(); A.me = 'ann'; A.open(); await wait(420); is([s.data.ann.log[DAY], A.ls['musicTutor:carry']], [90, '{}'], 'it is saved when they sign in again');
+    const B = browser(makeServer(start)), three = B.open(); B.me = 'ben'; three.edit(d => { d.log[DAY] += 5; }); await wait(420); is(B.again, 1, 'a page that learns it from the server starts again, too');
+  },
+  async 'a save that the server refuses'() {
+    const s = makeServer(start), A = browser(s), one = A.open(), said = []; one.DB.onStatus = st => said.push(st.failing ? st.why : 'fine');
+    A.refuse = 401; one.edit(d => { d.log[DAY] += 1; }); await wait(400); A.refuse = 413; one.DB.flush(); await wait(60); A.refuse = 0; one.DB.flush(); await wait(60);
+    is([said, s.data.ann.log[DAY]], [['signin', 'big', 'fine'], 61], 'it is not said why, or not taken back when it works');
+  },
+  async 'a browser with little room'() {
+    const large = { ...start, papers: [{ d: DAY, id: 'x', q: 'x'.repeat(550000) }] }, s = makeServer(large), A = browser(s), one = A.open(); A.room = 5e6;
+    for (let k = 0; k < 5; k++) { one.edit(d => { d.log[DAY] += 1; }); await wait(330); }
+    A.refuse = 401; one.edit(d => { d.log[DAY] += 900; }); let refused = null; await one.DB.flushNow().catch(e => { refused = e; });
+    is([refused, JSON.parse(JSON.parse(A.ls['musicTutor:carry'] || '{}')[K] || '{"log":{}}').log[DAY]], [null, 965], 'a quarter of an hour that could not be sent is not kept for the next sign-in');
+    const B = browser(makeServer(large)), two = B.open(); B.room = 600000; B.refuse = 413; two.edit(d => { d.log[DAY] += 900; }); Object.keys(B.ls).forEach(k => delete B.ls[k]); B.room = 1000; refused = null; await two.DB.flushNow().catch(e => { refused = e; });
+    ok(refused && refused.unsaved === true && two.get().log[DAY] === 960, 'nobody is told that practice would be lost by signing out');
   },
   async 'the rules for combining'() {
     const { DB } = browser(makeServer(start)).open(), m = (b, x, y) => DB.merge(b, x, y);

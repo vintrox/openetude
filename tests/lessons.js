@@ -68,6 +68,21 @@ part('the music of every test question can be kept as text and drawn again', () 
 
 // A note that names its instrument needs a recording of it: samples/<instrument>/ holds every third note, and no other sound will do.
 const recorded = n => !n.by || n.by === 'drum' || [].concat(n.midi).every(m => fs.existsSync(path.join(root, 'samples', n.by, `${Math.round(m / 3) * 3}.mp3`)));
+// Finger numbers for the piano: only where there is no doubt (see fingerLine in js/curriculum-core.js). Worked out here once more, from the keys alone.
+part('piano finger numbers can be played, and are the usual ones', () => {
+  const black = m => [1, 3, 6, 8, 10].includes(m % 12), USUAL = { 'R C4': '12312345', 'L C4': '54321321', 'R D4': '12312345', 'R F4': '12341234', 'L F4': '54321321', 'R Bb3': '41231234', 'R Eb4': '31234123', 'L Bb3': '32143213', 'L Eb4': '32143213', 'R Ab4': '34123123' }; let lines = 0, scales = 0;
+  const hand = (where, ev, left) => { const ns = (ev || []).filter(e => e.midi != null && !e.rest && !e.tied), f = ns.map(e => e.finger); if (!f.some(Boolean)) return; lines++;
+    ok(f.every(x => x >= 1 && x <= 5) && !ns.some(e => e.also && e.also.length), `${where}: a finger is missing, or one number stands over a chord: ${f.join(' ')}`);
+    const ms = ns.map(e => e.midi), lo = Math.min(...ms), hi = Math.max(...ms);
+    if (hi - lo <= 7) { const on = {}; ns.forEach(e => (on[e.midi] = on[e.midi] || new Set()).add(e.finger)); const keys = Object.keys(on).map(Number).sort((a, b) => a - b), used = keys.map(k => [...on[k]][0]); ok(keys.every(k => on[k].size === 1) && used.every((x, i) => !i || (left ? x < used[i - 1] : x > used[i - 1])) && keys.every((k, i) => !(black(k) && (used[i] === 1 || used[i] === 5))), `${where}: the hand can't lie like this: ${keys.map((k, i) => k + '=' + used[i]).join(' ')}`); } };
+  for (const L of LESSONS.filter(l => l.track === 'piano')) for (const it of [...L.practice(), ...L.test()].filter(i => i.kind === 'timed' && i.pitch)) { const low = it.seq.filter(e => e.midi != null), left = !it.lh && (it.clef === 'bass' || low.reduce((a, e) => a + e.midi, 0) / (low.length || 1) < 57.5); if (L.unit <= 14) { hand(`${L.id} ${it.title}`, it.seq, left); hand(`${L.id} ${it.title}, left hand`, it.lh, true); } }
+  for (const [k, want] of Object.entries(USUAL)) { const [h, t] = k.split(' '), p = M.parse(t), kind = [0, 2, 4, 5, 7, 9, 11, 12], names = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'], sharp = /^[DGAEB]\d/.test(t), nm = m => { const n = names[m % 12], o = Math.floor(m / 12) - 1; return (sharp ? { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' }[n] || n : n) + o; }, up = kind.map(x => nm(p.midi + x - (h === 'L' ? 12 : 0)));
+    const line = [...up, ...up.slice(0, -1).reverse()].map(n => n + '/e'), it = C.timed('scale', [line.slice(0, 8), [...line.slice(8), 'r/e']].map(b => b.join(' ')).join(' | '), { inst: 'piano', clef: h === 'L' ? 'bass' : undefined }), got = it.seq.filter(e => e.midi != null && !e.rest).map(e => e.finger).join(''); scales++; ok(got === want + [...want].slice(0, -1).reverse().join(''), `${k} major, up and down: ${got}, usually ${want}`); }
+  ok(lines > 60 && scales === 10, `only ${lines} lines with finger numbers were looked at`);
+  // and the two hands don't play the same line (in a real piece they may meet on a key: it is pressed once and counts for both, see `same` in js/app.js)
+  for (const L of LESSONS.filter(l => l.track === 'piano' && l.part === 2)) for (const it of L.practice().filter(i => i.lh)) { const at = {}; it.lh.forEach(e => { if (e.midi != null && !e.rest && !e.tied) at[e.at.toFixed(3) + '/' + e.midi] = 1; }); const both = it.seq.filter(e => e.midi != null && !e.rest && !e.tied && at[e.at.toFixed(3) + '/' + e.midi]).length, low = Object.keys(at).length; ok(both <= low / 3, `${L.id} ${it.title}: both hands press the same key ${both} times, of ${low} notes in the left`); }
+});
+
 part('every lesson teaches before it asks', () => {
   const LEAST = [300, 400, 380];                          // words on the Learn page: the lesson itself, “In time”, the piece
   for (const L of LESSONS) {
@@ -212,19 +227,19 @@ part('theory questions have the right answer', () => {
     ['tritone substitute', /^Which dominant seventh can stand in for (\S+)7 as/, (m, a) => /7$/.test(a) && up(m[1], a.slice(0, -1)) === 6],
     ['extension', /^What is the (9th|13th|raised 11th|lowered 9th) of (\S+)7\?/, (m, a) => a === spell(m[2], ...{ '9th': [2, 2], '13th': [6, 9], 'raised 11th': [4, 6], 'lowered 9th': [2, 1] }[m[1]])],
     // rhythm and metre in the last reading units
-    ['a grid for two rhythms', /^Into how many equal parts must a beat be divided to place (\d+) notes exactly against (\d+)/, (m, a) => { let n = 1; while (n % m[1] || n % m[2]) n++; return +a === n; }, true],
+    ['a grid for two rhythms', /^What is the smallest number of equal parts into which a beat must be divided to place (\d+) notes exactly against (\d+)/, (m, a) => { let n = 1; while (n % m[1] || n % m[2]) n++; return +a === n; }, true],
     ['moments in a polyrhythm', /^One hand plays (\d+) even notes while the other plays (\d+)\./, (m, a) => { const at = new Set(); [+m[1], +m[2]].forEach(n => { for (let i = 0; i < n; i++) at.add((i / n).toFixed(5)); }); return +a === at.size; }, true],
     ['a related tempo', /^♩ = (\d+)\. Then comes the instruction “(.+) = (.+)”/, (m, a) => { const len = { '♩': 1, '♩.': 1.5, 'triplet eighth': 1 / 3, eighth: 0.5 }; return Math.abs(+a - (m[1] * len[m[3]]) / len[m[2]]) < 1e-6; }, true],
     ['beats in a bar of groups', /^A bar of (\d+)\/8 is beamed (.+)\. On which/, (m, a) => { const g = m[2].split(' + ').map(Number), at = g.map((_, i) => 1 + g.slice(0, i).reduce((x, y) => x + y, 0)); return g.reduce((x, y) => x + y, 0) === +m[1] && a.match(/\d+/g).join() === at.join(); }, true],
     ['transposing by clef', /^Which clef do you imagine, to read a part in (\S+) /, (m, a) => ({ tenor: 'B', soprano: 'A', 'mezzo-soprano': 'F', bass: 'E', alto: 'D', baritone: 'G' })[a.replace(' clef', '')] === m[1][0], true],
-    // the sums in Performing and Auditions
-    ['safe loudness', /^Eight hours a day are considered safe at 85 decibels.* safe at (\d+) decibels\?/, (m, a) => { const n = parseInt(a, 10) * (/hour/.test(a) ? 60 : 1); return n === 480 / 2 ** ((m[1] - 85) / 3); }, true],
+    // the sums in Preparing for an Audition/Performance
+    ['safe loudness', /^A rule for workplaces allows eight hours a day at 85 decibels.* allow at (\d+) decibels\?/, (m, a) => { const n = parseInt(a, 10) * (/hour/.test(a) ? 60 : 1); return n === 480 / 2 ** ((m[1] - 85) / 3); }, true],
     ['time left', /^Your programme may last (\d+) minutes\. You have chosen pieces of (.+?) minutes? and (.+?) minutes?\./, (m, a) => { const n = s => parseInt(s, 10) + (/½/.test(s) ? 0.5 : 0); return n(a) === m[1] - n(m[2]) - n(m[3]); }, true],
     ['metronome ladder', /^You play a passage perfectly at ♩ = (\d+)\. You want ♩ = (\d+), and you raise the metronome by (\d+) a day/, (m, a) => parseInt(a, 10) === (m[2] - m[1]) / m[3], true],
     ['beat pattern', /^A conductor beats (two|three|four) in a bar with the right hand\. .* beat (\d) go/, (m, a) => { const n = { two: 2, three: 3, four: 4 }[m[1]]; return a === (+m[2] === 1 ? 'down' : +m[2] === n ? 'up' : n === 3 || +m[2] === 3 ? 'to the right' : 'to the left'); }, true],
     ['who wrote it', /^Who wrote (.+)\?$/, (m, a) => { const w = WORKS.find(x => x[0] === m[1]); return !w || w[1] === a; }],      // (another course may ask it about a work of its own)
     ['which came first', /^Which of these two came first\?/, null],
-    ['when', /^When did (.+) first appear\?/, (m, a) => { const w = WORKS.find(x => m[1] === `${x[0]} by ${x[1]}`); return Math.abs(+a.slice(6) - w[2]) <= 5; }, true],
+    ['when', /^When did this work by (.+?) first appear: (.+)\?/, (m, a) => { const w = WORKS.find(x => m[1] === x[1] && m[2] === x[0]); return Math.abs(+a.slice(6) - w[2]) <= 5; }, true],
   ];
   const HEARD = { Major: '4,7', Minor: '3,7', Diminished: '3,6', Augmented: '4,8', 'dominant 7th': '4,7,10', 'major 7th': '4,7,11', 'minor 7th': '3,7,10', 'half-diminished 7th': '3,6,10' }, INV = { 'root position': ['4,7', '3,7'], 'first inversion': ['3,8', '4,9'], 'second inversion': ['5,9', '5,8'] };
   const one = (id, it) => {
@@ -348,15 +363,13 @@ part('listening questions match what is played', () => {
 });
 
 part('fingerings are physically right', () => {
-  // Guitar pieces of the upper units: the hand covers four frets, five with a stretch, and it stays where it is for most of the time.
-  LESSONS.filter(l => /guitar$/.test(l.track) && l.unit > 15).forEach(L => L.practice().forEach(it => {
+  // Guitar pieces of the upper units show only fingers that were written for them (`ownFinger`): a calculated one was too often wrong (see js/curriculum-core.js).
+  let own = 0; LESSONS.filter(l => /guitar$/.test(l.track) && l.unit > 15).forEach(L => L.practice().forEach(it => {
     if (it.kind !== 'timed' || !it.staffToo) return;
-    const s = it.seq.filter(e => e.f > 0 && !e.rest && !e.tied), hand = e => e.f - e.finger; if (!s.length || s.some(e => e.ownFinger)) return;
-    s.forEach(e => { ok(e.finger >= 1 && e.finger <= 4, `${L.id} “${it.title}”: string ${e.s}, fret ${e.f} has no finger`);
-      ok([e, ...(e.also || [])].filter(x => x.f > 0).every(x => x.f - hand(e) >= 0 && x.f - hand(e) <= 5), `${L.id} “${it.title}”: with finger ${e.finger} on fret ${e.f} the hand cannot reach ${(e.also || []).map(x => 'fret ' + x.f).join(', ')}`); });
-    if (L.part !== 2) return;      // (a scale in octaves moves the hand with every step)
-    const moves = s.filter((e, i) => i && Math.abs(hand(e) - hand(s[i - 1])) > 1).length; ok(moves <= 2 + s.length * 0.3, `${L.id} “${it.title}”: the hand moves ${moves} times in ${s.length} notes`);
+    const s = it.seq.filter(e => e.f > 0 && !e.rest && !e.tied), written = s.some(e => e.ownFinger); if (written) own++;
+    s.forEach(e => ok(!e.finger || /^[pima]$/.test(e.finger) || (written && e.finger >= 1 && e.finger <= 4), `${L.id} “${it.title}”: finger ${e.finger} on string ${e.s}, fret ${e.f} was not written for this piece`));
   }));
+  ok(own > 20, `only ${own} lines of the upper guitar units have fingers of their own`);
   // brass: a valve or slide position lowers the tube's own notes by a fixed number of half steps
   const VALVE = { open: 0, 2: 1, 1: 2, '1 2': 3, '2 3': 4, '1 3': 5, '1 2 3': 6 }, OPEN = { trumpet: [60, 67, 72, 76, 79, 84], horn: [48, 55, 60, 64, 67, 72, 74, 76, 79, 84], tuba: [34, 41, 46, 50, 53, 58], trombone: [46, 53, 58, 62, 65, 70] };
   // strings: how far above the open string each finger reaches in first (and, on the bass, half) position
@@ -424,6 +437,18 @@ part('instrument courses teach what they say', () => {
       [...page.matchAll(/(?:whole octave of|the whole of|full|play a one-octave) ([A-G][♯♭]?) (major|minor)/g)].forEach(m => ok(whole(m[1], m[2]), `${id}-${u}: says that ${m[1]} ${m[2]} is complete, and it is not`));
     }
   }
+});
+
+// A viola player can't read a tune in treble clef. Another clef than the instrument's own may only appear from the unit on that teaches it, and that unit names it.
+part('every instrument reads its own clef, and another one only after learning it', () => {
+  const OWN = { violin: 'treble', viola: 'alto', cello: 'bass', bass: 'bass', flute: 'treble', clarinet: 'treble', oboe: 'treble', bassoon: 'bass', trumpet: 'treble', horn: 'treble', trombone: 'bass', tuba: 'bass', mallets: 'treble', timpani: 'bass' };
+  const LATER = { viola: { treble: 15 }, cello: { tenor: 15, treble: 18 }, bass: { tenor: 15, treble: 18 }, bassoon: { tenor: 15 }, trombone: { tenor: 15, alto: 22 }, horn: { bass: 15 }, mallets: { bass: 18 } }, met = new Set(); let seen = 0;
+  for (const l of LESSONS) { const own = OWN[l.track], m = /-(\d+)[bc]?$/.exec(l.id); if (!own || !m) continue; const u = +m[1], page = TEACH.page(l), later = LATER[l.track] || {};
+    // (a table that explains a new clef shows both; a key signature to name may stand in any clef)
+    const used = [...[...page.matchAll(/data-m="([a-z]+);/g)].map(x => x[1]), ...[...l.practice(), ...l.test()].filter(i => i.kind === 'play' || i.kind === 'timed').map(i => i.clef)].filter(c => c && c !== 'none'); seen += used.length;
+    const odd = used.filter(c => c !== own && !(later[c] <= u)); ok(!odd.length, `${l.id}: music in ${odd[0]} clef, which this course ${later[odd[0]] ? `teaches in unit ${later[odd[0]]}` : 'never teaches'}`); used.forEach(c => later[c] && met.add(l.track + ' ' + c)); }
+  for (const [t, cs] of Object.entries(LATER)) for (const [c, u] of Object.entries(cs)) { const l = LESSONS.find(x => x.id === `${t}-${u}`); ok(new RegExp(`${c} clef`, 'i').test(text(TEACH.page(l))), `${l.id} brings the ${c} clef without a word about it`); ok(met.has(`${t} ${c}`), `${t}: the ${c} clef is never used`); }
+  ok(seen > 2000, `only ${seen} pieces of music looked at`);
 });
 
 part('tunes are described correctly', () => {

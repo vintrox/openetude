@@ -10,7 +10,7 @@
 // arpeggios: level III). Strings go by finger patterns, scales and bow strokes. For piano and guitar, which the guide doesn't cover, its
 // general-music page on chords and scales decides. No unit is placed below the one before it.
 // Lessons at Conservatory level prepare for a music college. They are marked “Beyond grade 12” and are suggested for no school grade;
-// a class can be given them all the same. Performing and Auditions has no levels: auditions come in high school, and so do the lessons on them.
+// a class can be given them all the same. Preparing for an Audition/Performance has no levels: auditions come in high school, and so do the lessons on them.
 //
 // These are our own judgement: nobody who wrote the guides has seen or approved them.
 const GRADES = (() => {

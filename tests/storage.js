@@ -369,7 +369,7 @@ print(room._take_code('recover:ann', code, email='a@b.test'))`], { encoding: 'ut
   const code = part(/api\.reload = [\s\S]*?\n  \}\);/) + '\n' + part(/api\.forget = [\s\S]*?\n  \};/) + '\nreturn () => session;';
   const page = answer => {
     const p = { mem: { 'd:ann': '{"xp":7}', u: '{"ann":{}}' }, dirty: new Set(['d:ann']), api: {}, put: {} }, none = () => {};
-    p.session = new Function('api', 'mem', 'dirty', 'fetch', 'carry', 'USERS', 'PRE', 'SESSION_KEY', 'saveMirror', 'savePending', 'status', 'unCarry', 'session', 'server', 'offline', 'failing', 'let sync = {}, saves = []; const SYNC = "y", busy = new Set(), lsSet = () => {}, setSync = () => {}, tell = () => {}, wrong = () => false, mineKey = () => (session && session.me ? PRE + session.me.username : null);\n' + code)(
+    p.session = new Function('api', 'mem', 'dirty', 'fetch', 'carry', 'USERS', 'PRE', 'SESSION_KEY', 'saveMirror', 'savePending', 'status', 'unCarry', 'session', 'server', 'offline', 'failing', 'let sync = {}, saves = [], why = ""; const SYNC = "y", busy = new Set(), lsSet = () => {}, setSync = () => {}, tell = () => {}, announce = () => {}, wrong = () => false, mineKey = () => (session && session.me ? PRE + session.me.username : null);\n' + code)(
       p.api, p.mem, p.dirty, async () => answer, (k, v) => { p.put[k] = v; }, 'u', 'd:', 's', none, none, none, none, { home: true, me: { username: 'ann' }, names: [] }, true, false, false);
     return p;
   };

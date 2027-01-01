@@ -34,7 +34,7 @@ const DB = (() => {
   // in the browser has names of its own, so that neither ever sends or shows progress kept by the other.
   const named = k => (ED === 'classroom' ? k.replace('musicTutor', 'musicTutorClassroom') : k);
   const lsGet = k => { try { return localStorage.getItem(named(k)); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(named(k), v); } catch (e) { /* storage full or blocked */ } };
+  const lsSet = (k, v) => { try { localStorage.setItem(named(k), v); return true; } catch (e) { return false; } };      // (false: storage full or blocked)
   // Until 2026-12-23 both used the same names, with a note of whose they were: a classroom copy's move to theirs. If those are
   // in use already (an older tab was still open), what the older tab had not sent waits for its owner instead (CARRY).
   try {
@@ -123,15 +123,21 @@ const DB = (() => {
   const gone = new Set();                                  // progress deleted here on purpose: only that is ever deleted on the server
   const busy = new Set();                                  // being sent right now: still pending until the server has it
   const savePending = () => lsSet(PENDING, JSON.stringify([...new Set([...dirty, ...busy])]));
-  const status = () => api.onStatus && api.onStatus({ server, failing, offline, unreached });
+  let why = '';                                              // what the server says is wrong with a save: 'signin' (this sign-in has ended) or 'big' (more than one person may save)
+  const state = () => ({ server, failing, offline, unreached, why }), status = () => api.onStatus && api.onStatus(state());
   const carried = () => { try { return JSON.parse(lsGet(CARRY) || '{}') || {}; } catch (e) { return {}; } };
-  const carry = (k, v) => { const c = carried(); c[k] = v; c['~' + k] = sync[k] || {}; lsSet(CARRY, JSON.stringify(c)); };
+  // (false if this browser has no room for it, not even without the copies that are made again anyway)
+  const carry = (k, v) => { const c = carried(), st = sync[k] || {}, put = about => { c[k] = v; c['~' + k] = about; return lsSet(CARRY, JSON.stringify(c)); };
+    if (put(st) || put({ rev: st.rev, base: st.base })) return true;
+    [MIRROR, SYNC].forEach(x => { try { localStorage.removeItem(named(x)); } catch (e) { /* blocked */ } });
+    return put({ rev: st.rev, base: st.base }); };
   // The signed-in person's waiting progress goes back in, combined with what the server has now, and is sent.
   const unCarry = () => { const me = mineKey(), c = carried();
-    if (!me || !(me in c)) return;
-    const now = sync[me];
-    mem[me] = now && now.rev ? combine(me, c[me], mem[me], now.rev, saves, c['~' + me] || {}) : c[me];
-    delete c[me]; delete c['~' + me]; lsSet(CARRY, JSON.stringify(c)); queue(me); };
+    if (!me) return;
+    [me, ...(session.me.formerly || []).map(u => PRE + u)].filter(k => k in c).forEach(k => {      // (formerly: usernames they had before, in an installation for one person)
+      const now = sync[me];
+      if (now && now.rev) mem[me] = combine(me, c[k], mem[me], now.rev, saves, c['~' + k] || {}); else if (k === me || mem[me] == null) mem[me] = c[k];
+      delete c[k]; delete c['~' + k]; lsSet(CARRY, JSON.stringify(c)); queue(me); }); };
 
   // Load everything once, before the app starts (a single small request to this computer).
   try {
@@ -193,7 +199,7 @@ const DB = (() => {
     const small = body == null || body.length < 60000;       // browsers cap keep-alive requests at 64 KB
     const st = !one && sync[k] && sync[k].rev ? sync[k] : null, id = Math.random().toString(36).slice(2) + Date.now().toString(36);
     const headers = st && body != null ? { ...HEAD, 'X-Music-Tutor-Rev': st.rev, 'X-Music-Tutor-Save': id, ...(st.joined ? { 'X-Music-Tutor-Joined': '1' } : {}) } : HEAD;
-    if (st && body != null) { setSync(k, { ...st, sent: [...(st.sent || []), { id, body }].slice(-SENT) }); tell(k); }
+    if (st && body != null) { setSync(k, { ...st, sent: [...(st.sent || []), { id, body }].slice(body.length > 100000 ? -1 : -SENT) }); tell(k); }      // (a browser has only so much room)
     return fetch(url, body == null ? { method: 'DELETE', headers: HEAD, keepalive } : { method: 'PUT', headers, body, keepalive: keepalive && small })
       .then(r => {
         if (st && r.status === 409 && tries > 0) return r.json().then(j => {      // another device saved first: combine, and send that
@@ -214,11 +220,12 @@ const DB = (() => {
     dirty.clear();
     savePending();
     keys.forEach(k => send(k, keepalive)
-      .then(() => { savePending(); if (failing && !dirty.size) { failing = false; offline = false; status(); } })
+      .then(() => { savePending(); if (failing && !dirty.size) { failing = false; offline = false; why = ''; status(); } })
       .catch(err => { if (checked() && err && err.status === 403) {      // someone else is signed in now (in another tab), or nobody: kept for its owner
-          if (k.startsWith(PRE) && err.body != null) carry(k, err.body);
-          savePending(); return; }
-        dirty.add(k); savePending(); if (!failing) { failing = true; status(); } if (!timer) timer = setTimeout(flush, offline ? 15000 : 5000); }));
+          if (k.startsWith(PRE) && err.body != null) carry(k, mem[k] != null ? mem[k] : err.body);      // (there may be more by now than what was sent)
+          savePending(); return anew(); }
+        const said = err && err.status === 401 ? 'signin' : err && err.status === 413 ? 'big' : '';
+        dirty.add(k); savePending(); if (!failing || said !== why) { failing = true; why = said; status(); } if (!timer) timer = setTimeout(flush, offline ? 15000 : 5000); }));
   }
   const queue = k => { dirty.add(k); saveMirror(); savePending(); if (!timer) timer = setTimeout(flush, 300); };
 
@@ -228,7 +235,21 @@ const DB = (() => {
   try { bc = new BroadcastChannel(named('musicTutor')); bc.onmessage = e => hear(e.data || {}); } catch (e) { /* older browser */ }
   // tell(k): what this tab knows of the server's version. tell(k, { was }): also its new contents, and what they were before.
   function tell(k, change) { if (bc) bc.postMessage({ k, st: sync[k], ...(change ? { v: k in mem ? mem[k] : null, was: change.was } : {}) }); }
-  function hear({ k, v, was, st }) {
+  // Somebody signed in or out in another tab. This page is still the last person's, and nothing done here from now on would reach the
+  // right one, so it starts again as whoever is signed in now. What it had not sent waits for its owner.
+  // (Also if this copy asks for a login from now on, or no longer.)
+  const whose = () => (session && session.me ? session.me.username + (session.me.login === 'open' ? ' *' : '') : null), announce = () => { if (bc && checked()) bc.postMessage({ who: whose() }); };
+  function anew() {
+    try { const at = +sessionStorage.getItem(named('musicTutor:anew')) || 0; if (Date.now() - at < 20000) return; sessionStorage.setItem(named('musicTutor:anew'), Date.now()); } catch (e) { return; }      // (never round and round)
+    location.reload();
+  }
+  function hear({ k, v, was, st, who }) {
+    if (who !== undefined && checked() && who !== whose()) {
+      new Set([...dirty, ...busy]).forEach(x => { if (x.startsWith(PRE) && mem[x] != null) carry(x, mem[x]); });
+      dirty.clear(); savePending();
+      try { sessionStorage.removeItem(named('musicTutor:anew')); } catch (e) { /* blocked */ }
+      return anew();
+    }
     if (!k) return;
     if (st) { const own = (sync[k] && sync[k].sent) || [], theirs = st.sent || [];
       sync[k] = { ...st, sent: [...own.filter(x => !theirs.some(y => y.id === x.id)), ...theirs].slice(-SENT) }; }
@@ -252,9 +273,9 @@ const DB = (() => {
     mem[SESSION_KEY] = JSON.stringify(session);
     sync = {}; saves = s.saves || [];
     if (mineKey() && s.rev) setSync(mineKey(), { rev: s.rev, base: mem[mineKey()] || '{}' }); else lsSet(SYNC, '{}');
-    server = true; offline = false; failing = false; unreached = false;
+    server = true; offline = false; failing = false; unreached = false; why = '';
     saveMirror(); savePending(); status();
-    unCarry();
+    unCarry(); announce();
   });
   // Signed out, but the server can't say what to show now: nothing of the last person's may stay in this browser.
   // (Their unsent progress was already put aside by flushNow.)
@@ -265,17 +286,19 @@ const DB = (() => {
     session = { ...session, me: null };
     delete session.names;
     mem[SESSION_KEY] = JSON.stringify(session);
-    saveMirror(); savePending(); status();
+    saveMirror(); savePending(); status(); announce();
   };
+  api.sendAgain = () => { if (dirty.size) flush(); else if (failing) { failing = false; why = ''; status(); } };        // what could not be saved a moment ago (the sign-in is there again)
   // Send anything waiting now (before signing out), and wait for it.
-  // Progress that cannot be sent now waits for its owner's next sign-in (CARRY) rather than being lost.
-  api.flushNow = () => { const keys = [...dirty]; dirty.clear(); savePending();
-    return Promise.all(keys.map(k => send(k).catch(() => { if (k.startsWith(PRE) && mem[k] != null) carry(k, mem[k]); }))); };
+  // Progress that cannot be sent now waits for its owner's next sign-in (CARRY) rather than being lost. If there is no room for that either, it says so.
+  api.flushNow = () => { const keys = [...new Set([...dirty, ...busy])], lost = []; dirty.clear(); savePending();
+    return Promise.all(keys.map(k => send(k).catch(() => { if (k.startsWith(PRE) && mem[k] != null && !carry(k, mem[k])) { lost.push(k); dirty.add(k); } })))
+      .then(() => { if (!lost.length) return; savePending(); throw Object.assign(new Error('Your latest practice could not be saved, and this browser has no room to keep it for the next time.'), { unsaved: true }); }); };
   api.merge = merge;                                         // (for the tests)
   api.isServer = () => server;
   api.mode = () => mode;
   api.checked = checked;
-  api.state = () => ({ server, failing, offline, unreached });
+  api.state = state;
   api.getItem = k => (server ? (k in mem ? mem[k] : null) : localStorage.getItem(k));
   api.setItem = (k, v) => {
     if (!server) return localStorage.setItem(k, v);

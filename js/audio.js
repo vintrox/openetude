@@ -347,24 +347,28 @@ const Sound = (() => {
     return noiseBuf;
   }
   // ---- Recorded samples (samples/<instrument>/<midi>.mp3, every third note; see samples/CREDITS.txt) ----
+  // Real instruments. Every file is in tune, begins on time and is as loud as the others (tools/sounds/make.py); LOUD brings them up to the level of the modelled voices.
   // Loaded in the background for the instrument on screen. Until they are ready, or if a folder is missing,
   // the modelled voices below are used instead, so playback never waits.
-  const SAMPLE_RANGE = { __proto__: null, piano: [36, 96], guitar: [40, 84], violin: [55, 88], viola: [48, 79], cello: [36, 65], bass: [28, 50], flute: [60, 86], clarinet: [50, 84], oboe: [58, 86], trumpet: [52, 79], horn: [48, 72], trombone: [40, 67], tuba: [29, 55], mallets: [60, 96], bassoon: [34, 65], timpani: [38, 57] };
+  const SAMPLE_RANGE = { __proto__: null, piano: [30, 100], guitar: [40, 84], eguitar: [40, 84], violin: [55, 98], viola: [48, 92], cello: [36, 80], bass: [28, 59], flute: [60, 97], clarinet: [50, 90], oboe: [58, 91], trumpet: [52, 83], horn: [40, 77], trombone: [40, 72], tuba: [29, 60], mallets: [48, 96], bassoon: [34, 74], timpani: [38, 57] };
+  const LOUD = 2.4, HITS = [1, 2, 3];                    // samples/drum: the snare drum struck softly, middling and hard
+  const TAKE = 2;                                        // one more whenever the recordings change: a browser keeps them for a while, and old ones among new ones would be far too quiet
   // Shortest time a struck or plucked note is left to ring, in seconds. A piano's damper stops the string as soon as the key is let go.
-  const RINGS = { piano: 0.25, guitar: 0.6, mallets: 1.2 }, sets = {}, asked = {}, whole = {};
+  const RINGS = { piano: 0.25, guitar: 0.6, eguitar: 0.6, mallets: 1.2 }, sets = {}, asked = {}, whole = {};
   // How a held note is joined to its own middle: the length of the join, and where the steady sound begins, in seconds
-  const DIES = ['piano', 'guitar', 'mallets', 'timpani'], JOIN = 0.35, STEADY = 1, curve = (level, out) => Float32Array.from({ length: 17 }, (_, i) => level * Math.sin((Math.PI / 2) * (out ? 1 - i / 16 : i / 16)));
+  const DIES = ['piano', 'guitar', 'eguitar', 'mallets', 'timpani'], JOIN = 0.35, STEADY = 1, curve = (level, out) => Float32Array.from({ length: 17 }, (_, i) => level * Math.sin((Math.PI / 2) * (out ? 1 - i / 16 : i / 16)));
   api.rings = id => RINGS[id] || 0;                      // how long a note of this instrument sounds at the least, in seconds
   api.samples = true; api.sampleId = 'piano';
   // asked: 'flute/72' -> a promise, true once that recording can be played, false if it can't be had (it may then be asked for again)
   function fetchNote(k, m) {
     const S = sets[k] || (sets[k] = { bufs: {}, n: 0 }), id = `${k}/${m}`;
     if (typeof fetch !== 'function') return Promise.resolve(false);
-    return asked[id] || (asked[id] = fetch(`samples/${id}.mp3`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(b => ac().decodeAudioData(b)).then(buf => { const d = buf.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i += 7) pk = Math.max(pk, Math.abs(d[i])); buf._gain = Math.min(8, 0.6 / (pk || 0.6)); S.bufs[m] = buf; S.n++; return true; })
+    return asked[id] || (asked[id] = fetch(`samples/${id}.mp3?v=${TAKE}`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(b => ac().decodeAudioData(b)).then(buf => { S.bufs[m] = buf; S.n++; return true; })
       .catch(() => { delete asked[id]; return false; }));      // missing note: the neighbours or the modelled voice cover it
   }
   api.useSamples = id => {
     api.sampleId = SAMPLE_RANGE[id] ? id : 'piano';
+    if (id === 'percussion' && api.samples) HITS.forEach(h => fetchNote('drum', h));
     [api.sampleId, 'piano'].forEach(k => {
       if (whole[k] || !api.samples) return;
       whole[k] = true;
@@ -372,12 +376,12 @@ const Sound = (() => {
       for (let m = lo - 1; m <= hi + 1; m++) if (m % 3 === 0) fetchNote(k, m);
     });
   };
-  // A phrase can name the instrument of each note (note.by): one of these. All are recorded, except the snare drum, which is modelled.
+  // A phrase can name the instrument of each note (note.by): one of these. All are recorded.
   api.players = [...Object.keys(SAMPLE_RANGE), 'drum'];
-  // Fetches just the recordings such a phrase needs. False if one can't be had: the phrase must then not be played at all, because
+  // Fetches just the recordings such a phrase needs (the snare drum can do without: its modelled voice is a snare drum too). False if one can't be had: the phrase must then not be played at all, because
   // a piano in place of a flute would be a wrong answer, not a poorer sound. Somebody who has switched “recorded sounds” off hears
   // these all the same: which instrument is playing is the question.
-  api.ready = notes => Promise.all(notes.filter(n => SAMPLE_RANGE[n.by]).flatMap(n => [].concat(n.midi).map(m => fetchNote(n.by, Math.round(m / 3) * 3)))).then(all => all.every(Boolean));
+  api.ready = notes => Promise.all(notes.filter(n => SAMPLE_RANGE[n.by]).flatMap(n => [].concat(n.midi).map(m => fetchNote(n.by, Math.round(m / 3) * 3))).concat(notes.some(n => n.by === 'drum') ? HITS.map(h => fetchNote('drum', h).then(() => true)) : [])).then(all => all.every(Boolean));
   // load extra sample sets ahead of time (a score excerpt uses several instruments at once)
   api.loadSamples = ids => { const keep = api.sampleId; ids.forEach(id => SAMPLE_RANGE[id] && api.useSamples(id)); api.sampleId = keep; };
   api.sampleInfo = () => Object.fromEntries(Object.entries(sets).map(([k, s]) => [k, s.n]));
@@ -390,7 +394,7 @@ const Sound = (() => {
     // Past either end of the recordings the last one is stretched, so that a scale does not change instrument on its way up.
     if (m == null && !named) { const keys = Object.keys(S.bufs).map(Number), top = Math.max(...keys), low = Math.min(...keys); if (S.n > 3) m = near > top && near - top <= 16 ? top : near < low && low - near <= 12 ? low : null; }
     if (m == null) return null;
-    const buf = S.bufs[m], rate = Math.pow(2, (midi - m) / 12), end = t + Math.max(dur, RINGS[id] || 0), level = vol * (RINGS[id] ? 1.5 : 1.25) * (buf._gain || 1), out = [];      // the recordings differ in loudness: _gain evens them out
+    const buf = S.bufs[m], rate = Math.pow(2, (midi - m) / 12), end = t + Math.max(dur, RINGS[id] || 0), level = vol * (RINGS[id] ? 1.5 : 1.25) * LOUD, out = [];
     // A recording lasts three seconds. A blown or bowed note that is held for longer goes on with the steady middle of the same
     // recording, as often as it takes, each time faded in while the end of the last one fades out. Struck and plucked notes die away.
     for (let at = t, skip = 0; ;) {
@@ -413,7 +417,10 @@ const Sound = (() => {
       if (r) return r; }
     const g = c.createGain(), f = M.freq(midi);
     g.connect(dest || c.destination);
-    if (inst === 'drum') {                               // a snare drum: a burst of rattle over a short thud; the pitch asked for is ignored
+    if (inst === 'drum') {                               // a snare drum; the pitch asked for is ignored
+      const hit = sets.drum && (named || api.samples) && sets.drum.bufs[vol < 0.25 ? 1 : vol < 0.5 ? 2 : 3];
+      if (hit) { const src = c.createBufferSource(); src.buffer = hit; g.gain.setValueAtTime(vol * 1.25 * LOUD, t); src.connect(g); src.start(t); return [src]; }
+      // until the recording is there: a burst of rattle over a short thud
       const src = c.createBufferSource(), hp = c.createBiquadFilter(), os = c.createOscillator(), tg = c.createGain();
       src.buffer = noise(c); hp.type = 'highpass'; hp.frequency.value = 1300; src.connect(hp); hp.connect(g);
       os.type = 'triangle'; os.frequency.setValueAtTime(210, t); os.frequency.exponentialRampToValueAtTime(140, t + 0.06); os.connect(tg); tg.connect(g);
@@ -642,3 +649,8 @@ const Sound = (() => {
 
   return api;
 })();
+// Why the microphone (or another input) didn't open, and what to do about it. Browsers don't offer it at all on a page without https,
+// and then there is no permission to look for; localhost, the computer that runs OpenEtude, counts as secure.
+Sound.whyNot = err => (window.isSecureContext === false || !navigator.mediaDevices ? 'Browsers allow the microphone only on secure pages: open OpenEtude at an address that begins with https.'
+  : err && err.name === 'NotFoundError' ? 'No microphone was found. Connect one, or choose another under 🔌 Input.'
+  : `${err && err.name && err.name !== 'NotAllowedError' ? `(${err.name}) ` : ''}Allow microphone access for this page in your browser.`);

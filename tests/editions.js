@@ -108,7 +108,7 @@ async function release(e, port) {
     }
     ok((await get(port, '/release.txt')).status === 404, `the ${e} copy serves its release.txt to anyone`);
   } finally { await it.stop(); }
-  const panel = await python(copy, ['-c', 'import sys\nsys.argv = ["manager.py"]\nsys.path.insert(0, ".")\nimport manager\nmanager.STATE["conf"] = manager.load_config()\nclass Stopped:\n    wanted = False; started = None; restarts = 0; remote_url = None; lan_url = None\n    def running(self): return False\n    def answering(self): return False\n    def pid(self): return None\nmanager.CHILD = Stopped()\nprint(manager.status()["release"])'], { MUSIC_TUTOR_DATA: data });
+  const panel = await python(copy, ['-c', 'import sys\nsys.argv = ["manager.py"]\nsys.path.insert(0, ".")\nimport manager\nmanager.STATE["conf"] = manager.load_config()\nclass Stopped:\n    wanted = False; started = None; restarts = 0; remote_url = None; lan_url = None; getting = None; trouble = None\n    def running(self): return False\n    def answering(self): return False\n    def pid(self): return None\nmanager.CHILD = Stopped()\nprint(manager.status()["release"])'], { MUSIC_TUTOR_DATA: data });
   ok(panel.out.trim() === N, `the ${e} control panel doesn't know the release: ` + panel.out.trim().slice(-200));
 }
 
@@ -232,7 +232,7 @@ async function release(e, port) {
       await new Promise(r => desk.once('listening', r)); const seen = await new Promise(res => execFile(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--user-data-dir=' + path.join(tmp, 'chrome-guides-' + e), '--virtual-time-budget=20000', '--dump-dom', `http://127.0.0.1:${desk.address().port}/look`], { timeout: 60000, maxBuffer: 1e8 }, (err, out) => res((/<pre id="said">([^<]*)/.exec(String(out)) || ['', ''])[1])));
       desk.close(); ok(seen.split('; ').length === guides.length * 2 && seen.split('; ').every(x => / 0$/.test(x)), `a ${e} guide is wider than a phone (guide, width, how much too wide): ${seen || 'no answer'}`);
       await it.stop();
-      const help = (/id="helplink" href="([^"]+)"/.exec(dom) || [])[1], sign = { home: /Create your profile|Sign in/, classroom: /has not been set up yet/ };
+      const help = (/id="helplink" href="([^"]+)"/.exec(dom) || [])[1], sign = { home: /Check this box for a multi-person installation/, classroom: /has not been set up yet/ };
       ok(sign[e].test(dom) && !sign.classroom.test(e === 'home' ? dom : '') && help === { home: 'guides/home.html', classroom: 'guides/student.html' }[e] && !/finish loading/.test(dom), `the ${e} edition opens in Chrome with its own first page and guide (Help goes to ${help})`);
     }));
     code = failures ? 1 : 0;

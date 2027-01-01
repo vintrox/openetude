@@ -12,14 +12,14 @@ everybody who prefers to see what they run.
 
 ## Start it
 
-You need **Python 3** (free, from https://www.python.org/downloads/; on Windows, tick **"Add python.exe to PATH"**) and
+You need **Python 3.9 or newer** (free, from https://www.python.org/downloads/; on Windows, tick **"Add python.exe to PATH"**) and
 an up-to-date Chrome, Edge, Firefox or Safari.
 
 | Launcher | Who can use it |
 |---|---|
 | **Start OpenEtude** | this computer |
 | **… home network** | phones and tablets on your Wi-Fi too. Each device shows a certificate warning once: continue |
-| **… anywhere** | anyone with the link, through a free Cloudflare tunnel. Needs `cloudflared`. The address changes every time |
+| **… anywhere** | anyone with the link, through a free Cloudflare tunnel. It needs Cloudflare's program `cloudflared`; if it isn't there, the launcher offers to fetch it. The address changes every time. New profiles are made at home (to allow them there, use the control panel) |
 | **OpenEtude server panel** (Mac) | all of the above, with a control panel to turn them on and off |
 
 Double-click the one you want: `.command` on a Mac, `(Windows).bat` on Windows. The first time, a Mac may refuse to open
@@ -38,11 +38,11 @@ used in `data/backups`. Back it up. To update OpenEtude, replace everything **ex
 
 Which release you have is shown at the bottom of your profile page (click your name at the top of the app).
 
-Nothing is sent anywhere else, apart from the YouTube videos that lessons link to, the internet tunnel if you use it, and
-account emails if you set them up.
+The makers of OpenEtude receive nothing. Something leaves your computer only if you play a lesson video (YouTube) or switch on
+the address on the internet: then everything, passwords too, passes through Cloudflare.
 
 ## Licence and credits
 
 Free for noncommercial use: [LICENSES.md](LICENSES.md) says what applies to what. The pictures were made for OpenEtude and
-the instrument sounds come from the FluidR3 soundfont. How they were made and their licences are listed in
+the instrument sounds are free recordings of real instruments. How they were made and their licences are listed in
 `photos/CREDITS.txt` and `samples/CREDITS.txt`. Keep those files with any copy you pass on.

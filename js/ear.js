@@ -10,6 +10,8 @@ const EAR = (() => {
   const { q, shuffle, pick } = C;
   const rnd = a => a[Math.floor(Math.random() * a.length)], M_ = n => (typeof n === 'number' ? n : M.parse(n).midi), nm = n => M.pretty(n).replace(/\d/, '');
   const ask = (text, correct, wrongs, explain, audio, extra) => ({ ...q(text, correct, [...new Set(wrongs)].filter(w => w !== correct), explain), audio, ...extra });
+  // for somebody who reads bass clef: the same notes an octave lower, so that they stand on the staff
+  const forClef = (clef, s) => (/^(bass|tenor)$/.test(clef || '') ? s.replace(/\b([A-G][#b]?)(\d)/g, (_, n, d) => n + (d - 1)) : s);
   const SCALE = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'], SOLFA = ['do', 're', 'mi', 'fa', 'sol', 'la', 'ti', 'do'];
   const written = (names, o = {}) => `<div class="scroll">${R.staff({ clef: o.clef, keySig: o.keySig, notes: names.map((n, k) => (Array.isArray(n) ? { names: n, dur: 'w' } : { name: n, dur: 'w', label: o.labels ? o.labels[k] || '' : nm(n) })), gap: 44 })}</div>`;
   const beats = (name, str, o = {}) => { const ev = C.seq(str); return `<div class="scroll">${R.staff({ clef: o.clef, time: o.time, notes: ev.map(e => (e.bar ? { bar: true } : e.rest ? { rest: true, dur: e.dur } : { name: name || e.spelled, dur: e.dur, tied: e.tied })), gap: 34 })}</div>`; };
@@ -35,8 +37,8 @@ const EAR = (() => {
   // repeat, step, skip or leap
   function move(o = {}) {
     const kinds = o.kinds || ['Repeat', 'Step', 'Skip'], kind = rnd(kinds), n = { Repeat: 0, Step: 1, Skip: 2, Leap: rnd([4, 5]) }[kind], up = Math.random() < 0.5;
-    const a = Math.floor(Math.random() * (8 - n)), pairN = up ? [SCALE[a], SCALE[a + n]] : [SCALE[a + n], SCALE[a]];
-    return ask(`How does the tune move from the first note to the second?`, kind, kinds, `${{ Repeat: 'A repeat: the same note again.', Step: 'A step: the very next letter, a 2nd.', Skip: 'A skip: one letter is jumped over, a 3rd.', Leap: `A leap: ${n === 4 ? 'three letters are jumped over, a 5th' : 'four letters are jumped over, a 6th'}.` }[kind]}${written(pairN)}`,
+    const a = Math.floor(Math.random() * (8 - n)), pairN = (up ? [SCALE[a], SCALE[a + n]] : [SCALE[a + n], SCALE[a]]).map(x => forClef(o.clef, x));
+    return ask(`How does the tune move from the first note to the second?`, kind, kinds, `${{ Repeat: 'A repeat: the same note again.', Step: 'A step: the very next letter, a 2nd.', Skip: 'A skip: one letter is jumped over, a 3rd.', Leap: `A leap: ${n === 4 ? 'three letters are jumped over, a 5th' : 'four letters are jumped over, a 6th'}.` }[kind]}${written(pairN, { clef: o.clef })}`,
       { notes: pairN.map(M_), gap: 0.9 });
   }
 
@@ -134,17 +136,27 @@ const EAR = (() => {
     5: ['x/et x/et x/et x x/e x/e x', 'x x/et x/et x/et x x', 'x/qt x/qt x/qt x x', 'x/e x x x x/e', 'x/s x/e x/s x x/h', 'x/s x/e. x x/e x/e x', 'x/et x/et x/et x/et x/et x/et x x', 'x/e. x/s x/e. x/s x x'], 6: ['r/e x/e r/e x/e x x', 'x/s x/s x/e r/e x/e x x', 'x/e x/e r/e x x/e x', 'x/s x/e x/s x/s x/e x/s x x', 'x/qt x/qt x/qt x/e x x/e', 'r/s x/s x/e x x/et x/et x/et x', 'x/e x/s x/s r/e x/e x/q. x/e', 'x/e r/e x/e x x/e x'] };
   const rhyLine = (str, name) => { const ev = C.seq(str).filter(e => !e.bar && !e.rest); return ev.map(e => ({ midi: name || 71, at: e.at, len: e.beats, vol: 0.45 })); };
   const pulse = (n, at = 0) => Array.from({ length: n }, (_, b) => ({ midi: 96, at: at + b, len: 0.12, vol: b % 4 === 0 ? 0.16 : 0.08, fixed: true, voice: 'piano' }));
+  // How to count a rhythm aloud: every beat, and the parts of a beat that are used. What has no new note stands in brackets: 1 (2) & 3 4
+  function counted(str) {
+    const ev = C.seq(str).filter(e => !e.bar), near = (x, y) => Math.abs(x - y) < 0.02, out = [], total = Math.round(Math.max(...ev.map(e => e.at + e.beats)));
+    for (let b = 0; b < total; b++) {
+      const here = ev.filter(e => e.at > b - 0.02 && e.at < b + 0.98), has = (...f) => here.some(e => f.some(x => near(e.at - b, x)));
+      const parts = has(1 / 3, 2 / 3) ? [[1 / 3, 'trip'], [2 / 3, 'let']] : has(0.25, 0.75) ? [[0.25, 'e'], [0.5, '&'], [0.75, 'a']] : has(0.5) ? [[0.5, '&']] : [];
+      [[0, b + 1], ...parts].forEach(([f, word]) => { const played = here.some(e => !e.rest && near(e.at - b, f)), last = out[out.length - 1]; if (!played && last && !last.played) last.words.push(word); else out.push({ played, words: [word] }); });
+    }
+    return out.map(x => (x.played ? x.words[0] : `(${x.words.join(' ')})`)).join(' ');
+  }
   // Hear a one-bar rhythm over a quiet pulse, then find it on the page.
   function pickRhythm(o = {}) {
     const three = pick(RHY[o.level || 1], 3), all = shuffle(three), right = three[0], line = rhyLine(right).map(x => ({ ...x, at: x.at + 4 }));
     return { kind: 'mc', q: 'Four quiet clicks count you in. Which rhythm did you hear?', choices: all.map((r, k) => `<b>${'ABC'[k]}</b>${R.staff({ clef: 'none', time: '4/4', notes: C.seq(r).map(e => (e.rest ? { rest: true, dur: e.dur } : { name: 'B4', dur: e.dur })), gap: 32 })}`), tags: all.map((_, k) => 'rhythm ' + 'ABC'[k]), once: true, answer: all.indexOf(right),
-      explain: `Counted: ${C.seq(right).map(e => (e.rest ? `(${e.count})` : e.count)).join(' ')}. Count the beats aloud with the clicks and notice which ones have a new note.`, audio: { line: [...pulse(8), ...line], bpm: 84 } };
+      explain: `Counted: ${counted(right)}. Count aloud with the clicks${/\(/.test(counted(right)) ? '; the counts in brackets have no new note' : ' and hear that every count has a new note'}.`, audio: { line: [...pulse(8), ...line], bpm: 84 } };
   }
   // A phrase twice, the second time with one thing changed.
   const TUNES = ['C4 E4 G4 E4 | F4 D4 C4/h', 'G4 G4 A4 G4 | E4 D4 C4/h', 'E4 F4 G4 E4 | D4 E4 C4/h', 'C4 D4 E4 C4 | G4 F4 C4/h', 'G4 E4 C4 E4 | D4 G4 C4/h'];
   const play2 = (a, b) => { const A = C.seq(a), B = C.seq(b), f = (ev, at) => ev.filter(e => e.midi != null).map(e => ({ midi: e.midi, at: e.at + at, len: e.beats, vol: 0.42 })); return [...f(A, 0), ...f(B, A.total + 2)]; };
   function change(o = {}) {
-    const a = rnd(TUNES), what = rnd(o.kinds || ['pitch']), tk = a.split(' ');
+    const what = rnd(o.kinds || ['pitch']); let a = rnd(TUNES); const tk = a.split(' ');
     let b = a, right, wrongs, say;
     if (what === 'pitch') {
       const first = Math.random() < 0.5, at = first ? rnd([1, 2]) : rnd([5, 6]), p = M.parse(tk[at]), up = p.step < 33 ? 2 : -2, nn = M.stepName(p.step + (Math.random() < 0.5 ? up : -up));
@@ -156,9 +168,10 @@ const EAR = (() => {
       const i = tk.findIndex((t, k) => k > 0 && k < 3);
       b = tk.map((t, k) => (k === i ? t + '/q.' : k === i + 1 ? t + '/e' : t)).join(' '); right = 'The rhythm'; say = 'One note was held longer and the next came late and short.';
     } else { right = 'Nothing: they were the same'; say = 'Both times were exactly the same.'; }
+    a = forClef(o.clef, a); b = forClef(o.clef, b);
     if (!wrongs) wrongs = ['A note is higher or lower', 'The rhythm', ...(o.kinds && o.kinds.includes('none') ? ['Nothing: they were the same'] : [])];
     return ask(o.kinds && o.kinds.length > 1 ? 'You hear a phrase twice. What changed the second time?' : 'You hear a phrase twice, with one note changed the second time. Where was the change?', right, wrongs,
-      `${say}<div class="muted">First time:</div>${beats(null, a)}<div class="muted">Second time:</div>${beats(null, b)}`, { line: play2(a, b), bpm: 104 });
+      `${say}<div class="muted">First time:</div>${beats(null, a, { clef: o.clef })}<div class="muted">Second time:</div>${beats(null, b, { clef: o.clef })}`, { line: play2(a, b), bpm: 104 });
   }
   // How it was played: loudness, touch and speed.
   function feature(o = {}) {
@@ -340,10 +353,10 @@ const EAR = (() => {
   }
 
   // What the other courses ask by ear, growing with the unit: used by every “In time” lesson, the practice room and reviews.
-  function forUnit(u) {
-    if (u > 12 && EAR.higher && Math.random() < 0.8) return EAR.higher(u - 13);      // the upper units: see ear2.js
-    const kinds = [() => hilo({ sizes: u < 4 ? [2, 4, 7] : [1, 2, 3, 4] }), () => contour(), ...(u >= 2 ? [() => move()] : []), ...(u >= 3 ? [metre, () => nameIt({ pool: ['C4', 'D4', 'E4'] })] : []),
-      ...(u >= 4 ? [() => interval({ set: ['Major 2nd', 'Major 3rd', 'Perfect 5th', 'Octave'] }), () => change()] : []), ...(u >= 5 ? [() => chord(), finished] : []), ...(u >= 6 ? [() => interval({ set: ['Major 2nd', 'Major 3rd', 'Perfect 4th', 'Perfect 5th', 'Major 6th', 'Octave'] }), mode] : []),
+  function forUnit(u, clef) {       // clef: the one the learner reads
+    if (u > 12 && EAR.higher && Math.random() < 0.8) return EAR.higher(u - 13, clef);      // the upper units: see ear2.js
+    const kinds = [() => hilo({ sizes: u < 4 ? [2, 4, 7] : [1, 2, 3, 4] }), () => contour(), ...(u >= 2 ? [() => move({ clef })] : []), ...(u >= 3 ? [metre, () => nameIt({ pool: ['C4', 'D4', 'E4'] })] : []),
+      ...(u >= 4 ? [() => interval({ set: ['Major 2nd', 'Major 3rd', 'Perfect 5th', 'Octave'] }), () => change({ clef })] : []), ...(u >= 5 ? [() => chord(), finished] : []), ...(u >= 6 ? [() => interval({ set: ['Major 2nd', 'Major 3rd', 'Perfect 4th', 'Perfect 5th', 'Major 6th', 'Octave'] }), mode] : []),
       ...(u >= 8 ? [() => chord({ set: ['Major', 'Minor', 'Diminished'] }), () => degree()] : []), ...(u >= 10 ? [() => chord({ set: ['Major', 'Minor', 'Diminished', 'Dominant 7th', 'Major 7th'] }), () => cadence()] : [])];
     return rnd(u >= 6 ? kinds.slice(2) : kinds)();
   }

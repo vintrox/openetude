@@ -106,7 +106,7 @@
     const st = s.server, state = $('#state');
     state.className = 'pill ' + st.state;
     state.textContent = { running: '● Running', stopped: '■ Stopped', restarting: '↻ Restarting' }[st.state];
-    $('#state-detail').textContent = st.state === 'running' ? `${st.answering ? 'answering' : 'starting up…'} · up ${ago(Date.now() / 1000 - st.since)}${st.restarts ? ` · restarted itself ${st.restarts}×` : ''}` : st.state === 'stopped' ? 'Teachers and students can\'t use OpenEtude until it is started.' : 'It stopped unexpectedly and is being started again; see the log below.';
+    $('#state-detail').textContent = st.state === 'running' ? `${st.answering ? 'answering' : 'starting up…'} · up ${ago(Date.now() / 1000 - st.since)}${st.restarts ? ` · restarted itself ${st.restarts}×` : ''}` : st.state === 'stopped' ? (s.mode === 'home' ? 'Nobody can practise until it is started again.' : 'Teachers and students can\'t use OpenEtude until it is started.') : 'It stopped unexpectedly and is being started again; see the log below.';
     document.querySelector('[data-act=start]').disabled = st.state === 'running';
     document.querySelector('[data-act=stop]').disabled = st.state === 'stopped';
     $('#urls').innerHTML = 'Open OpenEtude: ' + st.urls.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join(' · ') + (s.mode === 'home' ? addressLinks(s) : '');
@@ -150,10 +150,61 @@
   }));
 
   // ---------- Access (home copy): the phone tunnel and the home network ----------
-  function addressLinks(s) {
-    const a = s.access, c = s.config, bits = [];
-    if (c.remote) bits.push(a.remote ? `<br>📱 From anywhere: <a href="${esc(a.remote)}" target="_blank" rel="noopener"><b>${esc(a.remote)}</b></a> <button type="button" class="btn ghost small" data-copy="${esc(a.remote)}">Copy</button>` : '<br>📱 From anywhere: <span class="muted">waiting for the tunnel address…</span>');
-    if (c.lan) bits.push(a.lan ? `<br>🏠 Home network: <a href="${esc(a.lan)}" target="_blank" rel="noopener">${esc(a.lan)}</a> <button type="button" class="btn ghost small" data-copy="${esc(a.lan)}">Copy</button>` : '<br>🏠 Home network: <span class="muted">not available (no network address or certificate yet)</span>');
+  // A QR code, so that a phone's camera can open an address: byte mode, error correction L, up to 230 letters (versions 1 to 9 of ISO/IEC 18004).
+  function qr(text) {
+    const DATA = [0, 19, 34, 55, 80, 108, 136, 156, 194, 232], EACH = [0, 7, 10, 15, 20, 26, 18, 20, 24, 30], letters = [...new TextEncoder().encode(text)];
+    const v = DATA.findIndex((n, i) => i && letters.length + 2 <= n), size = 17 + 4 * v, n = EACH[v], blocks = v > 5 ? 2 : 1;
+    if (v < 1) return '';
+    const byte = x => x.toString(2).padStart(8, '0'), data = ('0100' + byte(letters.length) + letters.map(byte).join('') + '0000').match(/.{8}/g).map(x => parseInt(x, 2));
+    for (let fill = 0xec; data.length < DATA[v]; fill ^= 0xfd) data.push(fill);
+    // error correction (Reed-Solomon), and the blocks one after the other, letter by letter
+    const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z; }, by = Array(n).fill(0); by[n - 1] = 1;
+    for (let i = 0, root = 1; i < n; i++, root = mul(root, 2)) for (let j = 0; j < n; j++) { by[j] = mul(by[j], root); if (j + 1 < n) by[j] ^= by[j + 1]; }
+    const check = part => { const r = Array(n).fill(0); part.forEach(x => { const f = x ^ r.shift(); r.push(0); by.forEach((k, i) => (r[i] ^= mul(k, f))); }); return r; };
+    const each = DATA[v] / blocks, parts = Array.from({ length: blocks }, (_, i) => data.slice(i * each, (i + 1) * each)), checks = parts.map(check), words = [];
+    for (let i = 0; i < each; i++) parts.forEach(x => words.push(x[i]));
+    for (let i = 0; i < n; i++) checks.forEach(x => words.push(x[i]));
+    // the fixed parts: timing lines, three corners, the small squares, the version
+    const grid = Array.from({ length: size }, () => Array(size).fill(0)), fixed = grid.map(r => r.slice()), put = (x, y, on) => { grid[y][x] = on ? 1 : 0; fixed[y][x] = 1; }, far = (x, y) => Math.max(Math.abs(x), Math.abs(y));
+    for (let i = 0; i < size; i++) { put(6, i, i % 2 === 0); put(i, 6, i % 2 === 0); }
+    [[3, 3], [size - 4, 3], [3, size - 4]].forEach(([cx, cy]) => { for (let y = -4; y < 5; y++) for (let x = -4; x < 5; x++) if (grid[cy + y] && cx + x >= 0 && cx + x < size) put(cx + x, cy + y, ![2, 4].includes(far(x, y))); });
+    const at = v < 2 ? [] : v < 7 ? [6, size - 7] : [6, (size - 1) / 2, size - 7];
+    at.forEach(cx => at.forEach(cy => { if ((cx === 6 && (cy === 6 || cy === size - 7)) || (cy === 6 && cx === size - 7)) return; for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) put(cx + x, cy + y, far(x, y) !== 1); }));
+    if (v > 6) { let rest = v; for (let i = 0; i < 12; i++) rest = (rest << 1) ^ ((rest >>> 11) * 0x1f25); const bits = (v << 12) | rest; for (let i = 0; i < 18; i++) { const x = size - 11 + (i % 3), y = Math.floor(i / 3); put(x, y, (bits >>> i) & 1); put(y, x, (bits >>> i) & 1); } }
+    const format = mask => {
+      let rest = 8 | mask; for (let i = 0; i < 10; i++) rest = (rest << 1) ^ ((rest >>> 9) * 0x537);
+      const bits = (((8 | mask) << 10) | rest) ^ 0x5412, bit = i => (bits >>> i) & 1;
+      for (let i = 0; i < 6; i++) put(8, i, bit(i));
+      put(8, 7, bit(6)); put(8, 8, bit(7)); put(7, 8, bit(8));
+      for (let i = 9; i < 15; i++) put(14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) put(size - 1 - i, 8, bit(i));
+      for (let i = 8; i < 15; i++) put(8, size - 15 + i, bit(i));
+      put(8, size - 8, 1);
+    };
+    format(0);
+    // the letters, up and down in pairs of columns, and the pattern over them that leaves the fewest large areas
+    let k = 0;
+    for (let right = size - 1; right > 0; right -= 2) {
+      if (right === 6) right = 5;
+      for (let i = 0; i < size; i++) for (const x of [right, right - 1]) { const y = ((right + 1) & 2) === 0 ? size - 1 - i : i; if (!fixed[y][x] && k < words.length * 8) { grid[y][x] = (words[k >>> 3] >>> (7 - (k & 7))) & 1; k++; } }
+    }
+    const MASKS = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => ((x * y) % 2) + ((x * y) % 3), (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2, (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2];
+    const over = m => grid.forEach((r, y) => r.forEach((_, x) => { if (!fixed[y][x] && !MASKS[m](x, y)) r[x] ^= 1; }));
+    const runs = rows => rows.reduce((sum, r) => sum + (r.join('').match(/0{5,}|1{5,}/g) || []).reduce((a, x) => a + x.length - 2, 0), 0);
+    const cost = () => { let c = runs(grid) + runs(grid.map((_, x) => grid.map(r => r[x]))); for (let y = 1; y < size; y++) for (let x = 1; x < size; x++) if (grid[y][x] === grid[y - 1][x] && grid[y][x] === grid[y][x - 1] && grid[y][x] === grid[y - 1][x - 1]) c += 3; return c; };
+    let best = 0, least = Infinity;
+    MASKS.forEach((_, m) => { over(m); format(m); const c = cost(); if (c < least) { least = c; best = m; } over(m); });
+    over(best); format(best);
+    return `<svg class="qr" viewBox="-4 -4 ${size + 8} ${size + 8}" role="img" aria-label="Code for the camera of a phone or tablet"><path fill="#fff" d="M-4-4h${size + 8}v${size + 8}h-${size + 8}z"/><path d="${grid.map((r, y) => r.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('')}"/></svg>`;
+  }
+  // The addresses for other devices. One person has no account: a private link lets their phone in (classroom.py, one_person). codes: for a camera, too.
+  function addressLinks(s, codes) {
+    const a = s.access, c = s.config, own = s.link || '', bits = [];
+    const coming = a.getting ? `getting Cloudflare's program… ${Math.floor((100 * a.getting[0]) / a.getting[1])}%` : a.trouble ? `<b>not yet.</b> ${esc(a.trouble)}` : 'waiting for the address…';
+    const line = (name, url) => { const u = esc(url + own); return `<br>${name}: <a href="${u}" target="_blank" rel="noopener"><b>${u}</b></a> <button type="button" class="btn ghost small" data-copy="${u}">Copy</button>${codes ? `<br>${qr(url + own)}` : ''}`; };
+    const away = own ? '📱 Private link, for anywhere' : '📱 Remote address', near = own ? '🏠 Private link, for your home network' : '🏠 Home network';
+    if (c.remote) bits.push(a.remote ? line(away, a.remote) : `<br>${away}: <span class="muted">${coming}</span>`);
+    if (c.lan) bits.push(a.lan ? line(near, a.lan) : `<br>${near}: <span class="muted">not available (no network address or certificate yet)</span>`);
     return bits.join('');
   }
   document.addEventListener('click', async e => {
@@ -161,24 +212,37 @@
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (err) { prompt('Copy this address:', b.dataset.copy); }
     setTimeout(() => (b.textContent = 'Copy'), 1500);
   });
+  let shown = '';
+  function addresses(s) {                                        // (drawn again only when something has changed)
+    const html = `<p>On ${esc(session.who)}: <a href="${esc(s.server.urls[0])}" target="_blank" rel="noopener">${esc(s.server.urls[0])}</a>${addressLinks(s, true)}</p>` + (s.config.remote || s.config.lan ? '' : `<p class="muted">Only ${esc(session.who)} can use OpenEtude. Turn on an option below to use it from your phone or other devices.</p>`);
+    $('#access-private').hidden = !s.one || !(s.config.remote || s.config.lan);
+    if (html !== shown || !$('#access-urls').innerHTML) $('#access-urls').innerHTML = shown = html;
+  }
   async function access() {
     const s = last = await api('/api/status');
-    $('#access-remote').checked = s.config.remote; $('#access-lan').checked = s.config.lan; $('#access-port').value = s.config.port;
-    $('#access-urls').innerHTML = `<p>On ${esc(session.who)}: <a href="${esc(s.server.urls[0])}" target="_blank" rel="noopener">${esc(s.server.urls[0])}</a>${addressLinks(s)}</p>` + (s.config.remote || s.config.lan ? '' : `<p class="muted">Only ${esc(session.who)} can use OpenEtude. Turn on an option below to use it from your phone or other devices.</p>`);
-    timer = setInterval(async () => { if (!$('#access-urls').closest('[hidden]')) { const t = await api('/api/status').catch(() => null); if (t) $('#access-urls').innerHTML = `<p>On ${esc(session.who)}: <a href="${esc(t.server.urls[0])}" target="_blank" rel="noopener">${esc(t.server.urls[0])}</a>${addressLinks(t)}</p>`; } }, 5000);
+    $('#access-remote').checked = s.config.remote; $('#access-more').hidden = !s.config.remote; $('#access-join').checked = s.config.remote_join; $('#access-joinbox').hidden = !!s.one; document.querySelectorAll('.access-many').forEach(x => (x.hidden = !!s.one)); $('#access-mb').textContent = s.access.size; $('#access-lan').checked = s.config.lan; $('#access-port').value = s.config.port;
+    addresses(s);
+    timer = setInterval(async () => { if (!$('#access-urls').closest('[hidden]')) { const t = await api('/api/status').catch(() => null); if (t) addresses(t); } }, 5000);
   }
+  $('#access-new').onclick = async () => {
+    if (!confirm('Every phone and tablet that uses the old link has to open the new one. Make a new link?')) return;
+    say($('#access-msg'), 'Making a new link and restarting OpenEtude…', true);
+    try { await post('/api/config', { new_link: true }); say($('#access-msg'), 'There is a new link now.', true); clearInterval(timer); access(); }
+    catch (err) { say($('#access-msg'), err.message); }
+  };
+  $('#access-remote').onchange = e => ($('#access-more').hidden = !e.target.checked);
   $('#access-form').onsubmit = async e => {
     e.preventDefault();
     say($('#access-msg'), 'Saving and restarting OpenEtude…', true);
-    try { await post('/api/config', { remote: $('#access-remote').checked, lan: $('#access-lan').checked, port: +$('#access-port').value }); say($('#access-msg'), 'Saved.', true); clearInterval(timer); access(); }
+    try { await post('/api/config', { remote: $('#access-remote').checked, remote_join: $('#access-join').checked, lan: $('#access-lan').checked, port: +$('#access-port').value }); say($('#access-msg'), 'Saved.', true); clearInterval(timer); access(); }
     catch (err) { say($('#access-msg'), err.message); }
   };
 
   // ---------- Accounts ----------
-  let people = {}, sso = false;
+  let people = {}, sso = false, rule = '';
   async function accounts() {
     quiet($('#acc-msg'));
-    try { const j = await api('/api/accounts'); people = j.users; sso = !!j.sso; } catch (e) { $('#acc-table').innerHTML = ''; return say($('#acc-msg'), e.message); }
+    try { const j = await api('/api/accounts'); people = j.users; sso = !!j.sso; rule = j.rule || ''; } catch (e) { $('#acc-table').innerHTML = ''; return say($('#acc-msg'), e.message); }
     drawAccounts();
   }
   const teachers = () => Object.entries(people).filter(([, r]) => r.role === 'teacher').sort((a, b) => a[1].first.localeCompare(b[1].first));
@@ -221,7 +285,7 @@
     const tr = e.target.closest('tr[data-u]'); if (!tr) return;
     const u = tr.dataset.u, a = people[u];
     if (e.target.matches('[data-pw]')) {
-      const p = prompt(`New OpenEtude password for ${a.first} (${u}), at least ${a.role === 'admin' ? 8 : 6} characters:`); if (p == null) return;
+      const p = prompt(`New OpenEtude password for ${a.first} (${u}), ${rule || `at least ${a.role === 'admin' ? 8 : 6} characters`}:`); if (p == null) return;
       act(() => post('/api/accounts/password', { username: u, password: p }), `Password changed for ${a.first}. ` + (a.role === 'admin' ? 'Anyone else signed in as the admin is now signed out.' : 'Tell them what it is.'));
     }
     if (e.target.matches('[data-del]')) {

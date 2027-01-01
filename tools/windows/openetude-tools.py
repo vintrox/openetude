@@ -42,7 +42,7 @@ def answering():
 
 def schtasks(*args):
     try:
-        return subprocess.run(["schtasks", *args], capture_output=True, text=True)
+        return subprocess.run(["schtasks", *args], capture_output=True, text=True, encoding="oem" if os.name == "nt" else None, errors="replace")
     except OSError as e:                                 # not on Windows, or schtasks missing
         return subprocess.CompletedProcess(args, 1, "", str(e))
 
@@ -84,7 +84,7 @@ def main(cmd):
         main("start")
     elif cmd == "status":
         q = schtasks("/query", "/tn", TASK, "/fo", "LIST")
-        state = next((line.split(":", 1)[1].strip() for line in q.stdout.splitlines() if line.lower().startswith("status")), "not installed")
+        state = "not installed" if q.returncode else next((line.split(":", 1)[1].strip() for line in q.stdout.splitlines() if line.lower().startswith("status")), "installed")      # (Windows says the rest in its own language)
         print("Background task: %s" % state)
         print("Answering at http://localhost:%d: %s" % (port(), "yes" if answering() else "no"))
         print("Data folder: %s" % DATA)

@@ -53,7 +53,7 @@ const CLASSES = (() => {
     return `<div class="courses" data-picker="${name}" data-picks="${ctx.esc(JSON.stringify(pk))}">
       <label class="chk allc"><input type="checkbox" data-all ${all ? 'checked' : ''}> <span><b>Every course</b>, including any added later</span></label>
       <div class="cgrid">${['reading', 'ear', 'theory', 'perform'].filter(id => ctx.tracks[id]).map(box).join('')}${ids.filter(id => !['reading', 'ear', 'theory', 'perform'].includes(id)).map(box).join('')}</div>
-      <p class="muted small">Open “all lessons, in order” under a course to choose particular lessons instead: only those appear for the student, and all of them are open straight away. Otherwise each lesson opens when the one before it is passed; in Performing and Auditions they are all open from the start.${!GRADES.valid(ctx.classGrade) ? ' Set the class\'s grade level to see the lessons suggested for it first.' : ''}</p></div>`;
+      <p class="muted small">Open “all lessons, in order” under a course to choose particular lessons instead: only those appear for the student, and all of them are open straight away. Otherwise each lesson opens when the one before it is passed; in Preparing for an Audition/Performance they are all open from the start.${!GRADES.valid(ctx.classGrade) ? ' Set the class\'s grade level to see the lessons suggested for it first.' : ''}</p></div>`;
   }
   // Read a picker back; calls onChange({ allowed, picks }) whenever something is ticked or cleared.
   function wirePicker(root, onChange, ctx) {
@@ -98,14 +98,27 @@ const CLASSES = (() => {
   const releaseLine = () => (ACCOUNT.releaseNumber() ? `<p class="muted small" id="release">${EDITION.name} ${ACCOUNT.releaseNumber()}</p>` : '');
 
   // ---------- profile ----------
+  let note = '';                                             // what the last change did, for the page that is drawn after it
+  // One person has no account (classroom.py, one_person): only a name, if they like, and how to set OpenEtude up for several people.
+  const aloneForms = (ctx, me) => `<details class="stage"><summary><b>My name</b></summary>
+        <form class="loginform" id="fnf" autocomplete="off" style="margin-top:12px"><label>First name (optional)<input id="fnfirst" autocomplete="given-name" maxlength="40" value="${ctx.esc(me.first)}"></label>
+          <div class="fb" id="fnmsg"></div><button class="btn" type="submit">Save</button></form></details>
+      <details class="stage" id="phone"><summary><b>Use OpenEtude on a phone or tablet</b></summary>
+        <p class="muted">There is a private link for that. Open it on your phone, or point the phone's camera at the code beside it, and OpenEtude opens there without a login. You'll find it on the computer OpenEtude is installed on, in <b>Phones, backups and settings</b>, under <b>Phones and tablets</b>.</p></details>
+      <details class="stage" id="more"><summary><b>Use OpenEtude with several people</b></summary>
+        <p class="muted">This OpenEtude is set up for one person, so there are no accounts. If several people are going to use it, such as your family, set it up again:</p>
+        <ol class="muted"><li>Save a backup file on the <a href="#/progress">Progress page</a>, to be safe.</li><li>Remove OpenEtude from its computer, but keep the profiles when it asks about them.</li><li>Install it again, and check the box for a multi-person installation.</li><li>Create your account. What you have practised so far goes into it.</li></ol>
+        <p class="muted small">The <a href="${EDITION.help()}#signin" target="_blank" rel="noopener">guide</a> describes each step.</p></details>`;
   function profile(el, ctx) {
     const me = ACCOUNT.current(), r = ACCOUNT.record(me.username), teacher = me.teacher && ACCOUNT.record(me.teacher);
     const room = ACCOUNT.classroom(), kind = me.role === 'teacher' ? 'Teacher' : teacher ? 'Student' : 'Learner';
     const own = !room && me.role !== 'admin' && me.login !== 'sso';          // may edit and delete their own profile here
+    const alone = ACCOUNT.alone();                                            // an installation for one person: there is no account, and nobody signs in
     const mailed = ACCOUNT.mailOn() && own, email = ACCOUNT.myEmail() || r.email || '', coded = mailed && ACCOUNT.emailConfirmed();     // codes are emailed (home copy)
-    el.innerHTML = `<h1>${me.role === 'teacher' ? '👩‍🏫' : '🙂'} ${ctx.esc(me.first)}</h1>
+    const said = note; note = '';
+    el.innerHTML = `${said ? `<div class="fb good" role="status">${ctx.esc(said)}</div>` : ''}<h1>${me.role === 'teacher' ? '👩‍🏫' : '🙂'} ${ctx.esc(me.first || 'Your profile')}</h1>
       <div class="stage"><table class="plain">
-        <tr><th>Username</th><td>@${ctx.esc(me.username)}</td></tr>
+        ${!alone ? `<tr><th>Username</th><td>@${ctx.esc(me.username)}</td></tr>` : ''}
         ${room ? `<tr><th>Account</th><td>${kind}</td></tr>` : ''}
         ${r.created ? `<tr><th>Created</th><td>${r.created}</td></tr>` : ''}
         ${own && email ? `<tr><th>Email</th><td>${ctx.esc(email)}${mailed ? (coded ? ' <span class="muted">(confirmed)</span>' : ' <span class="muted">(not confirmed yet)</span>') : ''}</td></tr>` : ''}
@@ -116,15 +129,15 @@ const CLASSES = (() => {
       <p><a class="btn ghost" href="#/summary">📄 My practice summary</a> <a class="btn ghost" href="#/progress">📈 Progress</a> <button type="button" class="btn ghost" id="tourbtn">👋 Take the tour</button></p>
       ${ctx.more()}
       ${LOOK.box()}
-      ${me.login === 'sso' ? '<p class="muted">You sign in with your school account; its password is changed there.</p>' : `<details class="stage"><summary><b>Change my password</b></summary>
+      ${alone ? aloneForms(ctx, me) : me.login === 'sso' ? '<p class="muted">You sign in with your school account; its password is changed there.</p>' : `<details class="stage"><summary><b>Change my password</b></summary>
         <form class="loginform" id="cpf" autocomplete="off" style="margin-top:12px">
           <label>Current password<input id="cpold" type="password" autocomplete="current-password" required></label>
-          <label>New password<input id="cpnew" type="password" autocomplete="new-password" required></label>
+          <label>New password <small class="muted">(${ACCOUNT.passwordRule()})</small><input id="cpnew" type="password" autocomplete="new-password" required></label>
           <label>New password again<input id="cpnew2" type="password" autocomplete="new-password" required></label>
           ${coded ? `<label id="cpcodebox" hidden>Code from the email<input id="cpcode" inputmode="numeric" autocomplete="one-time-code" maxlength="15" placeholder="123 456 789"></label><p class="muted small" id="cpredo" hidden><a href="#/profile" id="cpagain">No code? Send a new one</a></p>` : ''}
           <div class="fb" id="cpmsg"></div><button class="btn" type="submit">${coded ? 'Email me a code' : 'Change password'}</button></form>
           ${coded ? `<p class="muted small">A code is sent to ${ctx.esc(email)} to make sure it's you.</p>` : ''}</details>`}
-      ${own ? `<details class="stage"><summary><b>Change my name or email</b></summary>
+      ${own && !alone ? `<details class="stage"><summary><b>Change my name or email</b></summary>
         <form class="loginform" id="npf" autocomplete="off" style="margin-top:12px">
           <label>First name<input id="npfirst" maxlength="40" value="${ctx.esc(me.first)}" required></label>
           <label>Email address${mailed ? '' : ' (optional)'}<input id="npemail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" value="${ctx.esc(email)}" ${mailed ? 'required' : ''}></label>
@@ -132,13 +145,20 @@ const CLASSES = (() => {
           ${mailed ? `<label id="npcodebox" hidden><span id="npcodelabel">Code from the email</span><input id="npcode" inputmode="numeric" autocomplete="one-time-code" maxlength="15" placeholder="123 456 789"></label><label id="npoldbox" hidden>Code sent to ${ctx.esc(email)}<input id="npold" inputmode="numeric" autocomplete="off" maxlength="15" placeholder="123 456 789"></label><p class="muted small" id="npredo" hidden><a href="#/profile" id="npagain">No code, or a different address? Start again</a></p>` : ''}
           <div class="fb" id="npmsg"></div><button class="btn" type="submit">Save</button></form>
           ${mailed ? '<p class="muted small">A new email address gets a code to confirm it, and a confirmed old one gets a code too.</p>' : ''}</details>` : ''}
-      ${own ? `<details class="stage"><summary><b>Delete my profile</b></summary>
-        <p class="muted">This removes your profile and everything saved for it: grades, the answers given in recent tests, weak spots, practice log and imported tunes.${DB.isServer() ? ' The server keeps dated backups in the data/backups folder for 14 days, should a deletion need undoing by hand.' : ''}</p>
-        <form class="loginform" id="dpf" autocomplete="off"><label>Your password<input id="dppw" type="password" autocomplete="current-password" required></label>
+      ${own && (!alone || ACCOUNT.onThisComputer()) ? `<details class="stage"><summary><b>${alone ? 'Start again from the beginning' : 'Delete my profile'}</b></summary>
+        <p class="muted">This removes ${alone ? 'everything you have done here' : 'your profile and everything saved for it'}: grades, the answers given in recent tests, weak spots, practice log and imported tunes.${DB.isServer() ? ' The server keeps dated backups in the data/backups folder for 14 days, should a deletion need undoing by hand.' : ''}</p>
+        <form class="loginform" id="dpf" autocomplete="off">${alone ? '' : '<label>Your password<input id="dppw" type="password" autocomplete="current-password" required></label>'}
           <label class="chk"><input type="checkbox" id="dpsure" required> I understand this cannot be undone from the app</label>
-          <div class="fb" id="dpmsg"></div><button class="btn danger" type="submit">Delete my profile</button></form></details>` : ''}
+          <div class="fb" id="dpmsg"></div><button class="btn danger" type="submit">${alone ? 'Delete my progress' : 'Delete my profile'}</button></form></details>` : ''}
       ${releaseLine()}`;
     LOOK.wire(el, ctx.look); $('#tourbtn', el).onclick = ctx.tour;
+    if ($('#fnf', el)) $('#fnf', el).onsubmit = async e => {
+      e.preventDefault();
+      const btn = $('#fnf button[type=submit]', el);
+      if (btn.disabled) return;
+      btn.disabled = true;
+      try { await ACCOUNT.setName($('#fnfirst', el).value); note = 'Saved.'; ctx.look(); ctx.rerender(); } catch (err) { flash($('#fnmsg', el), err.message, false); btn.disabled = false; }
+    };
     if ($('#npf', el)) $('#npf', el).onsubmit = async e => {
       e.preventDefault();
       const btn = $('#npf button[type=submit]', el);
@@ -164,7 +184,7 @@ const CLASSES = (() => {
       const btn = $('#dpf button[type=submit]', el);
       if (btn.disabled || !$('#dpsure', el).checked) return;
       btn.disabled = true;
-      try { await ACCOUNT.remove(me.username, $('#dppw', el).value); location.hash = '#/'; ctx.rerender(); }
+      try { await ACCOUNT.remove(me.username, alone ? '' : $('#dppw', el).value); location.hash = '#/'; ctx.rerender(); }
       catch (err) { flash($('#dpmsg', el), err.message, false); btn.disabled = false; }
     };
     if ($('#cpf', el)) $('#cpf', el).onsubmit = async e => {
@@ -174,7 +194,7 @@ const CLASSES = (() => {
       btn.disabled = true;
       try {
         if ($('#cpnew', el).value !== $('#cpnew2', el).value) throw new Error('The two new passwords are not the same.');
-        if ($('#cpnew', el).value.length < 6) throw new Error('Please choose a password of at least 6 characters.');
+        ACCOUNT.goodPassword($('#cpnew', el).value);
         if (coded && $('#cpcodebox', el).hidden) {                // email the code first, then ask for it
           await ACCOUNT.sendCode('password');
           $('#cpcodebox', el).hidden = false; $('#cpredo', el).hidden = false; $('#cpcode', el).required = true; btn.textContent = 'Change password';
@@ -361,7 +381,7 @@ const CLASSES = (() => {
       if ($('[data-move]', c)) $('[data-move]', c).onchange = async e => { const to = e.target.value, name = (others.find(o => o.id === to) || {}).name; if (!to || !confirm(`Move ${s.first} to ${name}? Their lessons stay as they are.`)) { e.target.value = ''; return; }
         try { await ACCOUNT.moveStudent(u, to); redraw(); } catch (err) { flash(c.lastElementChild, err.message, false); } };
       if ($('[data-pw]', c)) $('[data-pw]', c).onclick = async () => {
-        const m = c.lastElementChild, p1 = prompt(`New password for ${s.first} (@${u}), at least 6 characters. Tell them what it is; they can change it on their profile page.`); if (p1 == null) return;
+        const m = c.lastElementChild, p1 = prompt(`New password for ${s.first} (@${u}), ${ACCOUNT.passwordRule()}. Tell them what it is; they can change it on their profile page.`); if (p1 == null) return;
         const p2 = prompt('The same password again:'); if (p2 == null) return;
         if (p1 !== p2) return flash(m, 'The two passwords were not the same; nothing was changed.', false);
         try { await ACCOUNT.resetPassword(u, p1); flash(m, `Password changed for ${s.first}.`); } catch (e) { flash(m, e.message, false); }
@@ -482,7 +502,7 @@ const CLASSES = (() => {
       <form class="stage loginform wideform" id="suf" autocomplete="off" novalidate>
         <section data-step="0"><h2>Welcome</h2>
           <p>A few questions set this copy up for your school: its name and logo, the admin account, how people sign in, and where students get help. Teachers then choose the courses and weekly goal for their own classes. Everything here can be changed later on the admin page.</p>
-          <label>Set-up code <small class="muted">(shown in the window where OpenEtude is running, or in its log on a server)</small><input id="scode" spellcheck="false" autocapitalize="characters" placeholder="ABCD-1234"></label></section>
+          <label>Set-up code <small class="muted">(shown in the window where OpenEtude is running, or in its log on a server; on Windows: Start menu, “Show the set-up code”)</small><input id="scode" spellcheck="false" autocapitalize="characters" placeholder="ABCD-1234"></label></section>
         <section data-step="1" hidden><h2>Your school</h2>${schoolFields(ctx, {}, 'look')}</section>
         <section data-step="2" hidden><h2>The admin account</h2>
           <p class="muted">Manages accounts and settings and nothing else: it cannot open lessons or see anyone's progress. It always signs in with this password, even if single sign-on stops working.</p>
@@ -571,12 +591,13 @@ const CLASSES = (() => {
   // Without an admin account yet, this page offers to create one - but only on the OpenEtude computer itself.
   function adminSetup(el, ctx) {
     if (ACCOUNT.classroom()) return setup(el, ctx);
+    if (ACCOUNT.alone() || ACCOUNT.one() === 'away') { el.innerHTML = '<section class="hero login"><h1>Account admin</h1><p>This OpenEtude is set up for one person, so there are no accounts, and no admin account either. How to use it with several people is on <a href="#/profile">your profile page</a>.</p></section>'; return; }
     if (!local()) { el.innerHTML = '<section class="hero login"><h1>Account admin</h1><p>The admin account has not been set up. It can only be created on the computer that runs OpenEtude, at http://localhost:8790/#/admin.</p></section>'; return; }
     el.innerHTML = `<section class="hero login"><h1>Set up the admin account</h1>
       <p>The admin account manages accounts and nothing else: it can send somebody a password reset, and delete a profile. It cannot use lessons or see anyone's progress. There is only one.</p>
       <form class="stage loginform" id="adf" autocomplete="off">
         <label>Username<input id="auser" autocapitalize="none" spellcheck="false" maxlength="20" value="admin" required></label>
-        <label>Password<input id="apass" type="password" autocomplete="new-password" required></label>
+        <label>Password <small class="muted">(${ACCOUNT.passwordRule()})</small><input id="apass" type="password" autocomplete="new-password" required></label>
         <label>Password again<input id="apass2" type="password" autocomplete="new-password" required></label>
         <div class="fb" id="amsg"></div><button class="btn" type="submit">Create the admin account</button>
         <p class="muted"><a href="#/">← Back</a></p></form>
@@ -588,16 +609,40 @@ const CLASSES = (() => {
     };
   }
   // The home admin's page: everybody's username, and for each a password reset and a way to delete the profile. Nothing else about anyone.
+  // The admin's password settings, the same in both apps. They count on the server (set_password_settings in classroom.py), which checks them too.
+  const passwordBox = () => `<details class="stage" id="pwbox"><summary><b>Password settings</b> <span class="muted">— attempts, complexity and minimum length</span></summary>
+      <form class="loginform" id="pwf" style="margin-top:12px">
+        <fieldset class="pwset"><legend>Password attempts</legend>
+          <label>Wrong passwords allowed in five minutes<input id="pwguesses" type="number" inputmode="numeric" required></label>
+          <label>New accounts allowed in five minutes<input id="pwjoins" type="number" inputmode="numeric" required></label>
+          <p class="muted small">Both count for one internet address, which then has to wait five minutes. Everybody in the same building often shares one address. If many people there sign in or join at the same time, higher numbers keep them from being locked out, but they also make guessing easier. Each single account stops after 10 wrong passwords, whatever you choose here.</p></fieldset>
+        <fieldset class="pwset"><legend>Password complexity</legend><p class="muted small">A new password needs:</p>
+          <label class="chk"><input type="checkbox" id="pwcases"> Uppercase and lowercase letters</label>
+          <label class="chk"><input type="checkbox" id="pwnumber"> A number</label>
+          <label class="chk"><input type="checkbox" id="pwsymbol"> A symbol, such as # or +</label></fieldset>
+        <fieldset class="pwset"><legend>Minimum password length</legend>
+          <label>Characters in a new password, at least<input id="pwlength" type="number" inputmode="numeric" required></label>
+          <p class="muted small">Complexity and length count for new passwords. Passwords that people already have keep working until they're changed.</p></fieldset>
+        <div class="fb" id="pwmsg" role="status"></div><button class="btn" type="submit">Save</button> <button class="btn ghost" type="button" id="pwusual">Back to the defaults</button></form></details>`;
+  async function passwordSettings(el) {
+    const f = $('#pwf', el), msg = $('#pwmsg', f), N = ['guesses', 'joins', 'length'], Y = ['cases', 'number', 'symbol'], at = k => $('#pw' + k, f), all = (ks, get) => Object.fromEntries(ks.map(k => [k, get(k)]));
+    const show = s => { N.forEach(k => { const i = at(k); i.min = s[k].low; i.max = s[k].high; i.value = s[k].now; i.dataset.usual = s[k].usual; }); Y.forEach(k => { at(k).checked = s[k]; }); };
+    const save = async done => { try { show(await ACCOUNT.setPasswords({ ...all(N, k => +at(k).value), ...all(Y, k => at(k).checked) })); flash(msg, done); } catch (e) { flash(msg, e.message, false); } };
+    f.onsubmit = e => { e.preventDefault(); save('Saved. The attempts count from now on, complexity and length for every new password.'); };
+    $('#pwusual', f).onclick = () => { N.forEach(k => { at(k).value = at(k).dataset.usual; }); Y.forEach(k => { at(k).checked = false; }); save('The defaults are back.'); };
+    try { show((await ACCOUNT.settings()).password_settings); } catch (e) { flash(msg, e.message, false); }
+  }
   function homeAdmin(el, ctx) {
-    const me = ACCOUNT.current(), twice = who => { const p1 = prompt(`New password for ${who}, at least 6 characters:`); if (p1 == null) return null; const p2 = prompt('The same password again:'); if (p2 == null) return null; if (p1 !== p2) throw new Error('The two passwords were not the same; nothing was changed.'); return p1; };
+    const me = ACCOUNT.current(), twice = who => { const p1 = prompt(`New password for ${who}, ${ACCOUNT.passwordRule()}:`); if (p1 == null) return null; const p2 = prompt('The same password again:'); if (p2 == null) return null; if (p1 !== p2) throw new Error('The two passwords were not the same; nothing was changed.'); return p1; };
     el.innerHTML = `<h1>🛠 Account admin</h1><p class="muted" id="acount"></p><div class="fb" id="amsg" role="status"></div>
       <table class="plain admin people"><tbody id="arows"></tbody></table>
       <div class="adminhelp"><p class="muted">${ACCOUNT.mailOn() ? '<b>Send password reset</b> emails the person a code and a link, and they choose a new password themselves. Their old one works until then.' : 'This copy sends no emails. <b>Set a new password</b> asks you for one: tell the person what it is, and they can change it on their profile page.'}</p>
       <p><button class="btn ghost small" id="amine">Change the admin password</button></p>
       <p class="muted small">${EDITION.adminHelp()}</p>
       <p class="muted small">This account can't open lessons or see anyone's progress. The server keeps dated backups of all profiles for 14 days in data/backups.</p>
-      ${releaseLine()}</div>`;
-    const msg = $('#amsg', el);
+      ${releaseLine()}</div>
+      ${passwordBox()}`;
+    const msg = $('#amsg', el); passwordSettings(el);
     const paint = () => {
       const all = ACCOUNT.accounts().filter(a => a.role !== 'admin').sort((a, b) => a.username.localeCompare(b.username));
       $('#acount', el).textContent = `${all.length} profile${all.length === 1 ? '' : 's'}`;
@@ -618,7 +663,7 @@ const CLASSES = (() => {
   }
   function admin(el, ctx) {
     const me = ACCOUNT.current();
-    if (!me) return adminSetup(el, ctx);
+    if (!me || ACCOUNT.alone()) return adminSetup(el, ctx);
     if (me.role !== 'admin') { el.innerHTML = '<section class="hero"><h1>Account admin</h1><p>This page is for the admin account. Sign out and sign in as the admin to use it.</p></section>'; return; }
     if (!ACCOUNT.classroom()) return homeAdmin(el, ctx);
     let filter = '';
@@ -644,7 +689,7 @@ const CLASSES = (() => {
         if ($('[data-class]', tr)) $('[data-class]', tr).onchange = e => { const [t, k] = e.target.value.split('|'), opt = e.target.selectedOptions[0];
           act(() => ACCOUNT.setTeacher(u, t || null, k || null), t ? `${a.first} moved to ${opt.textContent}; they now have that class's lessons.` : `${a.first} is no longer in a class and gets every course.`); };
         if ($('[data-pw]', tr)) $('[data-pw]', tr).onclick = async () => {
-          const p1 = prompt(`New password for ${a.first} (@${u}), at least 6 characters:`); if (p1 == null) return;
+          const p1 = prompt(`New password for ${a.first} (@${u}), ${ACCOUNT.passwordRule()}:`); if (p1 == null) return;
           const p2 = prompt('The same password again:'); if (p2 == null) return;
           if (p1 !== p2) return flash(msg, 'The two passwords were not the same; nothing was changed.', false);
           try { await ACCOUNT.resetPassword(u, p1); if (u === me.username) { await ACCOUNT.signIn(u, p1); } paint(); flash(msg, `Password changed for ${a.first}.`); } catch (e) { flash(msg, e.message, false); }
@@ -660,6 +705,7 @@ const CLASSES = (() => {
       <p class="muted" id="acount"></p>
       <details class="stage"><summary><b>Import a roster</b></summary><form id="rosf" class="loginform wideform" style="margin-top:12px">${rosterBox('aroster')}<div class="fb" id="rmsg"></div><button class="btn" type="submit">Import</button></form></details>
       <details class="stage" id="schoolbox"><summary><b>School settings</b> <span class="muted">— name, logo, colour, sign-in note, support email</span></summary><div class="loginform wideform" style="margin-top:12px">${schoolFields(ctx, ACCOUNT.school(), 'all')}<div class="fb" id="scmsg"></div><button class="btn" id="scsave">Save school settings</button></div></details>
+      ${passwordBox()}
       <details class="stage" id="setbox"><summary><b>Sign-in settings</b></summary><div id="setform" class="loginform wideform" style="margin-top:12px"><p class="muted">Loading…</p></div></details>
       <details class="stage" ${ACCOUNT.accounts().length <= 1 ? 'open' : ''}><summary><b>Add a teacher</b></summary>
         <form class="loginform" id="newf" autocomplete="off" style="margin-top:12px">
@@ -677,6 +723,7 @@ const CLASSES = (() => {
     $('#afind', el).oninput = e => { filter = e.target.value; paint(); };
     wireRoster(el);
     const readSchool = wireSchool($('#schoolbox', el), ctx);
+    passwordSettings(el);
     $('#scsave', el).onclick = async () => { const sc = readSchool(); if (!sc.name) return flash($('#scmsg', el), 'Enter the school\'s name.', false);
       try { await ACCOUNT.saveSettings({ school: sc }); ctx.rerender(); setTimeout(() => { const m = document.getElementById('amsg'); if (m) flash(m, 'School settings saved.'); }, 50); } catch (err) { flash($('#scmsg', el), err.message, false); } };
     $('#rosf', el).onsubmit = async e => { e.preventDefault(); try { const r = await ACCOUNT.importRoster($('#aroster', el).value); paint(); flash($('#rmsg', el), rosterResult(r), !r.errors.length); if (!r.errors.length) $('#aroster', el).value = ''; } catch (err) { flash($('#rmsg', el), err.message, false); } };

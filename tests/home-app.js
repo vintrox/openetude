@@ -53,6 +53,36 @@ const copy = (name, port = PORT, panel = PANEL) => {
     r = await a.do('stop'); ok(r.code === 0 && r.said.running === false && !pids.some(alive), 'after stopping nothing is left running');
     ok((await ask(PORT, 'GET', '/')).status === 0 && (await ask(PANEL, 'GET', '/')).status === 0, 'and nothing answers');
 
+    // for how many people it is: what the installer and the Mac app were told. For one person the control panel has a private link, for their phone
+    const o = copy('one person', PORT + 40, PANEL + 40); all.push(o); const store = async () => (await ask(PORT + 40, 'GET', '/api/store')).json.session, panel = async () => (await ask(PANEL + 40, 'GET', '/api/status')).json;
+    r = await o.do('start'); let w = await panel(); ok(r.code === 0 && (await store()).one === 'ask' && w.one === false && w.link === '', 'nobody was asked: the first page asks'); await o.do('stop');
+    r = await o.do('start', '--several'); w = await panel(); ok(r.code === 0 && o.conf().people === 'several' && !(await store()).one && w.one === false && w.link === '', 'several people, chosen while installing'); await o.do('stop');
+    r = await o.do('only-here', '--one'); ok(r.code === 0 && o.conf().people === 'one' && o.conf().remote === false, 'one person, as the Windows installer writes it down'); await o.do('start');
+    w = await panel(); const link = w.link; ok((await store()).one === 'open' && w.one === true && /^#\/link\/[\w-]{20,}$/.test(link) && w.counts.profiles === 0, 'one person: it opens by itself: ' + JSON.stringify([w.one, w.link]));
+    r = await ask(PORT + 40, 'POST', '/api/open', {}); ok(r.status === 200 && (await panel()).counts.profiles === 1, 'and it opens');
+    await o.do('stop'); await o.do('start'); ok(o.conf().people === 'one' && (await store()).one === 'open' && (await panel()).link === link, 'it is remembered, and the link with it');
+    // removed (the Mac app does this) and installed again: it is new, asks once more, and what was practised is still there
+    ok((await o.do('status')).said.new === undefined, 'it runs, and is new all the same'); await ask(PORT + 40, 'GET', '/'); r = await o.do('remove');
+    ok(r.code === 0 && r.said.running === false && (await ask(PORT + 40, 'GET', '/')).status === 0 && fs.existsSync(path.join(o.data, 'profiles.json')) && !fs.existsSync(path.join(o.data, 'cloudflared')) && o.conf().remote === false, 'removing it: ' + (r.err || r.out).slice(0, 200));
+    r = await o.do('status'); ok(r.said.new === true && r.said.several === false, 'installed again, nobody is asked: ' + r.out);
+    r = await o.do('start', '--several'); ok(!(await store()).one && (await store()).earlier === true && (await panel()).one === false && (await panel()).link === '', 'installed again for several people');
+    r = await ask(PORT + 40, 'POST', '/api/join', { first: 'Ada', username: 'ada', password: 'ada-secret', earlier: true }); ok(r.status === 200 && !(await store()).earlier, 'the first account'); await o.do('remove'); r = await o.do('status'); ok(r.said.new === true && r.said.several === true, 'the question does not know that people have accounts: ' + r.out);
+    // asked on the first page instead (home-accounts.json): the page and the panel both know
+    fs.writeFileSync(path.join(o.data, 'profiles.json'), JSON.stringify({ users: {}, data: {} })); fs.writeFileSync(path.join(o.data, 'home-accounts.json'), JSON.stringify({ people: 'one' })); fs.writeFileSync(path.join(o.data, 'server-config.json'), JSON.stringify({ port: PORT + 40, panel_port: PANEL + 40 }));
+    await o.do('start'); ok((await store()).one === 'open' && (await panel()).one === true && (await panel()).link, 'the panel does not know what was chosen on the first page');
+    // and removed with everything; but never a folder that isn't OpenEtude's
+    r = await o.do('remove-all'); ok(r.code === 0 && !fs.existsSync(o.data) && (await ask(PORT + 40, 'GET', '/')).status === 0, 'removing it with everything: ' + (r.err || r.out).slice(0, 200));
+    const photos = path.join(tmp, 'photos'); fs.mkdirSync(photos); fs.writeFileSync(path.join(photos, 'cat.jpg'), 'x'); for (const how of ['remove', 'remove-all']) await run([path.join(HERE, 'openetude-home.py'), how], { MUSIC_TUTOR_DATA: photos }); ok(fs.readdirSync(photos).join() === 'cat.jpg', 'a folder of somebody else was changed: ' + (fs.existsSync(photos) && fs.readdirSync(photos)));
+
+    // a port that is kept back by the system: nobody answers there, and nobody may use it
+    if (!WIN) { const e = copy('kept back', PORT + 20, PANEL + 20); all.push(e); const hold = spawn(PYTHON, ['-c', `import socket,sys,time; s=socket.socket(); s.bind(('127.0.0.1',${PORT + 20})); print('held',flush=True); time.sleep(60)`]); await new Promise(r => hold.stdout.once('data', r));
+      r = await e.do('start'); ok(r.code === 0 && r.said && +new URL(r.said.url).port !== PORT + 20 && e.conf().port !== PORT + 20, 'a port that nobody may use is tried all the same: ' + (r.err || r.out).slice(0, 300));
+      // the panel is slow to answer, as on an old computer that has just woken up: no second copy, and no other address
+      const was = r.said && r.said.url, stat = async () => (await ask(e.conf().panel_port, 'GET', '/api/status')).json; s = await stat(); process.kill(s.panel_pid, 'SIGSTOP'); setTimeout(() => process.kill(s.panel_pid, 'SIGCONT'), 6500); r = await e.do('start'); const now = await stat();
+      ok(r.code === 0 && r.said.url === was && now.panel_pid === s.panel_pid && now.server.pid === s.server.pid, 'a slow answer starts a second copy: ' + JSON.stringify([was, r.said || r.err]));
+      // and whoever starts one by hand on the same profiles is told
+      const twin = spawnSync(PYTHON, [path.join(HERE, 'app', 'server.py'), String(PORT + 30)], { encoding: 'utf8', timeout: 30000, env: { ...process.env, MUSIC_TUTOR_DATA: e.data } }); ok(twin.status === 1 && /another copy is running/.test(twin.stderr + twin.stdout), 'two copies share the same profiles: ' + (twin.stderr + twin.stdout).slice(0, 300)); await e.do('stop'); hold.kill(); }
+
     // another program has the port: it moves, and stays there
     const other = net.createServer(c => c.end()).listen(PORT, '127.0.0.1'); await sleep(200);
     r = await a.do('start'); const moved = r.said && +new URL(r.said.url).port;

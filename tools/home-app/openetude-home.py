@@ -5,8 +5,16 @@ app both run this).
     panel      the same for its control panel: phones and tablets, backups, the log
     start      only start it, and print its addresses
     stop       stop it, and wait until it has ended (the installer does this before it replaces any files)
-    status     print whether it is running, and its addresses
+    status     print whether it is running, its addresses, and whether it was never started here ("new")
+    away       give it an address on the internet too, through Cloudflare: fetch Cloudflare's program unless it is there, start
+               OpenEtude, and wait for the address (the Windows installer and the Mac app do this for whoever wants it; see away.py)
+    only-here  no address on the internet any more
     reset-admin    ask for a new password for the admin account (in a window for typing)
+    remove     stop it, delete Cloudflare's program, and ask everything again when it is installed the next time; what has been practised
+               stays (the Mac app does this before it goes to the Trash; Windows has an uninstaller)
+    remove-all the same, and delete every profile and all progress
+    (--one or --several: who it is for, when it is installed. One person has no account and needs no login, see classroom.py. If nobody
+    has said, the first page asks.)
     (--with=<process number>: OpenEtude also ends when that program does, such as the Mac app when it is forced to quit)
 
 OpenEtude runs in the background, without a window, until it is stopped or the person signs out of the computer. Its
@@ -20,6 +28,7 @@ there. The answers are one line of JSON. Standard library only.
 import contextlib
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -70,16 +79,29 @@ def ports():
     return number("port", PORT), number("panel_port", PANEL_PORT)
 
 
-def ask(port, path, body=None, timeout=4):
-    """What the control panel or the app on this computer answers; None if nothing sensible does."""
+def remember(**choices):
+    """Write something down in the control panel's settings."""
+    conf = config()
+    conf.update(choices)
+    os.makedirs(DATA, exist_ok=True)
+    with open(CONFIG + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(conf, f, ensure_ascii=False, indent=1)
+    with contextlib.suppress(OSError):
+        os.chmod(CONFIG + ".tmp", 0o600)              # (one person's private link is in it)
+    os.replace(CONFIG + ".tmp", CONFIG)
+
+
+def ask(port, path, body=None, timeout=4, slow=None):
+    """What the control panel or the app on this computer answers; None if nothing sensible does. `slow` is what to return if whoever is
+    there takes too long: that is no answer yet."""
     req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path), data=None if body is None else json.dumps(body).encode(),
                                  headers={"Host": "localhost:%d" % port, "X-Music-Tutor": "1", "Content-Type": "application/json"})
     try:
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout) as r:   # nosec B310 - this computer only  # nosemgrep
             value = json.loads(r.read().decode("utf-8"))
         return value if isinstance(value, dict) else None
-    except (OSError, ValueError):
-        return None
+    except (OSError, ValueError) as e:
+        return slow if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError) else None
 
 
 def same_folder(a, b):
@@ -89,8 +111,12 @@ def same_folder(a, b):
 
 def running():
     """The control panel's status if it is ours (another copy of OpenEtude keeps its profiles elsewhere), else None."""
-    panel = ports()[1]
-    said = ask(panel, "/api/status") if taken(panel) else None
+    panel, end = ports()[1], time.time() + 30
+    said = ask(panel, "/api/status", slow="slow") if taken(panel) else None
+    while said == "slow" and time.time() < end:       # an old computer that has just woken up: it may well be ours
+        said = ask(panel, "/api/status", slow="slow")
+    if said == "slow":
+        said = None
     try:
         return said if said and said["mode"] == "home" and same_folder(said["data"]["folder"], DATA) else None
     except (KeyError, TypeError):
@@ -116,18 +142,27 @@ def taken(*some):
     return bool(answers)
 
 
+def usable(*some):
+    """Whether a program may use these ports at all: Windows keeps whole blocks of them for itself, without anybody answering there."""
+    for port in some:
+        with socket.socket() as s:
+            if not WINDOWS:                           # (elsewhere a port that was in use a moment ago would count as taken)
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(("127.0.0.1", port))
+            except OSError:
+                return False
+    return True
+
+
 def free_ports():
     """The ports to use: the ones from last time, or the next free ones. A change is written down for the control panel."""
     port, panel = ports()
     for base in [port] + [PORT - 20 * k for k in range(1, 40)]:
         want = (base, panel) if base == port else (base, base + PANEL_PORT - PORT)
-        if not taken(want[0], want[0] + 1, want[1]):
+        if not taken(want[0], want[0] + 1, want[1]) and usable(want[0], want[0] + 1, want[1]):
             if want != (port, panel):
-                conf = config()
-                conf.update(port=want[0], panel_port=want[1])
-                with open(CONFIG + ".tmp", "w", encoding="utf-8") as f:
-                    json.dump(conf, f, ensure_ascii=False, indent=1)
-                os.replace(CONFIG + ".tmp", CONFIG)
+                remember(port=want[0], panel_port=want[1])
             return want
     raise Trouble("Other programs on this computer use every address OpenEtude could run at. Restart the computer and try again.")
 
@@ -207,7 +242,46 @@ def start():
 
 def addresses():
     port, panel = ports()
-    return {"running": True, "url": "http://localhost:%d/" % port, "panel": "http://localhost:%d/" % panel}
+    return {"running": True, "url": "http://localhost:%d/" % port, "panel": "http://localhost:%d/" % panel, "remote": bool(config().get("remote"))}
+
+
+def away_from_home(on):
+    """An address on the internet, or none any more. Whatever goes wrong with it, OpenEtude runs on this computer, and tries again each
+    time it starts. What is being done is said on the way (to stderr: the answer is one line of JSON)."""
+    now = running()
+    if now:                                           # the control panel does it all
+        if bool(now["config"]["remote"]) != on:
+            if ask(ports()[1], "/api/config", {"remote": on}, timeout=60) is None:
+                raise Trouble("OpenEtude did not answer, so nothing has changed. Try again, or choose it under “Phones, backups and settings”.")
+    else:
+        remember(remote=on)
+    if not on:
+        return addresses() if now else {"running": False}
+    if not now:
+        sys.path.insert(0, APP)
+        import away
+        if not away.find(DATA):
+            print("Getting cloudflared, Cloudflare's free program for this (%d MB)..." % away.size(), file=sys.stderr, flush=True)
+            told = [0]
+
+            def say(done, whole):
+                if done * 5 // whole > told[0]:
+                    told[0] = done * 5 // whole
+                    print("   %d%%" % (told[0] * 20), file=sys.stderr, flush=True)
+            with contextlib.suppress(away.Trouble):   # (the control panel tries once more, and then says what is wrong)
+                away.get(DATA, say)
+    said, end = start(), time.time() + 60
+    print("Building the connection to Cloudflare...", file=sys.stderr, flush=True)
+    while time.time() < end:
+        now = running() or {}
+        a = now.get("access") or {}
+        if a.get("remote") or a.get("trouble"):
+            link = now.get("link") or ""              # (one person: the private link for their phone)
+            return dict(said, away=a["remote"] + link if a.get("remote") else None, trouble=None if a.get("remote") else a["trouble"], private=bool(link))
+        if a.get("getting"):
+            end = time.time() + 60
+        time.sleep(0.5)
+    return dict(said, away=None, trouble="Cloudflare hasn't given an address yet.")
 
 
 def ended(pid, secs):
@@ -259,6 +333,34 @@ def stop():
     return {"running": False}
 
 
+def remove(everything):
+    """Installed again, OpenEtude asks once more who will use it. Until then everything that has been practised stays, or nothing does."""
+    stop()
+    ours = any(os.path.exists(os.path.join(DATA, f)) for f in ("server-config.json", "profiles.json"))      # (or somebody has named a folder of something else)
+    if ours and everything:
+        shutil.rmtree(DATA)
+        return {"running": False}
+    if ours:
+        remember(remote=False)
+        shutil.rmtree(os.path.join(DATA, "cloudflared"), ignore_errors=True)
+    for f in ("starting.lock",) + (("remote-address.txt",) if ours else ()):
+        with contextlib.suppress(OSError):
+            os.remove(os.path.join(DATA, f))
+    return {"running": False}
+
+
+def accounts():
+    """Was it for several people until now? Then the box in the question is checked already."""
+    sys.path.insert(0, APP)
+    import edition
+    try:
+        with open(os.path.join(DATA, "profiles.json"), encoding="utf-8") as f:
+            users = json.load(f)["users"]
+        return bool(users) and edition.for_one(users, config().get("people")) is False
+    except (OSError, ValueError, KeyError, AttributeError):
+        return False
+
+
 def reset_admin():
     """A lost admin password: the server asks for a new one in this window. OpenEtude is stopped meanwhile, so nobody stays signed in."""
     was = running() is not None
@@ -294,14 +396,23 @@ def tell(message, wrong=True):
 
 def main():
     do = next((a for a in sys.argv[1:] if not a.startswith("-")), "")
-    if do not in ("open", "panel", "start", "stop", "status", "reset-admin"):
+    if do not in ("open", "panel", "start", "stop", "status", "away", "only-here", "reset-admin", "remove", "remove-all"):
         sys.exit(__doc__)
     try:
         if do == "reset-admin":
             sys.exit(reset_admin())
-        said = stop() if do == "stop" else start() if do != "status" else addresses() if running() else {"running": False}
+        if "--one" in sys.argv or "--several" in sys.argv:
+            remember(people="several" if "--several" in sys.argv else "one")
+        if do in ("away", "only-here"):
+            said = away_from_home(do == "away")
+        elif do.startswith("remove"):
+            said = remove(do == "remove-all")
+        elif do == "status":
+            said = addresses() if running() else {"running": False, "new": not os.path.exists(os.path.join(DATA, "starting.lock")), "several": accounts()}
+        else:
+            said = stop() if do == "stop" else start()
         if do in ("open", "panel"):
-            show(said["panel" if do == "panel" else "url"])
+            show(said["panel"] + "#access" if do == "panel" else said["url"])       # (the page that most people come for)
         if do == "stop":
             tell("OpenEtude Home isn't running any more. To practise, open it again from the Start menu.", wrong=False)
         if sys.stdout:                                # (pythonw.exe has none)

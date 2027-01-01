@@ -58,7 +58,7 @@ Var hFirewall
 !define MUI_FINISHPAGE_TEXT_LARGE
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Install ${APPNAME}"
-!define MUI_WELCOMEPAGE_TEXT "OpenEtude gives your students music lessons that listen to them play, with classes run by your teachers.$\r$\n$\r$\nThis installs OpenEtude on this computer and runs it in the background whenever the computer is on. Teachers and students use it in a web browser.$\r$\n$\r$\nYou'll need about 60 MB of disk space and an administrator account. Nothing is sent anywhere: profiles stay on this computer."
+!define MUI_WELCOMEPAGE_TEXT "OpenEtude gives your students music lessons that listen to them play, with classes run by your teachers.$\r$\n$\r$\nThis installs OpenEtude on this computer and runs it in the background whenever the computer is on. Teachers and students use it in a web browser.$\r$\n$\r$\nYou'll need about 60 MB of disk space and an administrator account. Profiles and progress stay on this computer."
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_LICENSEPAGE_TEXT_TOP "OpenEtude is free for schools, learning and teaching, but not for commercial use."
 !insertmacro MUI_PAGE_LICENSE "${STAGE}\licence.txt"

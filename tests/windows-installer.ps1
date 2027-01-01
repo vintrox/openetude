@@ -41,7 +41,9 @@ function Test-HomeApp {
   if ($Pictures) {                                     # the pages, as somebody sees them
     $p = Start-Process $HomeSetup -PassThru; Start-Sleep 5; Picture "home-1-welcome"
     foreach ($n in "2-licence") { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Picture "home-$n" }
-    [System.Windows.Forms.SendKeys]::SendWait("%a"); Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 25; Picture "home-3-finished"
+    [System.Windows.Forms.SendKeys]::SendWait("%a"); Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Picture "home-3-who"      # (not ticked: for one person)
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2; Picture "home-3b-remote"      # (not ticked, and it stays so)
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 25; Picture "home-4-finished"
     if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
   }
   Refused $HomeSetup $key
@@ -56,7 +58,9 @@ function Test-HomeApp {
   $store = Until { Ask 8790 "/api/store" } 60; Ok ($store.mode -eq "home") "double-clicking the icon starts OpenEtude"; Write-Host ("  (it answered after {0:n1} s)" -f ((Get-Date) - $t).TotalSeconds)
   $s = Ask 8798 "/api/status"; Ok ($s.host.python -eq (& $py -c "import sys; print(sys.version.split()[0])") -and $s.data.folder -eq $data -and $s.release) "with its own Python $($s.host.python), profiles in $($s.data.folder), release $($s.release)"
   Ok (-not (Ours $dir | ForEach-Object { Get-Process -Id $_.ProcessId } | Where-Object { $_.MainWindowHandle -ne 0 })) "no black window stays open"
-  Start-Sleep 12; Picture "home-4-running"
+  Ok (-not $s.config.remote -and -not $s.access.remote -and -not (Test-Path "$data\cloudflared")) "nobody chose remote connectivity: no address on the internet, and nothing was fetched for it"
+  Ok ($store.session.one -eq "ask") "installed without questions, the first page asks for how many people it is: $($store.session.one)"
+  Start-Sleep 12; Picture "home-5-running"
   Ok ($null -ne (Ask 8790 "/api/join" @{ first = "Ada"; username = "ada"; password = "ada-secret" })) "somebody makes a profile"
   $lan = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 8790, 8791, 8798 }; Ok (-not ($lan | Where-Object { $_.LocalAddress -notin "127.0.0.1", "::1" })) "only this computer can reach it: $($lan.LocalAddress -join ', ')"
 
@@ -77,12 +81,27 @@ function Test-HomeApp {
   Ok ($null -ne (Ask 8790 "/api/login" @{ username = "ada"; password = "ada-secret" })) "and the profile is still there"
 
   # stopping it from the Start menu
-  Start-Process "$menu\Stop OpenEtude Home.lnk"; $w = Until { Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "OpenEtude Home" } } 30; Ok $w "the Start menu's Stop says that it has stopped"; Picture "home-5-stopped"
+  Start-Process "$menu\Stop OpenEtude Home.lnk"; $w = Until { Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "OpenEtude Home" } } 30; Ok $w "the Start menu's Stop says that it has stopped"; Picture "home-6-stopped"
   Ok ($null -eq (Ask 8790 "/api/store")) "and it has"; if ($w) { $w | Stop-Process -Force }; Ok (Until { -not (Ours $dir) } 10) "nothing is left running"
 
   & $py $run start | Out-Null; Start-Process "$dir\Uninstall.exe" "/S"; Ok (Until { -not (Test-Path $key) -and -not (Test-Path $dir) } 60) "uninstalling a running copy removes the program: $(if (Test-Path $dir) { (Get-ChildItem $dir -Recurse -File | Select-Object -First 5 -ExpandProperty FullName) -join ', ' })"
   Ok (-not (Test-Path $menu) -and (Test-Path "$data\profiles.json")) "and its Start-menu items, but no profile"
   Remove-Item -Recurse -Force $data
+
+  # with remote connectivity. A stand-in plays Cloudflare's program, so nothing here is opened to the internet.
+  $play = "$env:TEMP\cloudflared-stand-in.cmd"; Set-Content $play "@echo off`r`necho INF ^|  https://made-up-words-7.trycloudflare.com  ^|`r`nping -n 900 127.0.0.1 >nul"; $env:MUSIC_TUTOR_CLOUDFLARED = $play
+  try {
+    Ok ((Run $HomeSetup "/S /MULTI") -eq 0 -and (Get-Content "$data\server-config.json" -Raw | ConvertFrom-Json).people -eq "several") "for several people, without questions"
+    Start-Process "$dir\Uninstall.exe" "/S"; Ok (Until { -not (Test-Path $key) -and -not (Test-Path $dir) } 60) "and away with it"; if (Test-Path $data) { Remove-Item -Recurse -Force $data }
+    Ok ((Run $HomeSetup "/S /AWAY") -eq 0) "the installer runs without questions with remote connectivity, too"
+    $s = Until { $x = Ask 8798 "/api/status"; if ($x.access.remote) { $x } } 60; Ok ($s.config.remote -and $s.access.remote -eq "https://made-up-words-7.trycloudflare.com/") "OpenEtude runs, and the control panel shows the address: $($s.access.remote) $($s.access.trouble)"
+    Ok ((Get-Content "$data\remote-address.txt" -TotalCount 1) -eq "https://made-up-words-7.trycloudflare.com") "the installer finds it where it reads it for its last page"
+    Ok ((Run $HomeSetup "/S") -eq 0) "an update that doesn't mention it"; & $py $run start | Out-Null
+    $s = Until { $x = Ask 8798 "/api/status"; if ($x.access.remote) { $x } } 60; Ok $s.config.remote "keeps what was chosen"
+    $s = Ask 8798 "/api/config" @{ remote = $false }; Ok (Until { $x = Ask 8798 "/api/status"; $x.server.answering -and -not $x.config.remote -and -not $x.access.remote } 30) "and it can be switched off in the control panel"
+    New-Item -ItemType Directory -Force "$data\cloudflared\1" | Out-Null; Set-Content "$data\cloudflared\1\cloudflared.exe" "x"
+    Start-Process "$dir\Uninstall.exe" "/S"; Ok (Until { -not (Test-Path $key) -and -not (Test-Path $dir) } 60) "uninstalling works as before"; Ok (-not (Test-Path "$data\cloudflared")) "and takes Cloudflare's program with it"
+  } finally { Remove-Item Env:MUSIC_TUTOR_CLOUDFLARED; Remove-Item -Force $play; if (Test-Path $data) { Remove-Item -Recurse -Force $data } }
 }
 
 function Test-Classroom {

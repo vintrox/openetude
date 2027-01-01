@@ -1,16 +1,31 @@
-Instrument samples in this folder
+Instrument sounds in this folder
 
-Source: "FluidR3_GM" soundfont by Frank Wen, as converted to individual notes in
-midi-js-soundfonts by Benjamin Gleitzman (https://github.com/gleitz/midi-js-soundfonts).
-Licence: Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
+All of them are recordings of real instruments, given away for free by the people who made them.
+Each folder holds every third note of one instrument, named by MIDI note number; the app plays the notes in between by shifting the
+nearest recording by half a step. drum holds three strokes on a snare drum: soft, middling and hard.
 
-Each folder holds every third note of one instrument's range, named by MIDI note number;
-the app plays the notes in between by shifting the nearest sample slightly.
+What was changed for OpenEtude: single notes were cut out, made mono, tuned, brought to one loudness, evened out in tone, trimmed or
+continued to the length needed and saved as MP3. Where nobody had recorded a note, the nearest one was moved there.
 
-Folder -> soundfont instrument
-piano -> acoustic_grand_piano     guitar -> acoustic_guitar_nylon   violin -> violin
-viola -> viola                    cello -> cello                    bass -> contrabass
-flute -> flute                    clarinet -> clarinet              oboe -> oboe
-trumpet -> trumpet                horn -> french_horn               trombone -> trombone
-tuba -> tuba                      mallets -> xylophone
-bassoon -> bassoon                timpani -> timpani
+piano
+  Salamander Grand Piano (a Yamaha C5) by Alexander Holm. https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html
+  Single notes from https://github.com/Tonejs/audio
+  Licence: Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/
+
+violin, bass, flute, oboe, clarinet, bassoon, trumpet, horn, trombone, tuba, timpani, drum,
+mallets (a xylophone; a marimba for the lowest four)
+  VSCO 2 Community Edition by Versilian Studios, recorded by Sam Gossner and Simon Dalzell, cut by Elan Hickler (Soundemote).
+  https://github.com/sgossner/VSCO-2-CE
+  Licence: Creative Commons CC0 1.0 (no rights reserved), https://creativecommons.org/publicdomain/zero/1.0/
+
+viola, cello
+  Musical Instrument Samples by the Electronic Music Studios. https://theremin.music.uiowa.edu/MIS.html
+  Terms: they "may be downloaded and used for any projects, without restrictions".
+
+guitar
+  Spanish classical guitar, recorded for the FreePats project. https://freepats.zenvoid.org/Guitar/acoustic-guitar.html
+  Licence: Creative Commons CC0 1.0 (no rights reserved), https://creativecommons.org/publicdomain/zero/1.0/
+
+eguitar
+  Electric Guitar FSBS (jazz), recorded for the FreePats project. https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html
+  Licence: Creative Commons CC0 1.0 (no rights reserved), https://creativecommons.org/publicdomain/zero/1.0/

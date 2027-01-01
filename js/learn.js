@@ -159,7 +159,7 @@ const TUTOR = (() => {
     } else if (INSTRUMENTS.of(track).gen) {
       const I = INSTRUMENTS.of(track), kn = () => [...new Set(I.known(u))];
       out.push(() => C.noteQ(I.clef, rnd(kn()).replace(/[#b]/, '')));
-      out.push(() => { const n = rnd(kn()), m = M.parse(n).midi, right = I.fingering(m), wrong = [...new Set(kn().map(x => I.fingering(M.parse(x).midi)).filter(f => f !== right))];
+      out.push(() => { const n = rnd(kn()), m = M.parse(n).midi, right = I.fingering(m, n), wrong = [...new Set(kn().filter(x => !(I.makes && I.makes(m, M.parse(x).midi))).map(x => I.fingering(M.parse(x).midi, x)).filter(f => f !== right))];
         return wrong.length >= 2 ? mc(`How is ${M.pretty(n).replace(/\d/, '')} (shown here) played?`, right, shuffle(wrong).slice(0, 3), `${M.pretty(n)}: ${right}.`, R.staff({ clef: I.clef, notes: [{ name: n, dur: 'w' }], width: 170 })) : C.noteQ(I.clef, n.replace(/[#b]/, '')); });
       if (u >= 2) out.push(() => C.beatsQ(rnd(['w', 'h', 'q', ...(u >= 4 ? ['e'] : []), ...(u >= 8 ? ['h.', 'q.'] : [])])));
       if (u >= 8) out.push(() => C.keySigQ(rnd([-3, -2, -1, 1, 2]), false, I.clef === 'alto' ? 'alto' : I.clef === 'bass' ? 'bass' : 'treble'));

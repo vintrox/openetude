@@ -101,7 +101,7 @@ const EXTRAS = (() => {
         const b = JSON.parse(await f.text());
         if (!b || b.app !== 'music-tutor' || !b.data || typeof b.data !== 'object' || Array.isArray(b.data)) throw new Error('not an OpenEtude backup');
         const n = Object.keys(b.data.progress || {}).length, who = ACCOUNT.current();
-        if (!confirm(`Replace ${who.first}'s current progress with this backup?\n\nBackup of “${b.first || b.username || 'unknown'}”, saved ${String(b.saved || '').slice(0, 10) || 'on an unknown date'}, with results for ${n} lesson${n === 1 ? '' : 's'}.\n\nThe progress on screen now will be overwritten.`)) return;
+        if (!confirm(`Replace ${who.first ? who.first + "'s" : 'the'} current progress with this backup?\n\nBackup of “${b.first || b.username || 'unknown'}”, saved ${String(b.saved || '').slice(0, 10) || 'on an unknown date'}, with results for ${n} lesson${n === 1 ? '' : 's'}.\n\nThe progress on screen now will be overwritten.`)) return;
         DB.setItem(ACCOUNT.key(), JSON.stringify(restored(b.data)));
         ctx.onRestore();
       } catch (err) { msg(`That file could not be restored (${err.message}).`, true); }
@@ -133,7 +133,7 @@ const EXTRAS = (() => {
     $('#sgo', el).onclick = async () => {
       steps.innerHTML = '';
       const out = { date: TUTOR.today() }, problems = [];
-      try { if (!Sound.micOn()) await startAudio(); } catch (err) { li(`<b>Microphone:</b> could not be opened (${err.name || err}). Allow microphone access for this page and try again.`); return; }
+      try { if (!Sound.micOn()) await startAudio(); } catch (err) { li(`<b>Microphone:</b> could not be opened. ${Sound.whyNot(err)}`); return; }
       li(`<b>Input:</b> ${esc(Sound.inputLabel || 'default microphone')}.`);
       const a = li('<b>Room noise:</b> stay silent for three seconds…');
       const quiet = await sample(3000, 100), noise = quiet.reduce((x, y) => x + y, 0) / quiet.length;
@@ -206,7 +206,7 @@ const EXTRAS = (() => {
     const tracks = Object.keys(ctx.tracks).filter(t => ctx.lessons.some(l => l.track === t && prog[l.id]) || PLACEMENT.at(t));
     const hist = s.history || [];
     const H1 = ctx.compact ? 'h3' : 'h1', H2 = ctx.compact ? 'h4' : 'h2';
-    return `<${H1}>Practice summary — ${esc(who.first)}</${H1}><p class="muted">OpenEtude · ${TUTOR.today()}</p>
+    return `<${H1}>Practice summary${who.first ? ' — ' + esc(who.first) : ''}</${H1}><p class="muted">OpenEtude · ${TUTOR.today()}</p>
       <table class="plain"><tr><th>Last 7 days</th><td>${w.min} minutes on ${w.days} day${w.days === 1 ? '' : 's'} (goal: ${g.min} minutes, ${g.days} days)</td></tr><tr><th>Last 30 days</th><td>${Math.round(m30)} minutes on ${d30} day${d30 === 1 ? '' : 's'}</td></tr></table>
       ${tracks.length ? tracks.map(t => { const ls = ctx.lessons.filter(l => l.track === t), passed = ls.filter(l => (prog[l.id] || {}).best >= 70), here = PLACEMENT.at(t), next = ls.slice(here ? here.before.length : 0).find(l => !((prog[l.id] || {}).best >= 70)) || ls.find(l => !((prog[l.id] || {}).best >= 70));
         const noEar = passed.filter(l => num(prog[l.id].left) > 0).length, out = n => `${n} listening question${n === 1 ? '' : 's'} left out`;

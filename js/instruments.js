@@ -97,10 +97,10 @@ const INSTRUMENTS = (() => {
     // where a note is played in first position: { string, semi (half steps above the open string), finger 0–4, text }
     place(midi) { const st = this.stringOf(midi); if (!st) return null; const semi = midi - st.midi; return semi > this.span ? null : { string: st.name, semi, finger: this.fingerNum[semi], text: this.fingerText[semi] }; },
     // Above first position, on the highest string. Violinists and violists count positions by letters: a note n letters above the
-    // open string is played by finger n − p + 1 in position p, whatever the key. A note is given here in an odd-numbered position.
+    // open string is played by finger n − p + 1 in position p, whatever the key. A note is given here in an odd-numbered position. (D sharp and E flat are different letters, so the name matters.)
     highSpan: 24,
-    high(midi) { const st = this.strings[this.strings.length - 1], semi = midi - st.midi; if (semi <= this.span || semi > this.highSpan) return null;
-      const n = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6][semi % 12] + 7 * Math.floor(semi / 12), p = Math.max(3, 2 * Math.floor((n - 1) / 2) - 1);
+    high(midi, name) { const st = this.strings[this.strings.length - 1], semi = midi - st.midi; if (semi <= this.span || semi > this.highSpan) return null;
+      const n = name ? M.parse(name).step - M.parse(M.midiName(st.midi)).step : [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6][semi % 12] + 7 * Math.floor(semi / 12), p = Math.max(3, 2 * Math.floor((n - 1) / 2) - 1);
       return { string: st.name, semi, ...this.inPosition(st.name, p, n - p + 1) }; },
     inPosition(string, pos, finger) { return { string, pos, finger, text: `${ORDINAL[pos]} position, ${ORDINAL[finger]} finger` }; },
     // the finger for a spelled note on a named string in a position, and how many half steps up the string it lies
@@ -108,7 +108,7 @@ const INSTRUMENTS = (() => {
       return finger >= 1 && finger <= 4 ? { ...this.inPosition(string, pos, finger), semi: p.midi - st.midi, at: [this.strings.indexOf(st), p.midi - st.midi] } : null; },
     posRows: { 2: '1st', 4: '2nd', 5: '3rd', 7: '4th', 9: '5th', 11: '6th', 12: '7th', 14: '8th', 16: '9th', 17: '10th', 19: '11th', 21: '12th', 23: '13th' },
     reaches(m) { return !!(this.place(m) || this.high(m)); },
-    where(n) { if (n.spot) return n.spot; const p = this.place(n.midi), h = p ? null : this.high(n.midi); return p ? (p.semi ? `${p.string} string, ${p.text}` : `open ${p.string} string`) : h ? `${h.string} string, ${h.text}` : ''; },
+    where(n) { if (n.spot) return n.spot; const p = this.place(n.midi), h = p ? null : this.high(n.midi, n.spelled || n.name); return p ? (p.semi ? `${p.string} string, ${p.text}` : `open ${p.string} string`) : h ? `${h.string} string, ${h.text}` : ''; },
     // Fingerboard chart, seen as the player sees it: scroll at the top, G string on the left.
     //   o: { cur: [midi] highlighted, dots: [midi] shown with finger numbers, alt: [[string index, half steps]] extra highlighted places, labels,
     //        span: how many half steps up the string to show (more than first position: the rows are then named by position),

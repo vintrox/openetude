@@ -2,7 +2,7 @@
 const App = (() => {
   const $ = (s, el = document) => el.querySelector(s);
   // The tracks: reading, plus every instrument that has a course (see instruments.js).
-  const TR = { reading: { name: 'Reading Sheet Music', icon: '🎼' }, ear: { name: 'Ear Training', icon: '👂' }, theory: { name: 'Music Theory', icon: '📐' }, perform: { name: 'Performing and Auditions', icon: '🎤' } };
+  const TR = { reading: { name: 'Reading Sheet Music', icon: '🎼' }, ear: { name: 'Ear Training', icon: '👂' }, theory: { name: 'Music Theory', icon: '📐' }, perform: { name: 'Preparing for an Audition/\u200bPerformance', icon: '🎤' } };      // \u200b: a line may break here, or the name is too wide for a small phone
   const NAMING = ['reading', 'ear', 'theory', 'perform'];   // courses that need no instrument: a line of notes is answered by naming each one
   INSTRUMENTS.list().filter(d => d.course).forEach(d => (TR[d.id] = { name: d.name, icon: d.icon }));
   const TRACKS = Object.keys(TR);
@@ -192,7 +192,7 @@ const App = (() => {
   function flagWire(box, after) {
     const row = document.createElement('div');
     row.className = 'flagrow';
-    row.innerHTML = `<button class="btn ghost small" id="flag" title="Saves this example so detection can be improved">🚩 The app got that wrong</button><span class="muted" id="flagmsg"></span>${store.get().setup ? '' : ' <a class="muted inputlink" href="#/input" target="_blank">First time? Run the one-minute set-up check</a>'}`;
+    row.innerHTML = `<button class="btn ghost small" id="flag" title="Keeps this example under Input, for a problem report">🚩 The app got that wrong</button><span class="muted" id="flagmsg"></span>${store.get().setup ? '' : ' <a class="muted inputlink" href="#/input" target="_blank">First time? Run the one-minute set-up check</a>'}`;
     after.after(row);
     $('#flag', row).onclick = () => {
       const said = ($('#fb', box) || {}).innerText || '';
@@ -246,7 +246,7 @@ const App = (() => {
       } catch (err) {
         const fb = $('#fb', box);
         fb.className = 'fb bad';
-        fb.innerHTML = `Couldn't open the microphone (${err.name || err}). Allow microphone access for this page in your browser, or click the on-screen ${I.inputName} instead.`;
+        fb.innerHTML = `Couldn't open the microphone. ${Sound.whyNot(err)} Or click the on-screen ${I.inputName} instead.`;
       }
     };
   }
@@ -287,7 +287,7 @@ const App = (() => {
       if (INSTRUMENTS.has(it.kind === 'mc' ? voiceId : it.inst)) { Sound.instrument = def.voice; Sound.useSamples(def.id); }
       else if (it.inst === 'tap') Sound.instrument = INSTRUMENTS.has(opt.track) && INSTRUMENTS.of(opt.track).rhythmOnly ? 'drum' : 'piano';
       const naming = it.kind === 'play' && NAMING.includes(opt.track), sounds = naming || it.kind === 'place' || (it.kind === 'mc' && it.hear && !it.audio);
-      el.innerHTML = `<div class="progress"><span>${test ? 'Question' : 'Exercise'} ${i + 1} of ${items.length}</span><div class="bar"><i style="width:${(i / items.length) * 100}%"></i></div>${sounds ? '<button type="button" class="nsound" id="nsound"></button>' : ''}</div><div class="item"></div>`;
+      el.innerHTML = `<div class="progress"${it.watch ? ' hidden' : ''}><span>${test ? 'Question' : 'Exercise'} ${i + 1} of ${items.length}</span><div class="bar"><i style="width:${(i / items.length) * 100}%"></i></div>${sounds ? '<button type="button" class="nsound" id="nsound"></button>' : ''}</div><div class="item"></div>`;
       if (mayDrop && store.get().noEar) { const b = document.createElement('button'); b.type = 'button'; b.className = 'nsound'; b.textContent = '👂 Listening questions off'; b.title = 'Ask listening questions again, from the next set on'; b.onclick = () => { store.set({ ...store.get(), noEar: false }); b.textContent = '👂 Back on from the next set'; b.disabled = true; }; $('.progress', el).append(b); }
       if (sounds) { const b = $('#nsound', el), draw = () => { b.textContent = soundOn() ? '🔊 Note sounds on' : '🔇 Note sounds off'; b.setAttribute('aria-pressed', soundOn()); }; b.title = 'Play each note as you name it'; b.onclick = () => { store.set({ ...store.get(), noteSound: !soundOn() }); if (!soundOn()) quiet(); draw(); }; draw(); }
       (naming ? nameItem : KINDS[it.kind] || playItem)($('.item', el), it);
@@ -497,9 +497,9 @@ const App = (() => {
     function timedItem(box, it) {
       const I = INSTRUMENTS.of(it.inst), g = I.strums, tapOnly = !it.pitch, two = !!it.lh, strum = g && tapOnly;
       const rhEv = it.seq.filter(x => !x.bar).map((e, k) => ({ ...e, k, hand: 'R' }));
-      const lhEv = two ? it.lh.filter(x => !x.bar).map((e, k) => ({ ...e, k: rhEv.length + k, hand: 'L' })) : [];
+      const lhEv = two ? it.lh.filter(x => !x.bar).map((e, k) => ({ ...e, k: rhEv.length + k, hand: 'L', same: rhEv.some(r => !r.rest && !r.tied && r.midi === e.midi && Math.abs(r.at - e.at) < 1e-6) })) : [];      // same: both staves show one key, and it is pressed once
       const events = [...rhEv, ...lhEv].sort((a, b) => a.at - b.at || a.k - b.k);
-      const exp = events.filter(e => !e.rest && !e.tied);      // a tied note is held over, not played again
+      const exp = events.filter(e => !e.rest && !e.tied && !e.same);      // a tied note is held over, not played again
       const clef = it.clef || (it.pitch ? I.clefFor(exp) : 'none');      // 'none': a rhythm to tap has no pitches
       const showFing = !test && !it.byEar && !it.vanish, fin = e => (showFing ? e.finger : null);     // suggested fingering: practice only
       const lat = src => { const L = store.get().lat || {}; return src === 'mic' ? (L.mic != null ? L.mic : 45) : (L[src] || 0); };
@@ -557,13 +557,16 @@ const App = (() => {
         const lineClef = ln => { if (!it.autoClef) return clef; const ms = ln.filter(x => x.midi != null).map(x => x.midi); return ms.reduce((a, m) => a + m, 0) / (ms.length || 1) >= 60 ? 'treble' : 'bass'; };
         scoreHtml = lines.map((ln, li) => `<div class="scroll">${strum ? R.strumSeq(ln.map(x => (x.bar ? x : { ...x, count: x.label })))
           : it.pitch && I.seqLine ? I.seqLine(ln, fin, { ...it, first: li === 0 })
-          : R.staff({ clef: lineClef(ln), keySig: it.keySig, time: li === 0 ? it.time : null, gap: 38, beam: /\/8$/.test(it.time || '') ? 1.5 : 1,
+          : R.staff({ clef: lineClef(ln), keySig: it.keySig, time: li === 0 ? it.time : null, gap: 38, beam: it.time === '7/8' ? [1, 1, 1.5] : /\/8$/.test(it.time || '') ? 1.5 : 1,
             notes: ln.map(x => (x.bar ? x : x.rest ? { rest: true, dur: x.dur, i: x.i, label: x.label } : { name: it.pitch ? x.spelled : 'B4', names: it.pitch ? x.names : undefined, dur: x.dur, i: x.i, label: x.label, slur: x.slur, stacc: ex && ex.type === 'staccato', tied: x.tied, tieOn: x.tieOn, finger: it.pitch ? fin(x) : null })) })}</div>`).join('');
       }
 
       const loopRow = it.loopOf ? '<p class="phase">🔁 Looping: it restarts after each pass until you press Stop. <button class="btn ghost" id="unloop">← Back to the whole exercise</button></p>'
         : !test && nBars > 1 && !it.byEar ? `<p class="looprow muted">Loop a tricky spot: bars <select id="la" aria-label="First bar to loop">${Array.from({ length: nBars }, (_, n) => `<option>${n + 1}</option>`).join('')}</select> to <select id="lb" aria-label="Last bar to loop">${Array.from({ length: nBars }, (_, n) => `<option ${n === Math.min(1, nBars - 1) ? 'selected' : ''}>${n + 1}</option>`).join('')}</select> <button class="btn ghost" id="loopgo">🔁 Loop these bars</button></p>` : '';
-      box.innerHTML = `<h3>${it.title}</h3><p class="muted">${it.prompt}</p>
+      box.innerHTML = it.watch ? `<div class="watching"><div class="transport"><button type="button" class="btn" id="go">▶ Play it</button><label class="chk">Tempo <select id="rate"><option value="0.6">Slow</option><option value="0.8" selected>Medium</option><option value="1">Full</option></select></label>
+          <span class="muted" id="bpm"></span><span class="grow"></span><span class="beat" id="beat"></span><span class="count" id="count"></span></div>
+        ${it.pitch ? '<div class="scroll" id="diagram"></div>' : ''}<div class="score" id="score">${scoreHtml}</div><div class="fb" id="fb"></div><button type="button" class="btn ghost" id="more" hidden></button></div>`
+        : `<h3>${it.title}</h3><p class="muted">${it.prompt}</p>
         ${it.over ? `<p class="over">Chords: <b>${it.over}</b></p>` : ''}
         ${ex ? `<p class="phase">Play it <b>${EXN[ex.type]}</b>. How hard and how long you press each key is graded when you play from a USB/MIDI keyboard.</p>` : ''}
         ${two && !Sound.midiInputs().length ? '<p class="phase">Both hands at once can only be graded from a USB/MIDI keyboard (see 🔌 Input). The microphone hears one note at a time, so without one, use this to play along with “Listen first” and take your grade from the single-hand exercises.</p>' : ''}
@@ -594,11 +597,13 @@ const App = (() => {
         const list = (evs || []).filter(e => e.midi != null).flatMap(whole), show = !test && !it.byEar && !it.vanish;
         $('#diagram', box).innerHTML = I.diagram({ all: exp.flatMap(whole), cur: show ? list.filter((e, k) => list.findIndex(x => x.midi === e.midi && x.s === e.s) === k) : [], labels: !test });
       };
+      // On the warm-up page the picture stands above the music: as high as its highest note needs from the start, so that the music never jumps, and beside it on a low screen (.tall).
+      const steady = () => { const d = $('#diagram', box); if (!d) return; d.style.minHeight = ''; let h = 0; exp.filter((e, k) => exp.findIndex(x => x.midi === e.midi) === k).forEach(e => { diagram([e]); h = Math.max(h, d.offsetHeight); }); d.style.minHeight = `${h}px`; d.parentNode.classList.toggle('tall', h > 130); diagram(null); };
       const where = e => `${two ? (e.hand === 'L' ? 'left hand, ' : 'right hand, ') : ''}bar ${Math.floor(e.at / it.barLen + 1e-6) + 1}, count ${e.count}`;
       const unveil = () => { const s = $('#score', box); if (s) s.classList.remove('veiled'); marks.forEach(m => m && m.classList.remove('gone')); const n = $('#earnote', box); if (n) n.hidden = true; };
 
       const showPhase = () => { const el = $('#phase', box); if (el) el.innerHTML = phase === 'slow' ? '<b>Step 1 of 2 — slower run-through (not scored).</b> Reach 70% to open the scored run at full tempo.' : '<b>Step 2 of 2 — scored run at full tempo.</b> Two attempts; the better one counts.'; };
-      function stop() { if (run && run.kind === 'run' && !looping && box._recDone) box._recDone(); clearTimeout(loopTimer); cancelAnimationFrame(raf); Sound.metro.stop(); run = null; $('#count', box) && ($('#count', box).textContent = ''); $('#go', box) && ($('#go', box).textContent = attempts ? '● Try again' : '● Start'); }
+      function stop() { if (run && run.kind === 'run' && !looping && box._recDone) box._recDone(); clearTimeout(loopTimer); cancelAnimationFrame(raf); Sound.metro.stop(); run = null; $('#count', box) && ($('#count', box).textContent = ''); $('#go', box) && ($('#go', box).textContent = it.watch ? '▶ Play it again' : attempts ? '● Try again' : '● Start'); }
       stopTimed = () => { looping = false; stop(); };
 
       function begin(kind) {
@@ -611,12 +616,13 @@ const App = (() => {
             inst: it.inst, backing: bkNow() && bkNow() !== 'acc' && bkNow() !== 'duet' ? { bass: bkNow() === 'bass', roots } : null,
             notes: [...(kind === 'demo' ? exp.flatMap(e => (it.pitch ? whole(e).map(n => ({ midi: n.midi, at: e.at, len: e.hold || e.beats })) : [{ midi: 83, at: e.at, len: 0.2 }])) : []), ...(bkNow() === 'acc' ? acc : bkNow() === 'duet' ? duet : []), ...(it.accomp && kind !== 'cal' ? it.accomp : [])] };
         $('#go', box).textContent = '■ Stop'; more.hidden = true;
+        if (it.watch) steady();      // (the phone may have been turned since)
         box.querySelectorAll('#score .scroll').forEach(s => (s.scrollLeft = 0));      // a line wider than a phone: back to its first note
         feedback(box, '', cal ? 'Calibrating: tap, clap or play exactly on each of the 8 clicks…' : kind === 'demo' ? (it.byEar ? 'Listen…' : 'Listen and follow the highlighted notes.') : '');
         const sung = exp.filter(e => e.midi != null), quickest = it.pitch && !cal && sung.length ? (Math.min(...sung.map(e => e.beats)) * 60) / o.bpm : null;
         Sound.setPace(quickest, quickest ? M.freq(Math.min(...sung.flatMap(whole).map(e => e.midi)) + (I.transpose || 0)) : 0);
         Sound.metro.start(o).then(m => { run = { kind, m, inputs: [], total: o.totalBeats, countIn: o.countIn }; loop();
-          reveal($('#score svg', box), kind === 'demo' ? null : $('#tapbtn', box)); });      // the first line of the music, and the button to tap on (now that the count, which can take a line of its own, is there)
+          if (it.watch) reveal($('#diagram', box) || $('#score svg', box), $('.transport', box), $('#score svg', box)); else reveal($('#score svg', box), kind === 'demo' ? null : $('#tapbtn', box)); });      // the first line of the music, and the button to tap on (now that the count, which can take a line of its own, is there)
       }
       let lastPulse = null;
       function loop() {
@@ -769,6 +775,8 @@ const App = (() => {
         offerMore(); offer(box);
       }
 
+      const bkNow = () => { const v = $('#bk', box) ? $('#bk', box).value : ''; return (v === 'acc' && !acc.length) || (v === 'duet' && !duet.length) ? '' : v === 'bass' && !roots.length ? 'drums' : v; };
+      if (it.watch) { $('#go', box).onclick = () => (run ? stop() : begin('demo')); $('#rate', box).onchange = e => { rate = +e.target.value; showBpm(); }; showBpm(); steady(); return; }      // only shown and played: nothing listens
       active = (midi, cents, src) => {
         if (!it.pitch) return;
         const now = performance.now();
@@ -797,7 +805,6 @@ const App = (() => {
       $('#cal', box).onclick = () => begin('cal');
       Sound.setClickVolume(+$('#cvol', box).value);
       $('#cvol', box).oninput = e => { Sound.setClickVolume(+e.target.value); store.set({ ...store.get(), clickVol: +e.target.value }); };
-      const bkNow = () => { const v = $('#bk', box) ? $('#bk', box).value : ''; return (v === 'acc' && !acc.length) || (v === 'duet' && !duet.length) ? '' : v === 'bass' && !roots.length ? 'drums' : v; };
       { const want = store.get().backing || ''; $('#bk', box).value = (want === 'acc' && !acc.length) || (want === 'duet' && !duet.length) ? '' : want === 'bass' && !roots.length ? 'drums' : want; }
       $('#bknote', box).hidden = !bkNow();
       $('#bk', box).onchange = e => { store.set({ ...store.get(), backing: e.target.value }); $('#bknote', box).hidden = !e.target.value; };
@@ -1211,7 +1218,7 @@ const App = (() => {
     crumbs([]);
     const note = welcome ? `<div class="fb good">${welcome}</div>` : '';
     welcome = '';
-    app().innerHTML = note + `<section class="hero"><h1>What would you like to learn today, ${escHtml(ACCOUNT.current().first)}?</h1>
+    app().innerHTML = note + `<section class="hero"><h1>What would you like to learn today${ACCOUNT.current().first ? ', ' + escHtml(ACCOUNT.current().first) : ''}?</h1>
       <p>Lessons from your very first note to an audition for a music college, each ending in a graded test.</p>
       <div class="cards">${homeCards()}</div></section>` + todayPanel();
     document.querySelectorAll('[data-plan]').forEach(a => (a.onclick = e => { e.preventDefault(); store.set({ ...store.get(), lastTrack: a.dataset.plan }); viewHome(); }));
@@ -1224,7 +1231,7 @@ const App = (() => {
   const newHere = () => { const s = legible(); return !!s && !TOUR.on() && !s.tour && !['progress', 'practice', 'log', 'placed', 'tunes', 'music'].some(k => s[k] && Object.keys(s[k]).length); };
   function showAround(at) {
     const me = ACCOUNT.current(), key = ACCOUNT.key(), school = ACCOUNT.classroom();
-    const about = () => { const mine = TRACKS.filter(t => mayUse(t) && shown(t).length), track = mine.find(t => !OPEN(t)) || mine[0], L = track && nextOf(shown(track), LESSONS.filter(l => l.track === track)); return { first: me.first, school, teacher: teaching(), inClass: inClass(), picked: !!(track && inClass() && pickOf(track)), classes: ACCOUNT.classes().length, students: teaching() ? ACCOUNT.studentsOf(me.username).length : 0, invites: school && ACCOUNT.invitesOn(), placement: PLACEMENT.offered(),
+    const about = () => { const mine = TRACKS.filter(t => mayUse(t) && shown(t).length), track = mine.find(t => !OPEN(t)) || mine[0], L = track && nextOf(shown(track), LESSONS.filter(l => l.track === track)); return { first: me.first, alone: ACCOUNT.alone(), school, teacher: teaching(), inClass: inClass(), picked: !!(track && inClass() && pickOf(track)), classes: ACCOUNT.classes().length, students: teaching() ? ACCOUNT.studentsOf(me.username).length : 0, invites: school && ACCOUNT.invitesOn(), placement: PLACEMENT.offered(),
       instruments: INSTRUMENTS.list().filter(d => d.course && mayUse(d.id)).length, course: track && { id: track, name: TR[track].name, open: OPEN(track) }, lesson: L && L.id }; };
     TOUR.start(about, () => { const s = legible(); if (s && ACCOUNT.key() === key) store.set({ ...s, tour: TUTOR.today() }); }, at);      // (kept for the person it was shown to, and for nobody who has signed in since)
   }
@@ -1235,9 +1242,9 @@ const App = (() => {
       mayUse('ear') && `<a class="card" href="#/track/ear"><span class="icon">👂</span><h2>Train your ear</h2><p>Tell high from low, steps from skips and major from minor, find the home note, name the instrument that is playing, and write down what you hear.</p></a>`,
       mayUse('theory') && `<a class="card" href="#/track/theory"><span class="icon">📐</span><h2>Understand music theory</h2><p>Scales, intervals, keys, chords and form — how music is put together, for any instrument, and where it comes from.</p></a>`,
       ACCOUNT.allowed() && instruments.length === 1 ? `<a class="card" href="#/track/${instruments[0].id}"><span class="icon">${instruments[0].icon}</span><h2>${instruments[0].name}</h2><p>${instruments[0].blurb}</p></a>` : instruments.length && `<a class="card" href="#/instrument"><span class="icon">🎶</span><h2>Play an instrument</h2><p>${ACCOUNT.allowed() ? instruments.map(d => d.name).join(', ') + ' — with the app listening as you play.' : 'Piano, guitar, or an orchestral instrument — strings, woodwind, brass or percussion — with the app listening as you play.'}</p></a>`,
-      mayUse('perform') && `<a class="card" href="#/track/perform"><span class="icon">🎤</span><h2>Perform and audition</h2><p>How to practise, learn by heart, stay calm on a stage, play with others, and prepare for an audition.</p></a>`,
+      mayUse('perform') && `<a class="card" href="#/track/perform"><span class="icon">🎤</span><h2>Prepare for an audition/<wbr>performance</h2><p>Learn by heart, stay calm on a stage, play with others, choose your pieces, and know what to do on the day.</p></a>`,
       TRACKS.some(mayUse) && `<a class="card" href="#/practice"><span class="icon">🎲</span><h2>Practice room</h2><p>New exercises every time: melodies, rhythms, listening and note reading, for any course. You can also bring your own tune.</p></a>`,
-      `<a class="card" href="#/music"><span class="icon">🎵</span><h2>My music</h2><p>Write your own pieces, see them on a staff, hear them played back, and keep or share them.</p></a>`,
+      `<a class="card" href="#/music"><span class="icon">🎵</span><h2>My music</h2><p>Write your own pieces, see them on a staff, hear them played back, and keep them${ACCOUNT.classroom() ? ' or share them' : ''}.</p></a>`,
     ].filter(Boolean);
     return cards.length ? cards.join('') : '<p>No lessons are available yet.</p>';
   }
@@ -1265,7 +1272,7 @@ const App = (() => {
   const PASS = 70;
   // Mastery: an A (90%+) on two days in a row. Once earned it is kept. Records saved before A-days were tracked
   // count their latest attempt if it was an A.
-  const aDaysOf = p => (p ? p.aDays || (p.last >= 90 && p.date ? [p.date] : []) : []);
+  const aDaysOf = p => (!p ? [] : Array.isArray(p.aDays) ? p.aDays.slice(-30) : p.last >= 90 && p.date ? [p.date] : []);      // (never more than are kept: a teacher's page reads this in saves that a student may have edited)
   const isMastered = p => !!p && (p.mastered || aDaysOf(p).some(d => aDaysOf(p).includes(TUTOR.addDays(d, 1))));
   const PARTS = ['Learn', 'In time', 'Piece & review'], FLAT = track => C.gen.FLAT.includes(track), OPEN = track => C.gen.OPEN.includes(track);     // FLAT: one lesson to a unit; OPEN: no order and no levels, every lesson is open from the start (js/lessons-expand.js)
   const passed = id => { const p = (store.get().progress || {})[id]; return !!p && p.best >= PASS; };
@@ -1426,8 +1433,7 @@ const App = (() => {
 
     const stage = () => $('#stage');
     function show() {
-      active = null;
-      quiet();
+      releaseInput();      // (a piece that is still playing stops too)
       document.querySelectorAll('.steps button').forEach((b, k) => { b.classList.toggle('on', k === step); if (k === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
       $('#prev').style.visibility = step ? 'visible' : 'hidden';
       $('#next').style.visibility = step < 3 ? 'visible' : 'hidden';
@@ -1436,10 +1442,15 @@ const App = (() => {
       window.scrollTo(0, 0);
     }
     function warm() {
-      const mine = ACCOUNT.classVideo(L.id), vid = mine ? { ...mine, title: mine.title || 'Lesson video', channel: mine.channel || 'YouTube', length: 'chosen by your teacher' } : L.vid;
+      const mine = ACCOUNT.classVideo(L.id), vid = mine ? { ...mine, title: mine.title || 'Lesson video', channel: mine.channel || 'YouTube', length: 'chosen by your teacher' } : L.vid, piece = L.watch;
+      // A piece is first played by the app itself, with the very notes of the lesson. A video there shows the same notes or the technique; see js/videos.js.
       stage().innerHTML = `<h2>Warm-up</h2>
-        ${vid && /^[\w-]{11}$/.test(vid.id) ? `<div class="vwrap"><p><b>Watch first (optional)</b></p>${videoPlayer(vid)}${videoChooser(L)}</div>`
-          : `<div class="video"><div><b>Watch first (optional):</b><br><span class="muted">Opens a YouTube search for “${L.video}” — pick a short, well-reviewed one.</span></div>
+        ${!piece ? '' : `<h3>Watch and listen first</h3><p>${L.track === 'reading' ? 'Here is the piece exactly as you will read it. The note you hear lights up in the music, and the picture shows where it is on a piano.'
+          : INSTRUMENTS.of(L.track).rhythmOnly ? 'Here is the rhythm exactly as you will play it. The note you hear lights up in the music.' : 'Here is the piece exactly as you will play it, note for note. The note you hear lights up in the music, and the picture shows how to play it.'}</p><div id="watch"></div>`}
+        ${vid && /^[\w-]{11}$/.test(vid.id) ? `<div class="vwrap"><p><b>${!piece ? 'Watch first (optional)' : !mine && vid.same ? 'See somebody play it (optional)' : 'Watch (optional)'}</b></p>${videoPlayer(vid)}${mine || !piece ? '' : `<p class="muted small">${vid.same ? 'The same tune with the same notes as in this lesson.' : 'About the technique this piece needs, not the piece itself.'}</p>`}${videoChooser(L)}</div>`
+          : ACCOUNT.classroom() ? videoChooser(L, true)            // no open search in a school: a teacher can choose a video
+          : !L.video ? ''
+          : `<div class="video"><div><b>${piece ? 'Watch' : 'Watch first'} (optional):</b><br><span class="muted">Opens a YouTube search for “${L.video}” — pick a short, well-reviewed one.</span></div>
           <a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(L.video)}">▶ Find the video on YouTube</a></div>`}
         ${L.warm}
         <h3>How this lesson runs</h3>
@@ -1448,19 +1459,20 @@ const App = (() => {
         <li><b>Practice</b> — guided exercises with instant feedback; repeat each until it feels easy.</li>
         <li><b>Test</b> — graded A–F. Hints are switched off.</li></ol>`;
       wireChooser();
+      if (piece) runner($('#watch'), [piece()], { mode: 'practice', labels: true, track: L.track, unnoted: true, onDone() {} });
     }
     let videoOpen = false;    // keeps the teacher's video panel open after a change
     // A teacher's own choice of video for this lesson, for one class or all of theirs.
-    function videoChooser(L) {
+    function videoChooser(L, none) {
       const me = ACCOUNT.current(), ks = me && me.role === 'teacher' ? ACCOUNT.classes() : [];
       if (!ks.length) return '';
-      const now = ks.map(k => { const v = (k.videos || {})[L.id]; return `<li><b>${escHtml(k.name)}:</b> ${v ? `${escHtml(v.title || 'video ' + v.id)}${v.channel ? ` <span class="muted">· ${escHtml(v.channel)}</span>` : ''}` : '<span class="muted">the video above</span>'}</li>`; }).join('');
-      return `<details class="vchoose"${videoOpen ? ' open' : ''}><summary>🎬 Use a different video for this lesson</summary>
-        <p class="muted small">Your students see your choice in place of the video above. Other teachers' classes keep it.</p>
+      const now = ks.map(k => { const v = (k.videos || {})[L.id]; return `<li><b>${escHtml(k.name)}:</b> ${v ? `${escHtml(v.title || 'video ' + v.id)}${v.channel ? ` <span class="muted">· ${escHtml(v.channel)}</span>` : ''}` : `<span class="muted">${none ? 'none' : 'the video above'}</span>`}</li>`; }).join('');
+      return `<details class="vchoose"${videoOpen ? ' open' : ''}><summary>🎬 ${none ? 'Choose a video for this lesson' : 'Use a different video for this lesson'}</summary>
+        <p class="muted small">${none ? 'This lesson comes without a video. If you choose one, your students see it here.' : 'Your students see your choice in place of the video above. Other teachers\' classes keep it.'}</p>
         <ul class="vnow">${now}</ul>
         <label>YouTube address <input id="vurl" placeholder="https://www.youtube.com/watch?v=…" spellcheck="false" autocapitalize="none" autocomplete="off"></label>
         <label>For <select id="vcls">${ks.length > 1 ? '<option value="all">all my classes</option>' : ''}${ks.map(k => `<option value="${escHtml(k.id)}">${escHtml(k.name)}</option>`).join('')}</select></label>
-        <div class="row"><button class="btn" id="vsave" type="button">Use this video</button><button class="btn ghost" id="vreset" type="button">Back to the video above</button></div><div class="fb" id="vmsg"></div></details>`;
+        <div class="row"><button class="btn" id="vsave" type="button">Use this video</button><button class="btn ghost" id="vreset" type="button">${none ? 'No video' : 'Back to the video above'}</button></div><div class="fb" id="vmsg"></div></details>`;
     }
     function wireChooser() {
       if (!$('#vsave')) return;
@@ -1643,7 +1655,9 @@ const App = (() => {
       try {
         const t = PRACTICE.fromAbc(track, text);
         msg.textContent = `Loaded “${t.title}”.${t.more ? ` The text has ${t.more} more tune${t.more === 1 ? '' : 's'}: paste each one by itself.` : ''}`;
-        if (text !== PRACTICE.SAMPLE) { const st = store.get(), all = { ...(st.tunes || {}) }; all[track] = [{ title: t.title, abc: text }, ...(all[track] || []).filter(x => x.abc !== text)].slice(0, 20); st.tunes = all; store.set(st); drawSaved(); }
+        const second = [...text.matchAll(/^X:/gm)][1], own = second ? text.slice(0, second.index).trim() : text;      // only the tune that was loaded is kept: a pasted tune book can be larger than all progress may be
+        if (own.length > 30000) throw new Error(`“${t.title}” is too long to be kept.`);
+        if (text !== PRACTICE.SAMPLE) { const st = store.get(), all = { ...(st.tunes || {}) }; all[track] = [{ title: t.title, abc: own }, ...(all[track] || []).filter(x => x.abc !== own)].slice(0, 20); st.tunes = all; store.set(st); drawSaved(); }
         const go = () => begin(t.title, () => PRACTICE.fromAbc(track, text).items, go); go();
       } catch (err) { msg.textContent = err.message; }
     };
@@ -1746,7 +1760,7 @@ const App = (() => {
     const listen = async () => {
       Sound.stopMic();
       try { await startAudio(); await fill(); inmsg.textContent = `Listening to: ${Sound.inputLabel}.` + (Sound.fellBack ? ' (The saved device was not found, so the default is being used.)' : ''); Sound.fellBack = false; }
-      catch (err) { inmsg.textContent = `Couldn't open the audio input (${err.name || err}). Allow microphone access for this page in the browser.`; }
+      catch (err) { inmsg.textContent = `Couldn't open the audio input. ${Sound.whyNot(err)}`; }
     };
     // The check comes first; what hardly anybody needs is at the end.
     const check = document.createElement('div'), extra = document.createElement('div');
@@ -1815,31 +1829,62 @@ const App = (() => {
     const el = $('#who'), me = ACCOUNT.current();
     if (!el) return;
     el.innerHTML = !me ? '' : me.role === 'admin' ? `<b>Admin</b> · <a href="#/" id="signout">Sign out</a>`
-      : `<span class="hi">Hi, </span><a href="#/profile" title="Your profile${me.role === 'teacher' ? ', invite link and students' : ''}"><b>${escHtml(me.first)}</b></a>${me.role === 'teacher' ? ' · <a href="#/teacher">My classes</a>' : ''} · <a href="#/" id="signout">Sign out</a>`;
+      : `${me.first ? '<span class="hi">Hi, </span>' : ''}<a href="#/profile" title="Your profile${me.role === 'teacher' ? ', invite link and students' : ''}"><b>${escHtml(me.first || 'Profile')}</b></a>${me.role === 'teacher' ? ' · <a href="#/teacher">My classes</a>' : ''}${ACCOUNT.alone() ? '' : ' · <a href="#/" id="signout">Sign out</a>'}`;
     LOOK.show(LOOK.mine());                                                // their own colours; the standard ones when nobody is signed in
     document.body.classList.toggle('signedout', !me);
     document.body.classList.toggle('adminmode', !!me && me.role === 'admin');
     const help = document.getElementById('helplink');                       // the guide for this person's role
     if (help) help.href = EDITION.help(me && me.role);
     brandSchool();
-    if (me) $('#signout').onclick = async e => { e.preventDefault(); try { await ACCOUNT.signOut(); } catch (err) { alert(err.message || String(err)); return; } location.hash = '#/'; route(); };
+    if ($('#signout')) $('#signout').onclick = async e => { e.preventDefault(); try { await ACCOUNT.signOut().catch(err => { if (err.unsaved && confirm(err.message + '\n\nSign out all the same? That practice is lost then.')) return ACCOUNT.signOut({ anyway: true }); throw err; }); } catch (err) { if (!err.unsaved) alert(err.message || String(err)); return; } location.hash = '#/'; route(); };
+  }
+  // An installation for one person just opens. (answer: { one: true } from the first page, if no installer has asked, or { link } from the private link)
+  let openings = 0;                                              // two can overlap (the address changes while the page is still opening): only the latest may change the page
+  async function viewOpening(answer) {
+    const my = ++openings;
+    if (answer && answer.link) history.replaceState(null, '', '#/');           // (it need not stay in this device's history)
+    crumbs([]); app().innerHTML = `<section class="hero login"><h1>${EDITION.name}</h1><p>Opening…</p></section>`;
+    try {
+      await ACCOUNT.openHere(answer);
+      if (my !== openings) return;
+      if (!ACCOUNT.current()) throw new Error('This browser doesn\'t keep cookies for OpenEtude, and it needs one to know that it is you. Allow cookies for this page, then try again.');
+    } catch (err) {
+      if (my !== openings) return;
+      app().innerHTML = `<section class="hero login"><h1>${EDITION.name}</h1><div class="fb bad">${escHtml(err instanceof TypeError ? 'OpenEtude does not answer. Is it running on its computer? Then try again.' : err.message || String(err))}</div><p><button class="btn" id="again">Try again</button></p></section>`;
+      $('#again').onclick = () => viewOpening(answer); return;
+    }
+    showWho(); route();
+  }
+  let several = false;                                           // chosen on that first page, until the first profile is made
+  function viewAsk() {
+    crumbs([]);
+    app().innerHTML = `<section class="hero login"><p class="schoolname">${escHtml(EDITION.name)}</p><h1>Welcome!</h1>
+      <form class="stage loginform" id="askf"><label class="chk" style="align-items:flex-start"><input type="checkbox" id="askmany" style="margin-top:4px"> <span>Check this box for a multi-person installation. If selected, each person will need to create their own account when they log in the first time.</span></label>
+        <p class="muted small">If you leave the box empty, OpenEtude simply opens on this computer, without a login. Anybody who uses this computer can open it then. There are no accounts and no passwords.</p>
+        <button class="btn" type="submit">Continue</button></form></section>`;
+    $('#askf').onsubmit = e => { e.preventDefault(); if (!$('#askmany').checked) return viewOpening({ one: true }); several = true; viewLogin('up'); };
   }
   function viewLogin(mode, invite) {
-    const people = ACCOUNT.list(), room = ACCOUNT.classroom();
+    if (ACCOUNT.one() === 'ask' && !several && mode !== 'in') return viewAsk();      // ('in': the admin account, or somebody who has a profile)
+    if (ACCOUNT.one() === 'away') {                                               // for one person, on a device that has not opened the private link
+      crumbs([]); app().innerHTML = `<section class="hero login"><h1>${EDITION.name}</h1><p>This OpenEtude is for one person. To use it on this device, open the private link here. The control panel shows it, on the computer OpenEtude is installed on: <b>Phones, backups and settings</b>. You can also point this device's camera at the code there.</p></section>`;
+      return;
+    }
+    const people = ACCOUNT.list(), room = ACCOUNT.classroom(), fresh = ACCOUNT.home() && ACCOUNT.onThisComputer() && !people.length;      // fresh: just installed, so there is no profile to sign in with
     if (!room) invite = null;                                    // (invites are for schools)
     const teacher = invite ? ACCOUNT.teacherByInvite(invite) : null;
-    mode = mode || ((people.length || room || ACCOUNT.checked()) && !invite ? 'in' : 'up');
+    mode = mode || ((people.length || room || ACCOUNT.checked()) && !invite && !fresh ? 'in' : 'up');
     crumbs([]);
     if (DB.state().unreached) {                                  // the classroom edition's server doesn't answer: nothing to sign in to
       app().innerHTML = `<section class="hero login"><h1>${EDITION.name}</h1><p>${EDITION.unreachable}</p><p><button class="btn" id="again">Try again</button></p></section>`;
       $('#again').onclick = () => location.reload();
       return;
     }
-    if (room && mode === 'up' && !teacher) mode = 'in';               // the classroom copy: new profiles only through an invite
+    if (mode === 'up' && (room ? !teacher : !ACCOUNT.mayJoin())) mode = 'in';               // the classroom copy: new profiles only through an invite; at home not from the internet
     let up = mode === 'up';
     // The classroom copy before it is set up: say how to start.
     if (room && !ACCOUNT.hasAdmin()) {
-      app().innerHTML = `<section class="hero login"><h1>${EDITION.name}</h1><p>This copy has not been set up yet. Set-up creates the admin account, chooses how people sign in (the school's Google or Microsoft accounts, or passwords) and can import the school roster. It asks for the set-up code shown in the window where OpenEtude is running.</p>
+      app().innerHTML = `<section class="hero login"><h1>${EDITION.name}</h1><p>This copy has not been set up yet. Set-up creates the admin account, chooses how people sign in (the school's Google or Microsoft accounts, or passwords) and can import the school roster. It asks for the set-up code shown in the window where OpenEtude is running. If OpenEtude was installed on Windows, the Start menu shows it: “Show the set-up code”.</p>
         <p><a class="btn" href="#/setup">Set up</a></p></section>`;
       return;
     }
@@ -1853,22 +1898,24 @@ const App = (() => {
     app().innerHTML = `<section class="hero login">${sch.logo ? `<img class="loginlogo" src="${escHtml(sch.logo)}" alt="${escHtml(sch.name || 'School logo')}">` : ''}<p class="schoolname">${escHtml(sch.name || EDITION.name)}</p><h1>${up ? (teacher ? `Join ${escHtml(teacher.className || teacher.first + "'s class")}` : 'Create your profile') : 'Sign in'}</h1>
       ${sch.welcome && !up ? `<p class="schoolnote">${escHtml(sch.welcome)}</p>` : ''}
       ${invite && !teacher ? `<div class="fb bad">This invite link is not valid any more. Ask your teacher for a new one.</div>` : ''}
-      <p>${up ? (teacher ? `Create your profile. ${escHtml(teacher.first)} will see your weekly practice summary and the answers you give in tests, and choose which courses you use.` : 'Each person gets their own lessons, grades, weak spots and practice log.') : sch.welcome ? '' : 'Sign in to pick up where you left off.'}${!up && teacher ? ` Already have a profile? Sign in, and you can add it to ${escHtml(teacher.first)}'s class.` : ''}</p>
+      <p>${up ? (teacher ? `Create your profile. ${escHtml(teacher.first)} will see your weekly practice summary and the answers you give in tests, and choose which courses you use.` : fresh ? 'Welcome! Make a profile to begin. Everyone at home can have one, with their own lessons, grades and practice log.' : 'Each person gets their own lessons, grades, weak spots and practice log.') : sch.welcome ? '' : 'Sign in to pick up where you left off.'}${!up && teacher ? ` Already have a profile? Sign in, and you can add it to ${escHtml(teacher.first)}'s class.` : ''}</p>
       ${why ? `<div class="fb bad">${why}</div>` : ''}${ssoButtons}
       ${room && sso.length && !up ? `<details class="pwlogin" ${pw ? '' : ''}><summary class="muted">${pw ? 'Sign in with a username and password' : 'Admin sign-in'}</summary>` : ''}
       <form class="stage loginform" id="lf" autocomplete="on">
         ${up ? '<label>First name<input id="first" name="given-name" autocomplete="given-name" maxlength="40" required></label>' : ''}
         <label>Username<input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required></label>
-        <label>Password<input id="pass" name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" required></label>
+        <label>Password${up ? ` <small class="muted">(${ACCOUNT.passwordRule()})</small>` : ''}<input id="pass" name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" required></label>
         ${up ? '<label>Password again<input id="pass2" type="password" autocomplete="new-password" required></label>' : ''}
+        ${up && ACCOUNT.earlier() ? '<label class="chk" style="align-items:flex-start"><input type="checkbox" id="earlier" checked style="margin-top:4px"> <span>Take over what has been practised here so far, without an account. (Uncheck this if somebody else did that.)</span></label>' : ''}
         ${mailed ? '<label>Email address<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required></label><p class="muted small">A code is sent to it now, and again whenever you change your password or reset a forgotten one.</p><label id="codebox" hidden>Code from the email<input id="ecode" inputmode="numeric" autocomplete="one-time-code" maxlength="15" placeholder="123 456 789"></label><p class="muted small" id="coderedo" hidden><a href="#/" id="codeagain">No code, or a different address? Start again</a></p>' : ''}
         <div class="fb" id="lmsg"></div>
         <button class="btn" type="submit">${up ? (mailed ? 'Continue' : 'Create profile') : 'Sign in'}</button>
-        <p class="muted">${up ? (people.length || room || ACCOUNT.checked() ? '<a href="#/" id="swap">I already have a profile</a>' : '') : room ? (teacher && pw ? `New to the class? <a href="#/" id="swap">Create your profile</a> · ` : 'New here? Open the invite link your teacher sent you. ') + 'Forgotten your password? Your teacher can reset it.' : '<a href="#/" id="swap">Create a new profile</a> · <a href="#/" id="forgot">Forgot password?</a>'}</p>
+        <p class="muted">${up ? (ACCOUNT.one() === 'ask' ? '<a href="#/" id="askagain">← Back</a>' : people.length || room || ACCOUNT.checked() ? '<a href="#/" id="swap">I already have a profile</a>' : '') : room ? (teacher && pw ? `New to the class? <a href="#/" id="swap">Create your profile</a> · ` : 'New here? Open the invite link your teacher sent you. ') + 'Forgotten your password? Your teacher can reset it.' : ACCOUNT.one() === 'open' ? '<a href="#/">← Back</a>' : (ACCOUNT.mayJoin() ? '<a href="#/" id="swap">Create a new profile</a> · ' : 'New profiles are made at home, on the computer that runs OpenEtude. ') + '<a href="#/" id="forgot">Forgot password?</a>'}</p>
       </form>${room && sso.length && !up ? '</details>' : ''}
-      <p class="muted small">${room ? (sch.name ? `${EDITION.name} for ${escHtml(sch.name)}.` : '') : DB.isServer() ? 'Profiles are saved on the OpenEtude computer, in its folder.' : 'Profiles are stored in this browser only.'}${room && !pw && !up ? '' : ` Choose a password you will remember${up ? '; usernames are 3–20 letters or numbers and passwords at least 6 characters' : ''}.`} <a href="${EDITION.help()}" target="_blank" rel="noopener">Help</a></p></section>`;
+      <p class="muted small">${room ? (sch.name ? `${EDITION.name} for ${escHtml(sch.name)}.` : '') : DB.isServer() ? 'Profiles are saved on the OpenEtude computer, in its folder.' : 'Profiles are stored in this browser only.'}${room && sup && !up ? `Can't sign in? Email <a href="mailto:${escHtml(sup)}?subject=${encodeURIComponent('OpenEtude sign-in')}">${escHtml(sup)}</a>. ` : ''}${room && !pw && !up ? '' : ` Choose a password you will remember${up ? '; usernames are 3–20 letters or numbers and passwords at least 6 characters' : ''}.`} <a href="${EDITION.help()}" target="_blank" rel="noopener">Help</a></p></section>`;
     const msg = $('#lmsg'), fail = t => { msg.className = 'fb bad'; msg.textContent = t; };
     const swap = $('#swap');
+    if ($('#askagain')) $('#askagain').onclick = e => { e.preventDefault(); several = false; viewAsk(); };      // (the box was ticked by mistake)
     if (swap) swap.onclick = e => { e.preventDefault(); viewLogin(up ? 'in' : 'up', invite); };
     if (loginNote) { msg.className = 'fb good'; msg.textContent = loginNote; loginNote = ''; }
     if ($('#forgot')) $('#forgot').onclick = e => { e.preventDefault(); viewAccountTool(); };
@@ -1885,13 +1932,13 @@ const App = (() => {
         if (up) {
           if ($('#pass').value !== $('#pass2').value) throw new Error('The two passwords are not the same.');
           if (mailed && $('#codebox').hidden) {                  // first: email the code, then ask for it
-            if ($('#pass').value.length < 6) throw new Error('Please choose a password of at least 6 characters.');
+            ACCOUNT.goodPassword($('#pass').value);
             await ACCOUNT.sendCode('join', { email: $('#email').value });
             $('#codebox').hidden = false; $('#coderedo').hidden = false; $('#ecode').required = true; $('#email').readOnly = true; btn.textContent = 'Create profile';
             msg.className = 'fb good'; msg.textContent = `We sent a 9-digit code to ${$('#email').value.trim()}. It can take a minute; check the spam folder too. Enter it below.`;
             btn.disabled = false; return $('#ecode').focus();
           }
-          const r = await ACCOUNT.signUp($('#first').value, $('#user').value, $('#pass').value, { invite: teacher ? invite : null, email: mailed ? $('#email').value : null, code: mailed ? $('#ecode').value : null });
+          const r = await ACCOUNT.signUp($('#first').value, $('#user').value, $('#pass').value, { invite: teacher ? invite : null, email: mailed ? $('#email').value : null, code: mailed ? $('#ecode').value : null, earlier: !!$('#earlier') && $('#earlier').checked });
           if (r.teacher && !r.teacher.first) r.teacher = null;
           welcome = r.teacher ? `Welcome to ${escHtml(r.teacher.className || r.teacher.first + "'s class")}.` : r.adopted ? 'The progress already saved on this computer has been moved into your profile.' : '';
           if (invite) history.replaceState(null, '', '#/');      // no hashchange: the welcome note must survive the route() below
@@ -1924,7 +1971,7 @@ const App = (() => {
           : `<label>${mailed ? 'Username or email address' : 'Username'}<input id="who2" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" value="${escHtml(who)}" required></label>`}
         <div id="step2" ${mailed ? 'hidden' : ''}>
           ${mailed ? '<label>Code from the email<input id="rcode" inputmode="numeric" autocomplete="one-time-code" maxlength="15" placeholder="123 456 789"></label>' : ''}
-          <label>New password<input id="np" type="password" autocomplete="new-password"></label>
+          <label>New password <small class="muted">(${ACCOUNT.passwordRule()})</small><input id="np" type="password" autocomplete="new-password"></label>
           <label>New password again<input id="np2" type="password" autocomplete="new-password"></label>
         </div>
         <div class="fb" id="amsg"></div>
@@ -1977,7 +2024,7 @@ const App = (() => {
     crumbs([]);
     const me = ACCOUNT.current(), had = ACCOUNT.myEmail();
     app().innerHTML = `<section class="hero login"><h1>${had ? 'Confirm your email address' : 'Add your email address'}</h1>
-      <p>Your profile needs an email address you can read. If you forget your password, a code sent to it lets you choose a new one, and a code is also sent when you change your password or email. It replaces the old recovery codes.</p>
+      <p>Your profile needs an email address you can read. If you forget your password, a code sent to it lets you choose a new one, and a code is also sent when you change your password or email.</p>
       <form class="stage loginform" id="ef" autocomplete="off">
         <label>Email address<input id="em" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" value="${escHtml(had)}" required></label>
         <label>Your password<input id="empw" type="password" autocomplete="current-password" required></label>
@@ -2051,7 +2098,13 @@ const App = (() => {
     if (a === 'signin-error') { signinError = b || 'failed'; history.replaceState(null, '', '#/'); if (me) return route(); }
     if (!me) TOUR.stop();
     if (!me && a === 'setup' && ACCOUNT.classroom()) { crumbs([]); return CLASSES.setup(app(), cctx()); }
-    if (!me) { Sound.stopMic(); return a === 'admin' && !ACCOUNT.hasAdmin() ? CLASSES.admin(app(), cctx()) : viewLogin(a === 'join' ? 'up' : null, a === 'join' ? b : null); }   // nothing is available until someone signs in
+    if (a === 'link') {                                          // one person's private link, on a phone or tablet
+      if (!me && ACCOUNT.one()) { Sound.stopMic(); return viewOpening({ link: b || '' }); }
+      history.replaceState(null, '', '#/'); return route();
+    }
+    if (!me && ACCOUNT.one() === 'open') { Sound.stopMic(); return viewOpening(); }
+    if (!me) { Sound.stopMic(); return a === 'admin' && !ACCOUNT.hasAdmin() ? CLASSES.admin(app(), cctx()) : viewLogin(a === 'join' ? 'up' : a === 'admin' ? 'in' : null, a === 'join' ? b : null); }   // nothing is available until someone signs in
+    several = false;
     // The admin account manages accounts and can open nothing else.
     if (me.role === 'admin') { Sound.stopMic(); crumbs([]); if (a !== 'admin') history.replaceState(null, '', '#/admin'); return CLASSES.admin(app(), cctx()); }
     if (ACCOUNT.needsEmail()) { Sound.stopMic(); return viewConfirmEmail(); }
@@ -2091,13 +2144,23 @@ const App = (() => {
     window.scrollTo(0, 0);
   }
   // Tell the user where their progress is being kept, and if saving is failing.
+  let reopened = 0, opening = false;
   DB.onStatus = st => {
     const b = document.getElementById('savebanner');
     if (!b) return;
+    // Nobody signs in to an installation for one person, so it doesn't ask for that either: it opens again, and what is waiting is saved a moment later.
+    if (st.why === 'signin' && !st.offline && ACCOUNT.alone() && (opening || Date.now() - reopened > 10000)) {      // (a second time at once: something is wrong, and the page says so)
+      if (!opening) { opening = true; reopened = Date.now(); ACCOUNT.reopen().then(() => { opening = false; DB.sendAgain(); }, () => { opening = false; DB.onStatus(DB.state()); }); }
+      return;
+    }
     b.hidden = (st.server && !st.failing) || st.unreached;
     b.textContent = st.offline ? 'Working offline: progress is kept on this device and will be sent to OpenEtude when it becomes available.'
       : !st.server ? 'Progress is being saved in this browser only, and would be lost if its site data is cleared. Start the app with “Start OpenEtude” to keep profiles on the computer.'
+      : st.why === 'signin' && ACCOUNT.alone() ? 'OpenEtude does not open here by itself any more, so recent progress is not saved yet. It is kept in this browser. '
+      : st.why === 'signin' ? 'Your sign-in has ended, so recent progress is not saved yet. It is kept in this browser and saved as soon as you sign in again. '
+      : st.why === 'big' ? 'Your progress has grown too large to be saved (more than 1 MB), so recent practice is not saved yet. Delete tunes that you brought into the practice room, or pieces in My music; then it saves by itself.'
       : 'Can\'t reach the OpenEtude server, so recent progress is not saved yet. Keep this page open — it will save as soon as the server is running again.';
+    if (st.why === 'signin' && !b.hidden && !st.offline) { const again = document.createElement('button'); again.type = 'button'; again.className = 'btn small'; again.textContent = ACCOUNT.alone() ? 'What now?' : 'Sign in again'; again.onclick = () => location.reload(); b.appendChild(again); }
   };
   DB.onStatus(DB.state());
   // Offline use: keep a copy of the app itself in the browser, so it opens without the server (see sw.js).

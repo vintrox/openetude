@@ -212,6 +212,15 @@ function browser() {
     ok(!JSON.stringify(s).includes('"invite"'), 'a student never receives invite codes');
     ok((await lee.put('/api/data/lee', { progress: { 'piano-1': { best: 88 } }, log: {} })).status === 200, 'a student saves their own progress');
     ok((await lee.put('/api/data/sam', { hacked: true })).status === 403, 'a student cannot save someone else\'s progress');
+    {   // numbers that Python takes and no browser can read: saved, they would keep the teacher's page from opening
+      const raw = text => new Promise(done => { const r = http.request({ host: '127.0.0.1', port: APP, path: '/api/data/lee', method: 'PUT', headers: { Host: 'localhost:' + APP, 'X-Music-Tutor': '1', 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text), Cookie: Object.entries(lee.jar).map(([k, v]) => `${k}=${v}`).join('; ') } }, res => { res.resume(); res.on('end', () => done(res.statusCode)); }); r.on('error', () => done(0)); r.end(text); });
+      const said = []; for (const n of ['1e999', '-1e999', 'Infinity', '-Infinity', 'NaN']) said.push(await raw(`{"progress":{"piano-1":{"best":${n}}},"log":{}}`));
+      ok(said.every(s => s === 400), 'a number that no browser can read is saved: ' + said); ok(await raw('{"a":'.repeat(200000) + '1' + '}'.repeat(200000)) === 400, 'a save nested without end is not refused in words');
+      // a save edited by hand must not keep the teacher's page busy: no list is longer for them than the app ever makes it
+      await lee.put('/api/data/lee', { progress: { 'piano-1': { best: 95, aDays: Array.from({ length: 40000 }, (_, k) => 'd' + k) } }, history: Array.from({ length: 5000 }, (_, k) => ({ d: '2026-12-01', id: 'x', pct: k % 100 })), log: {} });
+      const got = (await tess.get('/api/store')).json.data.lee; ok(got && got.progress['piano-1'].aDays.length === 60 && got.progress['piano-1'].aDays[59] === 'd39999' && got.history.length === 600 && got.history[599].pct === 99, 'a teacher is sent endless lists: ' + (got && [got.progress['piano-1'].aDays.length, got.history.length]));
+      ok(await raw('{"progress":{"piano-1":{"best":88}},"log":{"2026-12-01":61.5}}') === 200 && !/Infinity|NaN/.test((await tess.get('/api/store')).text), 'ordinary numbers are refused, or the teacher gets the others'); await lee.put('/api/data/lee', { progress: { 'piano-1': { best: 88 } }, log: {} });
+    }
 
     // ---- does a student's save add up? (The clock is moved by setting back the time of the last save in the student's file.) ----
     {
@@ -450,6 +459,38 @@ print(json.dumps([classroom.Classroom._email_of(m, {"email": "head@school.test",
     let last = 0;
     for (let k = 0; k < 9; k++) last = (await robot.post('/api/login', { username: 'tess', password: 'guess' + k })).status;
     ok(last === 429, 'repeated wrong passwords are slowed down (status ' + last + ')');
+    // one address may have 8 wrong passwords and 5 new accounts in five minutes, unless the admin sets other numbers on the admin page
+    ok((await admin.post('/api/admin/settings', { passwords: true, invites: true })).status === 200, 'passwords and invite links are switched on again');
+    { const limits = async () => (await admin.get('/api/admin/settings')).json.password_settings, both = l => `${l.guesses.now},${l.joins.now}`, file = () => JSON.stringify(JSON.parse(fs.readFileSync(path.join(tmp, 'classroom-settings.json'), 'utf8')).password_settings), set = b => admin.post('/api/admin/password-settings', b);
+      const code = Object.values((await tess.store()).users.tess.classes)[0].invite, join = (from, u) => browser().postFrom(from, '/api/join', { invite: code, first: 'Kid', username: u, password: 'kid-secret' }).then(r => r.status);
+      const sign = (from, u, password) => browser().postFrom(from, '/api/login', { username: u, password }).then(r => r.status), right = (from, u) => sign(from, u, 'kid-secret'), mistype = (from, n, who) => Promise.all(Array.from({ length: n }, (_, k) => sign(from, who(k), 'mistyped')));
+      const six = []; for (let k = 0; k < 6; k++) six.push(await join('198.51.100.70', 'early' + k));
+      ok(both(await limits()) === '8,5' && file() === undefined && six.join() === '200,200,200,200,200,429', 'five may join from one address, not six: ' + six);
+      await mistype('198.51.100.71', 7, k => 'early' + k % 5); ok(await right('198.51.100.71', 'early0') === 200, 'seven wrong passwords already stop an address');
+      await mistype('198.51.100.72', 8, k => 'early' + k % 5); ok(await right('198.51.100.72', 'early0') === 429, 'eight wrong passwords do not stop an address');
+      for (const [who, b] of [['a teacher', tess], ['a student', sam], ['a stranger', browser()]]) ok([401, 403].includes((await b.post('/api/admin/password-settings', { guesses: 50, joins: 50 })).status), who + ' can change the limits');
+      for (const bad of [{ guesses: 2 }, { guesses: 501 }, { joins: 0 }, { joins: 501 }, { guesses: '40' }, { guesses: 8.5 }, { guesses: true }, { guesses: null }, { joins: [30] }, { guesses: 40, joins: -1 }, { length: 5 }, { length: 65 }, { number: 'yes' }, { symbol: 1 }, { cases: null }]) ok((await set(bad)).status === 400, 'taken as a limit: ' + JSON.stringify(bad));
+      ok(both(await limits()) === '8,5' && file() === undefined, 'numbers that were refused changed something: ' + file());
+      const told = await set({ guesses: 40, joins: 30 }); ok(told.status === 200 && both(told.json.settings) === '40,30' && file() === '{"guesses":40,"joins":30}', 'the admin cannot set the limits: ' + JSON.stringify(told.json));
+      ok((await admin.post('/api/admin/settings', { passwords: true, invites: true })).status === 200 && both(await limits()) === '40,30', 'saving the sign-in settings loses the limits');
+      const one = '198.51.100.77', kids = await Promise.all(Array.from({ length: 30 }, (_, k) => join(one, 'kid' + (100 + k)))); ok(kids.every(x => x === 200) && await join(one, 'kid200') === 429, 'with 30 allowed, a class of 30 cannot join from one address, or a 31st can: ' + kids);
+      await mistype(one, 12, k => 'kid' + (100 + k)); ok(await right(one, 'kid120') === 200, 'with 40 allowed, twelve mistyped passwords keep the rest of the class out');
+      await mistype(one, 28, k => 'kid' + (100 + k)); ok(await right(one, 'kid129') === 429, 'with 40 allowed, the 41st try is not stopped');
+      await mistype('198.51.100.78', 10, () => 'kid128'); ok(await right('198.51.100.78', 'kid128') === 429 && await right('198.51.100.78', 'kid129') === 200, 'higher limits also loosen the limit of 10 for one account');
+      // complexity and minimum length: 6 characters and nothing else, unless the admin asks for more. Then every new password needs it, wherever it is chosen; the old ones go on.
+      const rule = async () => (await browser().store()).session.rule, says = 'at least 10 characters, with uppercase and lowercase letters, a number and a symbol like # or +'; let n = 0;
+      const joinWith = password => browser().postFrom('198.51.100.' + (30 + n++), '/api/join', { invite: code, first: 'Kid', username: 'pass' + n, password });
+      ok(await rule() === undefined && (await joinWith('abcdef')).status === 200 && (await joinWith('abcde')).status === 400, 'the usual rule is not 6 characters');
+      ok((await set({ length: 10, cases: true, number: true, symbol: true })).status === 200 && both(await limits()) === '40,30' && (await rule()).say === says, 'the rule: ' + JSON.stringify(await rule()));
+      for (const [why, pw] of Object.entries({ 'no uppercase letter': 'kid-secret-1', 'no lowercase letter': 'KID-SECRET-1', 'no number': 'Kid-secret-x', 'no symbol': 'Kidsecret123', 'a space for a symbol': 'Kid secret 1', 'nine characters': 'Kid-sec-1' })) { const r = await joinWith(pw); ok(r.status === 400 && r.json.error === `Please choose a password of ${says}.`, `a new password with ${why}: ${r.status} ${r.json.error}`); }
+      ok((await joinWith('Kid-secret-1')).status === 200 && (await joinWith('Ünï-sécrét-9')).status === 200, 'a new password that fits is refused');
+      const kid = browser(); ok((await kid.postFrom('198.51.100.29', '/api/login', { username: 'early1', password: 'kid-secret' })).status === 200, 'an old password ends when the rule changes');
+      const twice = async (b, p, body, key) => `${(await b.post(p, { ...body, [key]: 'kid-secret2' })).status},${(await b.post(p, { ...body, [key]: 'Kid-secret-2' })).status}`;
+      ok(await twice(kid, '/api/me/password', { old: 'kid-secret' }, 'new') === '400,200', 'the rule does not count for one\'s own new password');
+      ok(await twice(tess, '/api/teacher/password', { student: 'early2' }, 'password') === '400,200', 'the rule does not count for what a teacher sets');
+      ok(await twice(admin, '/api/admin/password', { username: 'early3' }, 'password') === '400,200' && await twice(admin, '/api/admin/create', { first: 'New', username: 'newcomer', role: 'teacher' }, 'password') === '400,200', 'the rule does not count for what the admin sets');
+      ok((await set({ length: 6, cases: false, number: false, symbol: false })).status === 200 && await rule() === undefined && file() === '{"guesses":40,"joins":30}' && (await joinWith('abcdef')).status === 200, 'back to the usual rule: ' + file());
+      ok((await set({ guesses: 8, joins: 5 })).status === 200 && file() === undefined && both(await limits()) === '8,5' && await right('198.51.100.78', 'kid127') === 429, 'back to the usual limits'); }
     await sam.post('/api/logout');
     ok((await sam.store()).session.me === null, 'signing out ends the session');
     ok((await tess.post('/api/teacher/delete', { student: 'lee' })).status === 200 && !(await admin.store()).users.lee, 'a teacher deletes their student');

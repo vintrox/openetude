@@ -2,7 +2,7 @@
 window.mtCheck = function () {
   if (window.mtRetrying || (typeof App !== 'undefined' && !window.mtLoadFailed)) return;
   var app = document.getElementById('app');
-  app.innerHTML = '<section class="stage"><h2>OpenEtude didn\'t finish loading</h2><p>Part of the app failed to download, usually because of a weak connection.</p><p><button class="btn" id="mtretry">Try again</button></p></section>';
+  app.innerHTML = '<section class="stage"><h2>OpenEtude didn\'t finish loading</h2><p>' + (window.mtOld ? 'This browser is too old for OpenEtude. Update it, or use a current Chrome, Edge, Firefox or Safari.' : 'Part of the app failed to download, usually because of a weak connection.') + '</p><p><button class="btn" id="mtretry">Try again</button></p></section>';
   document.getElementById('mtretry').addEventListener('click', function () { location.reload(); });
 };
 window.mtCheck();

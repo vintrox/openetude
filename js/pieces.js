@@ -9,7 +9,7 @@ const PIECES = (() => {
       about: 'A three-note English street cry from the 1700s. It uses only three neighbouring notes, with one bar of quick eighth notes.',
       notes: `E4 D4 C4/h | E4 D4 C4/h | ${e8('C4 C4 C4 C4 D4 D4 D4 D4')} | E4 D4 C4/h` },
     mary: { name: 'Mary Had a Little Lamb', by: 'American traditional, 1830', bpm: 84,
-      about: 'An American nursery song. Four different notes, moving by step except for one skip up to the top note.',
+      about: 'An American nursery song. Four different notes, moving by step except for one skip up to the top note and one back down.',
       notes: 'E4 D4 C4 D4 | E4 E4 E4/h | D4 D4 D4/h | E4 G4 G4/h | E4 D4 C4 D4 | E4 E4 E4 E4 | D4 D4 E4 D4 | C4/w' },
     ode: { name: 'Ode to Joy', by: 'Ludwig van Beethoven, 1824', bpm: 92,
       about: 'The theme from the finale of Beethoven\'s Ninth Symphony. Watch the dotted-quarter–eighth rhythm at the end of each line, and the single low note in bar 12.',
@@ -21,7 +21,7 @@ const PIECES = (() => {
       about: 'A French folk song from the 18th century. The outer phrases use three notes; the middle phrase dips below the key note.',
       notes: 'C4 C4 C4 D4 | E4/h D4/h | C4 E4 D4 D4 | C4/w | C4 C4 C4 D4 | E4/h D4/h | C4 E4 D4 D4 | C4/w | D4 D4 D4 D4 | A3/h A3/h | D4 C4 B3 A3 | G3/w | C4 C4 C4 D4 | E4/h D4/h | C4 E4 D4 D4 | C4/w' },
     frere: { name: 'Frère Jacques', by: 'French traditional', bpm: 88,
-      about: 'A French round. Each two-bar idea is played twice, and bars 5 and 6 have running eighth notes.',
+      about: 'A French round. Each one-bar idea is played twice, and bars 5 and 6 have running eighth notes.',
       notes: 'C4 D4 E4 C4 | C4 D4 E4 C4 | E4 F4 G4/h | E4 F4 G4/h | G4/e A4/e G4/e F4/e E4 C4 | G4/e A4/e G4/e F4/e E4 C4 | C4 G3 C4/h | C4 G3 C4/h' },
     london: { name: 'London Bridge', by: 'English traditional', bpm: 92,
       about: 'An English singing game. The dotted-quarter–eighth figure opens the first and third lines.',
@@ -81,7 +81,7 @@ const PIECES = (() => {
       about: 'A solo using the A blues scale. Several phrases start after a rest — let the silence count.',
       notes: `r 1:5 1:8/h | ${e8('2:8 2:5 3:8 3:7')} 3:5/h | r 2:5 2:8/h | ${e8('3:7 3:5 4:7 4:5')} 4:7/h | ${e8('5:5 5:6 5:7 4:5')} 4:7 3:5 | 3:7/h ${e8('3:8 3:7')} 3:5 | ${e8('4:7 4:5 5:7 5:5')} 6:8 6:5 | 4:7/w` },
     boogie: { name: 'Boogie in A', by: 'written for this course', bpm: 96,
-      about: 'A walking bass line round a whole 12-bar blues: four bars of A, two of D, two of A, then E, D and home. Each bar climbs through the notes of its chord.',
+      about: 'A walking bass line round a whole 12-bar blues: four bars of A, two of D, two of A, then E, D and home. The line climbs and falls through the notes of each chord.',
       notes: '5:0 5:4 4:2 4:4 | 4:5 4:4 4:2 5:4 | 5:0 5:4 4:2 4:4 | 4:5 4:4 4:2 5:4 | 4:0 4:4 3:2 3:4 | 3:5 3:4 3:2 4:4 | 5:0 5:4 4:2 4:4 | 4:5 4:4 4:2 5:4 | 6:0 6:4 5:2 5:4 | 4:0 4:4 3:2 3:4 | 5:0 5:4 4:2 5:4 | 5:0/w' },
     smallstudy: { name: 'Three-String Study', by: 'written for this course', bpm: 66,
       about: 'Small chords on the three thinnest strings, picked one string at a time: A, D and E, all between frets 4 and 7.',
@@ -102,8 +102,8 @@ const PIECES = (() => {
     wenceslas: { name: 'Good King Wenceslas (first part)', by: 'Piae Cantiones, 1582',
       about: 'The tune is a medieval spring song, printed in the collection “Piae Cantiones” in 1582; the Christmas words were added in 1853. Mostly even quarter notes, with a half note at each resting place.', bpm: 100,
       notes: 'G4 G4 G4 A4 | G4 G4 D4/h | E4 D4 E4 F#4 | G4/h G4/h | G4 G4 G4 A4 | G4 G4 D4/h | E4 D4 E4 F#4 | G4/h G4/h | D5 C5 B4 A4 | B4 A4 G4/h | E4 D4 E4 F#4 | G4/h G4/h' },
-    // Traditional tunes added for the repertoire (roadmap 3.4). Melody and chords are taken from published ABC
-    // transcriptions on abcnotation.com, converted with the app's own importer; repeats are written once.
+    // Traditional tunes added for the repertoire (roadmap 3.4). The melodies are taken from published ABC
+    // transcriptions on abcnotation.com, converted with the app's own importer; repeats are written once. The chords (CH below) are our own.
     sallygardens: { name: 'Down by the Sally Gardens', by: 'Irish traditional', bpm: 84,
       about: 'An Irish air, best known with words by W. B. Yeats. Each line begins with two pickup notes before the bar line; the third line climbs to the top of the tune and comes back.',
       notes: 'r/h. C4/e D4/e | E4 D4/e C4/e D4 E4/e G4/e | A4/h G4 C5/e G4/e | A4 G4/e E4/e D4/q. C4/e | C4/h. C4/e D4/e | E4 D4/e C4/e D4 E4/e G4/e | A4/h G4 C5/e G4/e | A4 G4/e E4/e D4/q. C4/e | C4/h. G4 | C5 B4/e G4/e A4 C5 | B4/h G4 E4/e G4/e | A4 G4/e E4/e G4/e A4/e C5/e D5/e | C5/h. C4/e D4/e | E4 D4/e C4/e D4 E4/e G4/e | A4/h G4 C5/e G4/e | A4 G4/e E4/e D4/q. C4/e | C4/h.' },
@@ -135,7 +135,7 @@ const PIECES = (() => {
       about: 'A Japanese song about cherry blossom. It uses a five-note scale with two half steps in it, and that is where its particular colour comes from.', bpm: 84,
       notes: 'A4 A4 B4/h | A4 A4 B4/h | A4 B4 C5 B4 | A4 B4/e A4/e F4/h | E4 C4 E4 F4 | E4 E4/e C4/e B3/h | A4 B4 C5 B4 | A4 B4/e A4/e F4/h | E4 C4 E4 F4 | E4 E4/e C4/e B3/h | A4 A4 B4/h | A4 A4 B4/h | E4 F4 B4/e A4/e F4 | E4/w' },
     largo: { name: 'Largo from the “New World” Symphony', by: 'Antonín Dvořák, 1893',
-      about: 'The slow movement of Dvořák’s Ninth Symphony, written while he was living in New York. In the orchestra this tune belongs to the English horn. It needs long breaths, or long bows, and no hurry.', bpm: 66,
+      about: 'The slow movement of Dvořák’s Ninth Symphony, written while he was living in New York. In the orchestra this tune belongs to the English horn. It needs long lines and no hurry.', bpm: 66,
       notes: 'E4/q. G4/e G4/h | E4/q. D4/e C4/h | D4/q. E4/e G4/q. E4/e | D4/w | E4/q. G4/e G4/h | E4/q. D4/e C4/h | D4 E4 D4/q. C4/e | C4/w' },
     sym5: { name: 'Symphony No. 5 (opening motif)', by: 'Ludwig van Beethoven, 1808',
       about: 'Three short notes and a long one: probably the best-known four notes in music, and Beethoven builds a whole movement from them. The first note comes after a rest, so count “1” in silence.', bpm: 100, time: '2/4',
@@ -174,7 +174,7 @@ const PIECES = (() => {
     jingle: 'C3/w | C3/w | C3/w | C3/w | F3/w | C3/w | G3/w | G3/w | C3/w | C3/w | C3/w | C3/w | F3/w | C3/w | G3/w | C3/w',
     minuet: 'G3/h. | B3/h. | C4/h. | B3/h. | A3/h. | G3/h. | D4 B3 G3 | D4/h. | G3/h. | B3/h. | C4/h. | B3/h. | A3/h. | G3/h. | C4 D4 D3 | G3/h.',
     greensleeves: 'r/h. | A3/h. | A3/h. | G3/h. | G3/h. | A3/h. | A3/h. | E3/h. | E3/h. | A3/h. | A3/h. | G3/h. | G3/h. | A3/h. | E3/h. | A3/h.',
-    iivi: 'D3/w | G3/w | C3/w | F3/h C3/h | D3/w | G3/w | C3/w | C3/w',
+    iivi: 'D3/w | G2/w | C3/w | F3/h C3/h | D3/w | G2/w | C3/w | C3/w',
     susanna: 'r/w | C3/w | C3/w | C3/w | G3/w | C3/w | C3/w | C3/h G3/h | C3/w',
     furelise: `r/q. | r/q. | ${s16('A2 E3 A3')} r/s r/e | ${s16('E2 E3 G#3')} r/s r/e | ${s16('A2 E3 A3')} r/s r/e | r/q. | ${s16('A2 E3 A3')} r/s r/e | ${s16('E2 E3 G#3')} r/s r/e | ${s16('A2 E3 A3')} r/s r/e`,
   };
@@ -228,11 +228,11 @@ const PIECES = (() => {
     deckhalls: 'C | C | G C | G C | C | C | G C | G C | G | C | C | G | C | C | F C | G C',
     greensleeves: '- | Am | Am | G | G | Am | Am | E | E | Am | Am | G | G | Am | E | Am',
     auldlang: '- | F | C | F | Bb | F | C | Bb | F',
-    sallygardens: 'C | C G | F C | F G | C | C G | Am C | F G | C | Am | Em | F G | C | C G | F C | F G | C',
-    eganspolka: 'D | D | D Bm | G A7 | D | D | G Em | A7 D | D | Bm | G Em | A7 | D | Bm | G Em | A7 D',
-    keshjig: 'G | D | G | C D | G | D | G C | D7 G | G | C G | G | D | G | C G | G D | G',
-    soldiersjoy: 'D | D | D | D | A | D | D | D A | D | D | A | D | A | D | A | D A | D',
-    drowsymaggie: 'Em | Em | Em D | Em | Em D | Em | Em D | Em | Em D | D A7 | D A7 | D A | G D | D A7 | D A7 | D | G D',
+    sallygardens: 'C | C G | F C | F G | C | C G | F C | F G | C | Am F | G Em | Am G | C | C G | F C | F G | C',
+    eganspolka: 'D | D | D A | Em A | D | D | D A | A D | D | G D | D A | Em A | D | G D | D A | A D',
+    keshjig: 'G | D | C G | G D | G | D | C G | D G | G | C G | G | Am D | G | C G | Em D | G',
+    soldiersjoy: 'D | D | D | D | Em A | D | D | D A | D | D | Em A | D | A | D | Em A | D A | D',
+    drowsymaggie: 'Em | Em | Em D | Em | Bm D | Em | Em D | Em | Bm D | D A | D A | D A | Bm D | D A | D A | D A | Bm D',
   };
   Object.entries(CH).forEach(([k, v]) => { B[k].chords = v; B[k].full = true; });
   ['eganspolka', 'keshjig', 'soldiersjoy', 'drowsymaggie'].forEach(k => (B[k].gshift = 0));
@@ -251,14 +251,14 @@ const PIECES = (() => {
     jingle: 'Melody matches a published ABC transcription',
     wenceslas: 'Melody matches a published ABC transcription (FluteTree songbook)',
     mary: 'Matches the notation in its Japanese Wikipedia article, apart from one extra pickup note used in the English words',
-    greensleeves: 'Matches the notation in its French Wikipedia article, except that this version uses F♯ in bars 2 and 10 (the raised-sixth form); both are in common use',
+    greensleeves: 'Matches the notation in its French Wikipedia article, except that this version uses F♯ in bars 3 and 11 (the raised-sixth form); both are in common use',
     lightlyrow: 'Matches the German original (“Hänschen klein”) on Wikipedia, except the first half ends on the third, as in the English “Lightly Row”',
     rhody: 'Compared with a related version on Japanese Wikipedia; bar 3 differs by one note (this is the usual American form)',
     yankee: 'All eight bars match two printed scores on Wikimedia Commons (a songbook page in A major and a four-bar harmonisation); bar 7, B–G–A–B, is confirmed by both',
     sakura: 'Compared with a flute arrangement that alters two notes for the instrument; all other notes match',
     deckhalls: 'Melody matches two published ABC transcriptions (abcnotation.com), note for note',
   };
-  ['sallygardens', 'eganspolka', 'keshjig', 'soldiersjoy', 'drowsymaggie'].forEach(k => (CK[k] = 'Melody and chords taken directly from a published ABC transcription (abcnotation.com); repeats are written once'));
+  ['sallygardens', 'eganspolka', 'keshjig', 'soldiersjoy', 'drowsymaggie'].forEach(k => (CK[k] = 'Melody taken from a published ABC transcription (abcnotation.com), repeats written once; the chords are our own'));
   Object.entries(CK).forEach(([k, v]) => (B[k].checked = v));
   Object.keys(B).forEach(k => { B[k].lvl = LV[k] || 0; B[k].study = !LV[k]; });
   return B;

@@ -33,11 +33,17 @@ const ACCOUNT = (() => {
   const checked = () => classroom() || !!(DB.checked && DB.checked());
   const home = () => checked() && !classroom();
   const srv = () => (DB.session && DB.session()) || {};
+  // What a new password needs: 6 characters, unless the admin asks for more (Password settings). The server checks it again.
+  const passwordRule = () => (srv().rule || {}).say || 'at least 6 characters';
+  const goodPassword = p => {
+    const r = srv().rule || {}; p = String(p || '');
+    if ([...p].length < (r.length || 6) || (r.cases && !(/\p{Lu}/u.test(p) && /\p{Ll}/u.test(p))) || (r.number && !/\p{Nd}/u.test(p)) || (r.symbol && !/[^\p{L}\p{N}\s]/u.test(p))) throw new Error(`Please choose a password of ${passwordRule()}.`);
+  };
   async function post(path, body) {
     const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Music-Tutor': '1', ...(typeof EDITION === 'undefined' ? {} : { 'X-Music-Tutor-Edition': EDITION.id }) }, body: JSON.stringify(body || {}) });
     let j = {};
     try { j = await r.json(); } catch (e) { /* no reply body */ }
-    if (!r.ok) throw new Error(j.error || `The OpenEtude server refused (${r.status}).`);
+    if (!r.ok) throw Object.assign(new Error(j.error || `The OpenEtude server refused (${r.status}).`), { status: r.status });
     return j;
   }
   const after = () => DB.refresh();                            // fetch what the server now holds after a change
@@ -87,13 +93,13 @@ const ACCOUNT = (() => {
         return { username: r.username, first };
       }
       if (home()) {                                         // your own profile
-        if (password !== undefined && String(password || '').length < 6) throw new Error('Please choose a password of at least 6 characters.');
-        await post('/api/join', { first, username, password, admin: !!opts.admin, email: opts.email || null, code: opts.code || null });
+        if (password !== undefined) goodPassword(password);
+        await post('/api/join', { first, username, password, admin: !!opts.admin, email: opts.email || null, code: opts.code || null, earlier: !!opts.earlier });
         await DB.reload().catch(() => { throw new Error('Your profile was made, but OpenEtude could not load it. Reload the page and sign in.'); });
         return { username, first, adopted: false };
       }
       if (!opts.invite) throw new Error(opts.admin ? 'Set up the classroom copy from its set-up page.' : 'In the classroom, profiles are created with a teacher\'s invite link. Ask your teacher for one.');
-      if (password !== undefined && String(password || '').length < 6) throw new Error('Please choose a password of at least 6 characters.');
+      if (password !== undefined) goodPassword(password);
       const t = teacherByInvite(opts.invite);
       await post('/api/join', { invite: opts.invite, first, username, password });
       await DB.reload();
@@ -104,7 +110,7 @@ const ACCOUNT = (() => {
     if (!first) throw new Error('Please enter a first name.');
     if (first.length > 40) throw new Error('That first name is too long.');
     if (!/^[a-z0-9_.-]{3,20}$/.test(username)) throw new Error('Usernames are 3–20 characters: letters, numbers, dot, dash or underscore.');
-    if (String(password || '').length < 6) throw new Error('Please choose a password of at least 6 characters.');
+    goodPassword(password);
     const all = users();
     if (all[username]) throw new Error('That username is already taken on this computer.');
     if (!crypto.subtle) throw new Error('This page must be opened from http://localhost (or https) for passwords to work.');
@@ -132,15 +138,17 @@ const ACCOUNT = (() => {
     return { username, first: u.first };
   }
   // In the classroom copy this also empties the browser's copy of the class (shared school computers).
-  const signOut = () => {
+  // anyway: although the latest progress could not be saved or kept (the person was asked)
+  const signOut = ({ anyway } = {}) => {
     if (!checked()) return localStorage.removeItem(SESSION);
     // Unsent progress waits in this browser for the next sign-in (db.js); a sign-out the server did not confirm is reported.
-    return DB.flushNow().then(() => post('/api/logout')).then(() => DB.reload().catch(() => DB.forget()))
-      .catch(() => { throw new Error('OpenEtude could not reach its server to sign you out. Check the connection and try again.'); });
+    return DB.flushNow().catch(e => { if (!anyway) throw e; }).then(() => post('/api/logout')).then(() => DB.reload().catch(() => DB.forget()))
+      .catch(e => { throw e && e.unsaved ? e : new Error('OpenEtude could not reach its server to sign you out. Check the connection and try again.'); });
   };
   // The classroom copy's one-time set-up, and the admin's sign-in settings and roster import.
   async function setup(payload) { const r = await post('/api/setup', payload); await DB.reload(); return r; }
   async function settings() { const r = await fetch('/api/admin/settings', { cache: 'no-store' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Could not read the settings.'); return j; }
+  const setPasswords = s => post('/api/admin/password-settings', s).then(async r => { await DB.reload(); return r.settings; });      // attempts, complexity and minimum length, from the admin page
   async function saveSettings(s) { const r = await post('/api/admin/settings', s); await DB.reload(); return r; }
   async function importRoster(csv) { const r = await post('/api/admin/import', { csv }); await after(); return r.result; }
   const providers = () => srv().providers || [];
@@ -158,7 +166,7 @@ const ACCOUNT = (() => {
   async function resetPassword(username, password, code) {
     username = norm(username);
     if (home() && !current()) {
-      if (String(password || '').length < 6) throw new Error('Please choose a password of at least 6 characters.');
+      goodPassword(password);
       await post('/api/recover', { who: username, password, code: code || '' });
       return DB.reload().catch(() => {});
     }
@@ -172,7 +180,7 @@ const ACCOUNT = (() => {
     const all = users();
     if (!all[username]) throw new Error('Choose a profile first.');
     if (all[username].role === 'admin' && (current() || {}).role !== 'admin') throw new Error('The admin password can only be changed by the admin.');
-    if (String(password || '').length < 6) throw new Error('Please choose a password of at least 6 characters.');
+    goodPassword(password);
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     all[username] = { ...all[username], salt, hash: await derive(password, salt), reset: new Date().toISOString().slice(0, 10) };
     DB.setItem(USERS, JSON.stringify(all));
@@ -181,6 +189,7 @@ const ACCOUNT = (() => {
   // Home copy with account emails (classroom.py, mail_settings): a 9-digit code is emailed for creating a profile,
   // a forgotten password, changing the password and changing the email address. purpose: join | recover | password | email.
   const mailOn = () => home() && !!srv().mail;
+  const mayJoin = () => !home() || srv().join !== false;      // not over the internet through the tunnel, unless the family allows it (classroom.py, may_join)
   const sendCode = (purpose, extra) => post('/api/code', { purpose, ...(extra || {}) });
   // The signed-in profile's email address, and whether it has been confirmed with a code.
   const myEmail = () => (checked() ? (srv().me || {}).email || '' : ((users()[(current() || {}).username] || {}).email || ''));
@@ -189,6 +198,15 @@ const ACCOUNT = (() => {
   const needsEmail = () => { const m = srv().me; return mailOn() && !!m && m.role !== 'admin' && m.login === 'password' && !m.verified; };
   // True when this page is open on the computer running OpenEtude (home copy): resets there need no code.
   const onThisComputer = () => !!srv().local;
+  // An installation for one person has no accounts (classroom.py, one_person). 'open': on its own computer, and on a device that has opened the private link;
+  // 'away': on any other; 'ask': on its own computer, while nobody has said for how many people it is. '': there are accounts, and everybody signs in.
+  const one = () => (home() && srv().one) || '';
+  const openHere = (answer = {}) => post('/api/open', answer).then(() => DB.reload()), reopen = () => post('/api/open');      // (the sign-in had ended, and the page goes on)
+  // earlier: somebody has practised here while it was for one person, and that can go into an account.
+  const alone = () => (srv().me || {}).login === 'open', earlier = () => !!srv().earlier;
+  // A change by the one person. If the sign-in has run out, it is renewed without a word: nobody signs in here.
+  const mine = (path, body) => post(path, body).catch(e => { if (e.status !== 401 || !alone()) throw e; return reopen().then(() => post(path, body)); });
+  const setName = first => mine('/api/me/name', { first }).then(() => DB.reload());
   // Change your own password, knowing the old one (and, with account emails, the code sent to your address).
   async function changePassword(oldPw, newPw, code) {
     if (checked()) return post('/api/me/password', { old: oldPw, new: newPw, code: code || null });
@@ -196,7 +214,7 @@ const ACCOUNT = (() => {
     if (!c || viewing) throw new Error('Sign in first.');
     const all = users(), r = all[c.username];
     if ((await derive(String(oldPw || ''), r.salt)) !== r.hash) throw new Error('Your current password is not right.');
-    if (String(newPw || '').length < 6) throw new Error('Please choose a password of at least 6 characters.');
+    goodPassword(newPw);
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     r.salt = salt; r.hash = await derive(newPw, salt);
     save(all);
@@ -222,7 +240,7 @@ const ACCOUNT = (() => {
   // Remove a profile and all of its saved progress (the password must be given again).
   async function remove(username, password) {
     if (classroom()) throw new Error('In the classroom, profiles are deleted by a teacher or the admin.');
-    if (home()) { await signIn(username, password); await post('/api/me/delete', { password }); return DB.reload({ drop: true }); }
+    if (home()) { if (!alone()) await signIn(username, password); await mine('/api/me/delete', { password }); return DB.reload({ drop: true }); }
     await signIn(username, password);
     const all = users();
     delete all[norm(username)];
@@ -320,5 +338,5 @@ const ACCOUNT = (() => {
     return Object.entries(all).map(([username, u]) => ({ username, first: u.first || username, mailable: !!u.mailable, role: classroom() || u.role === 'admin' ? u.role || 'student' : 'student', teacher: u.teacher || null, cls: u.cls || null, className: u.teacher && all[u.teacher] && all[u.teacher].classes && all[u.teacher].classes[u.cls] ? all[u.teacher].classes[u.cls].name : '', classes: u.role === 'teacher' ? Object.entries(u.classes || {}).map(([id, c]) => ({ id, name: c.name })) : [], created: u.created || '', email: u.email || '', login: u.login || 'password', students: Object.values(all).filter(x => x.teacher === username && !x.role).length })).sort((a, b) => (a.role === b.role ? a.first.localeCompare(b.first) : a.role === 'admin' ? -1 : b.role === 'admin' ? 1 : a.role === 'teacher' ? -1 : 1));
   }
 
-  return { mailOn, sendCode, myEmail, emailConfirmed, needsEmail, onThisComputer, checked, home, picks, school, releaseNumber, classGoal, setClassGoal, setClassGrade, live, clearNotes, setVideo, classVideo, setMusic, classMusic, checkProvider, setup, settings, saveSettings, importRoster, providers, passwordsOn, invitesOn, classroom, changePassword, updateProfile, current, key, list, signUp, signIn, signOut, remove, resetPassword, record, role, hasAdmin, teacherByInvite, mayManage, viewAs, studentsOf, allowed, setAllowed, setClassDefault, newInvite, classes, createClass, renameClass, deleteClass, moveStudent, myClass, removeManaged, sendReset, setRole, setTeacher, accounts };
+  return { setPasswords, passwordRule, goodPassword, one, openHere, reopen, alone, earlier, setName, mailOn, mayJoin, sendCode, myEmail, emailConfirmed, needsEmail, onThisComputer, checked, home, picks, school, releaseNumber, classGoal, setClassGoal, setClassGrade, live, clearNotes, setVideo, classVideo, setMusic, classMusic, checkProvider, setup, settings, saveSettings, importRoster, providers, passwordsOn, invitesOn, classroom, changePassword, updateProfile, current, key, list, signUp, signIn, signOut, remove, resetPassword, record, role, hasAdmin, teacherByInvite, mayManage, viewAs, studentsOf, allowed, setAllowed, setClassDefault, newInvite, classes, createClass, renameClass, deleteClass, moveStudent, myClass, removeManaged, sendReset, setRole, setTeacher, accounts };
 })();

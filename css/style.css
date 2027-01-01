@@ -72,9 +72,12 @@ main { max-width: 920px; margin: 0 auto; padding: 32px 20px 80px; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 500; }
 .btn.on { background: var(--good); border-color: var(--good); color: var(--mark-ink); }
 @media (hover: hover) and (pointer: fine) { .btn:hover { filter: brightness(1.07); } }
-.btn[hidden], .row[hidden] { display: none; }
+.btn[hidden], .row[hidden], .progress[hidden] { display: none; }
 .video { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; margin: 14px 0; background: var(--bg); flex-wrap: wrap; }
 .video div { flex: 1; min-width: 200px; }
+/* the app plays a piece on the warm-up page: the picture of how to play the note stays in view while the music below it moves on */
+.watching { margin: 6px 0 18px; } .watching #diagram { position: sticky; top: var(--top, 0px); z-index: 2; background: var(--panel); padding: 4px 0; } .watching .score .scroll, .watching .score [data-i] { scroll-margin: 230px 0 24px; }
+@media (max-height: 520px) { .watching.tall { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; } .watching.tall > :not(#diagram):not(.score) { grid-column: 1 / -1; } .watching.tall #diagram { align-self: start; max-width: 46vw; } .watching.tall .score .scroll, .watching.tall .score [data-i] { scroll-margin: 12px 0; } }
 .vwrap { margin: 14px 0; } .vwrap > p { margin: 0 0 6px; } .vwrap .small { margin: 6px 0 0; max-width: none; text-align: left; }
 .vchoose { margin: 10px 0 0; max-width: 720px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--panel, transparent); }
 .vchoose summary { cursor: pointer; font-weight: 600; }
@@ -118,7 +121,7 @@ table.plain td, table.plain th { padding: 5px 12px; border-bottom: 1px solid var
 .target { font-size: 1.15rem; margin: 6px 0; min-height: 1.6em; }
 .micbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: .92rem; }
 .micbar .grow { flex: 1; }
-.chk { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.chk { display: flex; gap: 6px; align-items: center; color: var(--muted); } .chk select { min-width: 0; max-width: 100%; }      /* a list with long names stays on the page */
 .row { display: flex; gap: 10px; flex-wrap: wrap; } p > .btn { margin-top: 3px; margin-bottom: 3px; }
 
 .result { text-align: center; }
@@ -253,6 +256,7 @@ details summary { cursor: pointer; }
 .savebanner { background: var(--bad-bg); color: var(--bad); padding: 9px 24px; font-size: .9rem; text-align: center; }
 .savebanner[hidden] { display: none; }
 .loginform select { font: inherit; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.pwset { display: grid; gap: 12px; min-width: 0; margin: 0 0 14px; padding: 0; border: 0; } .pwset legend { padding: 0; margin-bottom: 10px; font-weight: 700; font-size: 1.05rem; } .pwset p { margin: 0; }
 .loginform .chk { display: flex; font-weight: 400; color: var(--ink); }
 .btn.danger { background: var(--bad); border-color: var(--bad); color: var(--mark-ink); }
 
@@ -457,7 +461,7 @@ table.people { min-width: 0; } table.people th small { font-weight: 400; } table
 
 /* --- Phones --- */
 button, .btn, .choice, svg.keys, svg.fretboard, .placestaff svg { touch-action: manipulation; }   /* no double-tap zoom on fast taps */
-@media (max-width: 700px) {
+@media (max-width: 700px), (max-height: 500px) {      /* also a phone held sideways, so that a line of music fits on it as a whole */
   /* Drawings shrink to the screen width, but never below a readable size; wider ones scroll sideways as before.
      --w is each drawing's natural width, set by app.js. */
   svg[style*="--w"] { width: clamp(calc(var(--w) * .7 * var(--big)), 100%, calc(var(--w) * var(--big))); height: auto; }

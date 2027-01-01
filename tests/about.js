@@ -37,8 +37,9 @@ for (const [e, html] of pages) {
   Object.values(PIECES).forEach(p => ok(html.includes(`<b>${esc(p.name)}</b>`), `${e}: the piece “${p.name}” is missing`));
   for (const n of new Set(Object.values(S.pieces).flat().filter(v => typeof v === 'number'))) ok(html.includes(`piece-info.cgi?id=${n}"`) && html.includes(esc(`typeset by ${S.editions[n][1]}`)), `${e}: the open edition no. ${n} is not credited`);
   ok(/isn't connected with any organisation or person named on this page/.test(plain) && /None of them has reviewed, approved or sponsored it/.test(plain), `${e}: the page does not say that nobody named on it is connected with OpenEtude`);
-  ok(/FluidR3_GM by Frank Wen/.test(plain) && /BY 3\.0/.test(plain) && /BY-NC-SA 4\.0/.test(plain) && /PolyForm Noncommercial/.test(plain) && /two with ChatGPT/.test(plain), `${e}: a credit or a licence is missing`);
-  ok(/<h2 id="outlines">1\. Course material references<\/h2>/.test(html) && !/how the courses were made|Anthropic|Claude(?! Debussy)|music for a living/i.test(plain), `${e}: the page doesn't begin with the course material references, or it says again how the courses were made (taken out on 2026-12-27)`);
+  ok(['Salamander Grand Piano by Alexander Holm', 'University of Iowa Electronic Music Studios', 'the FreePats project', 'VSCO 2 Community Edition by Versilian Studios'].every(w => plain.includes(w)) && /BY 3\.0/.test(plain) && /BY-NC-SA 4\.0/.test(plain) && /PolyForm Noncommercial/.test(plain) && /two with ChatGPT/.test(plain), `${e}: a credit or a licence is missing`);
+  ok(/<h2 id="outlines">1\. Course material references<\/h2>/.test(html), `${e}: the page doesn't begin with the course material references`);
+  ok((plain.match(/The AI tools Claude, Codex and Antigravity were used to help build the app\./g) || []).length === 1, `${e}: the line about the AI tools is missing, or there twice`);
   ok(home === !/NAMM/.test(plain) && home === /the Mac app/.test(plain) && /Windows installer/.test(plain), `${e}: the page speaks of something only the other app has`);
   // from the guides, and from a lesson to the very line
   const guides = ls(`editions/${e}/web/guides`, /\.html$/).filter(f => f !== ABOUT.FILE(e)); guides.forEach(f => ok(/<li><a href="#about">/.test(read(f)) && /<h2 id="about">[\s\S]*?href="about\.html"/.test(read(f)), `${f} has no link to the About page`));
@@ -52,5 +53,7 @@ Object.keys(S.pieces).forEach(k => ok(PIECES[k], `tools/sources.json has the pie
 // the line that says where a unit puts you
 const lines = LESSONS.flatMap(l => l.learn ? [].concat(l.learn).map(x => (typeof x === 'string' ? x : typeof x.body === 'function' ? x.body() : x.body || '')) : []).filter(x => /Where this puts you/.test(x));
 ok(lines.length > 150 && lines.every(x => /about steps? [\d to]+ of 10|the level of a performance diploma/.test(x) && x.includes('about.html#steps"')), `the line that says where a unit puts you is wrong in ${lines.filter(x => !/about steps? [\d to]+ of 10|the level of a performance diploma/.test(x)).length} of ${lines.length} lessons`);
+// the guides for people who read them at GitHub are made from the ones in the app
+{ const G = require('../tools/guides.js'); G.GUIDES.forEach(g => ok(fs.readFileSync(require('path').join(__dirname, '..', G.FILE(g)), 'utf8') === G.copy(g), `${G.FILE(g)} is not up to date: run  node tools/guides.js`)); }
 console.log(failures ? `FAILED: ${failures} of ${checks} about checks` : `all ${checks} about checks passed`);
 process.exit(failures ? 1 : 0);

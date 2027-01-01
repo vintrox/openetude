@@ -112,3 +112,16 @@ def claim(data, name):
     if not theirs or not os.path.exists(path):
         with open(path, "w", encoding="utf-8") as f:
             f.write(name + "\n")
+
+
+def for_one(users, people):
+    """Is this home copy for one person, without any accounts (True), or does everybody sign in (False)? `people` is what was chosen while
+    installing: "one", "several", or nothing if nobody has been asked. None: it still has to be asked, because there is nobody here yet, or
+    only what somebody practised without an account (put back from a backup). As soon as two people are here, everybody signs in, whatever
+    was chosen."""
+    mine = [r for r in users.values() if r.get("role") != "admin"]
+    if len(mine) > 1 or people == "several":
+        return False
+    if people == "one":
+        return True
+    return None if all(r.get("open") for r in users.values()) else False

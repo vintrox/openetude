@@ -32,13 +32,12 @@ const running = [];                                          // how to stop each
 // One part: its own server, folder and hidden Chrome. Resolves with { ok, checks, failures, text }.
 const part = k => new Promise(resolve => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'music-tutor-ui-')), port = PORT + k * 100;
-  const server = spawn(PYTHON, [...PYARGS, '-u', 'server.py', String(port)], { cwd: ROOT, env: { ...Object.fromEntries(Object.entries(process.env).filter(([n]) => !n.startsWith('MUSIC_TUTOR_MAIL_'))), MUSIC_TUTOR_DATA: path.join(tmp, 'data') } });
-  let chrome = null, finished = false, started = false, arrived = false, buf = '';
+  let server = null, again = '', chrome = null, finished = false, started = false, arrived = false, buf = '';
   const end = result => {
     if (finished) return;
     finished = true; clearTimeout(timer);
     if (chrome) chrome.kill();
-    server.kill();
+    server.kill('SIGKILL');                                    // (its folder goes, too, so there is nothing to close properly)
     setTimeout(() => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* Chrome may still be letting go of it */ } resolve(result); }, 400);
   };
   running.push(() => end({ ok: false, text: 'stopped' }));
@@ -46,7 +45,7 @@ const part = k => new Promise(resolve => {
   const onLine = line => {
     if (!started && /is running at/.test(line)) {
       started = true;
-      const ask = [QUICK ? 'quick' : '', PARTS > 1 ? `part=${k + 1}&parts=${PARTS}` : ''].filter(Boolean).join('&');
+      const ask = ['own', QUICK ? 'quick' : '', PARTS > 1 ? `part=${k + 1}&parts=${PARTS}` : ''].filter(Boolean).join('&');
       const page = `http://localhost:${port}/tests/ui.html${ask ? '?' + ask : ''}`;
       if (phone) {                                             // its Safari can lose the first address it is given, above all if it has never been used before
         let tries = 0; const show = () => { if (finished || arrived) return; if (tries === 5) return end({ ok: false, text: `Safari on the simulated ${phone.name} did not open the test page` }); phone.open(page, tries++ > 0); setTimeout(show, 40000); };
@@ -57,15 +56,20 @@ const part = k => new Promise(resolve => {
         page], { stdio: 'ignore' });
     }
     if (/^UI-TEST START/.test(line)) arrived = true;
+    if (/^UI-TEST INSTALLED AGAIN several/.test(line)) { again = 'several'; server.kill(); }      // on the same data; the page waits for it
     if (/^UI-TEST FAIL /.test(line)) console.log('  FAIL ' + line.slice(13));
     else if (/^! Browser error/.test(line)) console.log('  ' + line);
     const done = line.match(/^UI-TEST DONE checks=(\d+) failures=(\d+) (.*)$/);
     if (done) end({ ok: done[2] === '0', checks: +done[1], failures: +done[2], text: done[3] });
   };
   const feed = chunk => { buf += chunk; const lines = buf.split('\n'); buf = lines.pop(); lines.forEach(onLine); };
-  server.stdout.on('data', feed);
-  server.stderr.on('data', feed);
-  server.on('exit', () => end({ ok: false, text: 'the test server stopped' }));
+  const start = people => {                                    // people: what somebody chose while installing it ('' = nobody was asked)
+    server = spawn(PYTHON, [...PYARGS, '-u', 'server.py', String(port)], { cwd: ROOT, env: { ...Object.fromEntries(Object.entries(process.env).filter(([n]) => !/^MUSIC_TUTOR_(MAIL_|PEOPLE|LINK)/.test(n))), MUSIC_TUTOR_DATA: path.join(tmp, 'data'), MUSIC_TUTOR_PEOPLE: people } });
+    server.stdout.on('data', feed);
+    server.stderr.on('data', feed);
+    server.on('exit', () => { const people = again; again = ''; if (people && !finished) start(people); else end({ ok: false, text: 'the test server stopped' }); });
+  };
+  start('');
 });
 ['SIGINT', 'SIGTERM', 'SIGHUP'].forEach(name => process.on(name, () => { running.forEach(stop => stop()); if (phone) setTimeout(() => process.exit(1), 600); }));
 Promise.all(Array.from({ length: PARTS }, (_, k) => part(k))).then(all => {

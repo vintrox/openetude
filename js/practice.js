@@ -391,7 +391,7 @@ const PRACTICE = (() => {
   // Roadmap phase 2: ear training, read-ahead, fluency, dynamics and touch, hands together, strumming
   // =====================================================================================
   // ---- 2.1 ear training: identify what you hear (the questions are made in ear.js) ----
-  const earQ = u => EAR.forUnit(u);
+  const earQ = (u, track) => EAR.forUnit(u, !track || /^(piano|reading|ear|theory|perform)$/.test(track) ? undefined : INSTRUMENTS.of(track).clef);      // (its music stands in the clef of the instrument)
   // ---- 2.2 play it back, and rhythm dictation ----
   const SH_C = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
   function earPlay(track, u) {
@@ -407,7 +407,7 @@ const PRACTICE = (() => {
     return timed('Rhythm by ear', fillBar(lvl).join(' ') + ' | x x x/h', { inst: 'tap', bpm: G.R_BPM[lvl], byEar: true,
       prompt: 'Two bars. Listen to the rhythm against the click, then tap it back in time.' });
   }
-  const earSet = (track, u) => [earQ(u), earQ(u), earQ(u), earPlay(track, u), earQ(u), earQ(u), earRhythm(u), earPlay(track, u)];
+  const earSet = (track, u) => [earQ(u, track), earQ(u, track), earQ(u, track), earPlay(track, u), earQ(u, track), earQ(u, track), earRhythm(u), earPlay(track, u)];
 
   // ---- 2.6 reading ahead, and the note-naming sprint ----
   function ahead(track, u, n) {
@@ -616,7 +616,7 @@ const PRACTICE = (() => {
     if (l.track === 'reading' && l.part === 1) add(() => [place(u, 5, 'Place the notes on the staff')]);
     if (l.track === 'reading' && u >= 7 && l.part <= 1) { add(() => [placeKey(u)]); if (l.part === 0) { const t2 = l.test; l.test = () => [...t2(), placeKey(u)]; } }
     if (l.track === 'theory' && l.writeKeys) add(() => [placeKey(l.writeKeys === 'minor' ? 10 : 9)]);
-    if (l.part === 1) add(() => [earQ(u), earQ(u)]);
+    if (l.part === 1) add(() => [earQ(u, l.track), earQ(u, l.track)]);
     if (l.track === 'reading' && l.part === 1) {
       add(() => [fluency(u, 30)]);
       l.learn.splice(-1, 0, { h: 'Reading fluency', body: () => (u === 1 ? `<p>Knowing a note after working it out is not the same as <b>recognising</b> it. Fluent readers name around 40 notes a minute without thinking, which leaves attention free for rhythm and for looking ahead. This lesson's practice ends with a 30-second <b>note-naming sprint</b>; the Practice room has the full 60-second version and keeps your best score.</p>` : `<p>The sprint at the end of Practice draws on every note you have met so far. The target at this stage is <b>${u <= 2 ? 20 : u <= 6 ? 30 : 40} a minute</b>. Go for no mistakes first; the speed follows. If one note keeps catching you, find its nearest landmark and look at the two together until they feel like neighbours.</p>`) });

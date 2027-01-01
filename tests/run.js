@@ -140,6 +140,17 @@ try {
   const used = new Set([...Object.values(PH.list).map(p => p[0]), ...Object.keys(PH.illus).map(n => `ill-${n}.jpg`)]);
   fs.readdirSync(path.join(__dirname, '..', 'photos')).filter(f => /\.(jpe?g|png)$/.test(f)).forEach(f => ok(used.has(f), `photos/${f} is not used anywhere`));
   LESSONS.filter(l => l.vid).forEach(l => ok(/^[\w-]{11}$/.test(l.vid.id) && l.vid.title && (l.vid.channel || l.vid.about), `${l.id}: video without an id, title or creator`));
+  // The app itself plays every piece first, with the very notes the learner then plays. A video in such a lesson has the same notes, which tests/tunes.json
+  // proves note by note, or it is about technique: somebody who is learning can't tell that a tune is in another key. For the same reason the first tunes offer no search.
+  { const PROOF = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'tunes.json'), 'utf8')), used = new Set(), pieces = LESSONS.filter(l => l.part === 2), notesOf = it => it.seq.filter(e => !e.bar && !e.rest && !e.tied);
+    ok(pieces.length > 400 && pieces.every(l => l.watch) && LESSONS.every(l => l.part === 2 || !l.watch), 'a piece that the app does not play on the warm-up page');
+    pieces.forEach(l => { const w = l.watch(), full = l.practice().find(x => x.kind === 'timed' && / — complete$|^Whole piece/.test(x.title)), tap = !full || full.inst === 'tap', of = it => notesOf(it).map(e => [tap ? '' : e.midi, e.at, e.beats].join(' ')).join();
+      ok(w.watch && notesOf(w).length > 2 && full && of(w) === of(full), `${l.id}: the warm-up page does not play what the lesson teaches`);
+      ok(!l.video || /masterclass$| score$/.test(l.video), `${l.id} sends a beginner to search for “${l.video}”`);
+      if (!l.vid) return; ok(!l.vid.same !== !l.vid.how, `${l.id}: its video is neither marked SAME nor HOW (js/videos.js)`); if (!l.vid.same) return;
+      const p = PROOF[l.id], mine = notesOf(w).slice(0, 8).map(e => e.midi); used.add(l.id);
+      ok(p && p.video === l.vid.id && p.notes.length >= 6 && p.notes.every((n, k) => M.parse(n).midi === mine[k]), `${l.id}: no proof that its video has the notes of the lesson (${p ? p.notes.join(' ') : 'none'})`); });
+    Object.keys(PROOF).forEach(id => ok(used.has(id), `tests/tunes.json has ${id}, whose lesson shows no such video`)); }
 } catch (e) { fail('credits: ' + e.message); }
 console.log(`${checks} checks,${failures} failure${failures === 1 ? '' : 's'}`);
 process.exit(failures ? 1 : 0);

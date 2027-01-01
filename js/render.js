@@ -641,7 +641,7 @@ const R = (() => {
     const y = st => 100 - (st - 28) * 5;
     let s = '';
     [30, 32, 34, 36, 38, 18, 20, 22, 24, 26].forEach(st => (s += `<line x1="2" y1="${y(st)}" x2="${W - 2}" y2="${y(st)}" class="sl"/>`));
-    s += `<line x1="2" y1="${y(38)}" x2="2" y2="${y(18)}" class="sl" stroke-width="3"/>`;
+    const t0 = y(38), t1 = y(18), mid = (t0 + t1) / 2; s += `<path d="M9 ${t0} C0 ${t0 + 14} 11 ${mid - 16} 1 ${mid} C11 ${mid + 16} 0 ${t1 - 14} 9 ${t1}" class="sl" fill="none" stroke-width="2.5"/>`;      // the brace
     s += `<text x="12" y="${y(30) + 6}" class="clef" font-size="72">𝄞</text><text x="13" y="${y(18) - 3}" class="clef" font-size="62">𝄢</text>`;
     for (let st = from; st <= to; st++) {
       const cx = x0 + (st - from) * gap, mid = st === 28;
@@ -660,6 +660,12 @@ const R = (() => {
     const GAP = 96, LEFT = o.left != null ? o.left : 92, ppb = o.ppb || 60, maxKs = Math.max(0, ...o.staves.map(t => Math.abs(t.keySig || 0)));
     const x0 = LEFT + 40 + maxKs * 10 + (maxKs ? 6 : 0) + (o.time ? 30 : 0), X = at => x0 + 18 + (at - o.from) * ppb, W = Math.round(X(o.to) + 4), H = 40 + o.staves.length * GAP;
     let s = '';
+    // Instruments of one family that stand together are joined by a bracket, and their bar lines run through.
+    const kin = t => (/violin|viola|cello|double bass|contrabass/i.test(t.label || '') ? 1 : /piccolo|flute|oboe|cor anglais|english horn|clarinet|bassoon/i.test(t.label || '') ? 2 : /horn|trumpet|trombone|tuba/i.test(t.label || '') ? 3 : 0), topOf = k => 34 + k * GAP;
+    for (let k = 0, m; k < o.staves.length; k = m) { for (m = k + 1; m < o.staves.length && kin(o.staves[k]) && kin(o.staves[m]) === kin(o.staves[k]); m++);
+      if (m - k < 2) continue;
+      s += `<path d="M${LEFT + 5} ${topOf(k) - 6} L${LEFT - 2} ${topOf(k) - 2} L${LEFT - 2} ${topOf(m - 1) + 42} L${LEFT + 5} ${topOf(m - 1) + 46}" class="sl" fill="none" stroke-width="3"/>`;
+      for (let b = (Math.floor(o.from / o.barLen + 1e-6) + 1) * o.barLen; b < o.to + 1e-6; b += o.barLen) for (let q = k; q < m - 1; q++) s += `<line x1="${X(b) - 14}" y1="${topOf(q) + 40}" x2="${X(b) - 14}" y2="${topOf(q + 1)}" class="sl"/>`; }
     o.staves.forEach((t, k) => {
       const S = { top: 34 + k * GAP, bottom: BOT[t.clef] || 30, ks: t.keySig || 0, prev: null }, yOf = st => S.top + 40 - (st - S.bottom) * 5;
       const mark = new Map(), ns = [...(t.ev || []), ...(t.ev2 || [])].filter(e => !e.rest).sort((a, b) => a.at - b.at);
@@ -674,7 +680,7 @@ const R = (() => {
       if (o.time) { const [a, b] = o.time.split('/'), tx = LEFT + 40 + maxKs * 10 + (maxKs ? 6 : 0) + 9; s += `<text x="${tx}" y="${S.top + 19}" class="tsig">${a}</text><text x="${tx}" y="${S.top + 39}" class="tsig">${b}</text>`; }
       for (let b = (Math.floor(o.from / o.barLen + 1e-6) + 1) * o.barLen; b < o.to + 1e-6; b += o.barLen) s += `<line x1="${X(b) - 14}" y1="${S.top}" x2="${X(b) - 14}" y2="${S.top + 40}" class="sl"/>`;
       const put = (e, dir) => {
-        const cx = +X(e.at).toFixed(1), base = (e.dur || 'q')[0], idx = e.i != null ? ` data-i="${e.i}"` : '';
+        const whole = e.rest && Math.abs(e.beats - o.barLen) < 1e-6, cx = +X(e.at + (whole ? o.barLen / 2 - 0.25 : 0)).toFixed(1), base = whole ? 'w' : (e.dur || 'q')[0], idx = e.i != null ? ` data-i="${e.i}"` : '';
         let g = `<g class="note${e.rest ? ' rest' : ''}"${idx}>`;
         if (e.rest) {
           const ry = S.top + (dir === 1 ? -12 : dir === -1 ? 12 : 0);

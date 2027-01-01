@@ -162,7 +162,7 @@ const TUNER = (() => {
     button.onclick = async () => {
       if (Sound.micOn()) { Sound.stopMic(); return mic(); }
       try { await startAudio(); if (!button.isConnected) return Sound.stopMic(); $('#tmsg').textContent = 'Using: ' + Sound.inputLabel; mic(); }      // (allowed after the page was left: off again)
-      catch (err) { if (button.isConnected) $('#tmsg').textContent = `Couldn't open the microphone (${err.name || err}). Allow microphone access for this page.`; }
+      catch (err) { if (button.isConnected) $('#tmsg').textContent = `Couldn't open the microphone. ${Sound.whyNot(err)}`; }
     };
     $('#thear').onclick = () => Sound.play([T[C.now().i][0]], 1.6);
     $('#tagain').onclick = () => { $('#tauto').checked = false; C.auto(false); draw(C.again()); };

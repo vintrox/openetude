@@ -45,7 +45,7 @@
 <h2 id="need">2. What you need</h2>
 <ul>
   <li><b>On Windows:</b> just the installer, <code>OpenEtude-Classroom-Windows.exe</code>. It includes everything, Python too. Needs 64-bit Windows 10 or 11, or Windows Server 2016 or later, and an administrator account.</li>
-  <li><b>On a Mac, Linux or Docker:</b> the OpenEtude Classroom zip, and <b>Python 3</b>, free from <a href="https://www.python.org/downloads/">python.org</a> (Docker already includes it). Nothing else needs installing.</li>
+  <li><b>On a Mac, Linux or Docker:</b> the OpenEtude Classroom zip, and <b>Python 3.9 or newer</b>, free from <a href="https://www.python.org/downloads/">python.org</a> (Docker already includes it). Nothing else needs installing.</li>
   <li><b>A computer or server that stays on</b> while OpenEtude is in use: a Mac, a Windows PC, a Linux machine or a Docker host.</li>
   <li><b>A fixed web address with HTTPS</b> (for example <code>https://music.your-school.org</code>) if people will sign in with school accounts, or use it from home. Browsers only allow the microphone on HTTPS pages.</li>
   <li>For single sign-on: someone who can <b>register an app</b> with your Google Workspace or Microsoft 365. That takes about 10 minutes.</li>
@@ -66,7 +66,7 @@
 <ol class="steps">
   <li>Run <code>OpenEtude-Classroom-Windows.exe</code> as an administrator. The installer isn't code-signed yet, so Windows may say <span class="ui">Windows protected your PC</span>: choose <span class="ui">More info</span>, then <span class="ui">Run anyway</span>. If <b>Smart App Control</b> blocks it instead, that PC only runs signed programs and can't be told to make an exception: use another PC or a server.</li>
   <li>Choose the folder (Program Files is usual), then <b>who will use it</b>: the port (8790 is usual) and either <span class="ui">Only this computer</span> or <span class="ui">Other computers too</span>. For the second, enter the web address people will use, such as <code>music.your-school.org</code>, and leave <span class="ui">Allow the port through Windows Firewall</span> ticked.</li>
-  <li>The last page shows the <b>set-up code</b>. Tick <span class="ui">Open OpenEtude now</span> and carry on with <a href="#setup">first-time set-up</a>.</li>
+  <li>The last page shows the <b>set-up code</b>. Write it down, leave <span class="ui">Open the server control panel</span> ticked, and carry on with <a href="#setup">first-time set-up</a>.</li>
 </ol>
 <p>OpenEtude then runs in the background every time the PC starts, without anyone signing in. It runs as the limited <code>LOCAL SERVICE</code> account. Its data folder is <code>C:\ProgramData\OpenEtude Classroom</code>, which only administrators can open.</p>
 <table>
@@ -83,13 +83,13 @@
 <ol class="steps">
   <li>Unzip the OpenEtude Classroom folder somewhere permanent (not Downloads).</li>
   <li>Double-click the launcher for your choice above: <code>.command</code> on a Mac, <code>(Windows).bat</code> on Windows. The first time, a Mac may refuse to open it: choose <span class="ui">Done</span>, then <span class="ui">System Settings</span> → <span class="ui">Privacy &amp; Security</span> → <span class="ui">Open Anyway</span>.</li>
-  <li>A window opens and shows the address, then the browser opens OpenEtude. <b>Leave that window open</b>: closing it stops OpenEtude.</li>
+  <li>A window opens and shows the address, then the browser opens the server control panel, which links to OpenEtude. <b>Leave that window open</b>: closing it stops OpenEtude.</li>
 </ol>
 <h3>On a school server</h3>
 <p>Set your address in <code>docker-compose.yml</code> (<code>MUSIC_TUTOR_HOSTS</code>), then:</p>
 <pre>docker compose up -d
 docker compose logs openetude      # shows the set-up code the first time</pre>
-<p>Put it behind your HTTPS reverse proxy, forwarding to port 8790. OpenEtude answers only to the addresses listed in <code>MUSIC_TUTOR_HOSTS</code>; requests for any other name are refused. Without Docker, put the same settings in <code>settings.json</code> and run <code>python3 server.py</code>:</p>
+<p>Put it behind your HTTPS reverse proxy, forwarding to port 8790. OpenEtude answers only to the addresses listed in <code>MUSIC_TUTOR_HOSTS</code>; requests for any other name are refused. Without Docker, put the same settings in <code>settings.json</code> and run <code>python3 manager.py</code>, which starts OpenEtude and its control panel:</p>
 <pre>{"classroom": true, "port": 8790, "data": "data", "listen": "0.0.0.0", "hosts": ["music.your-school.org"]}</pre>
 
 <h2 id="setup">5. First-time set-up</h2>
@@ -120,6 +120,7 @@ docker compose logs openetude      # shows the set-up code the first time</pre>
 
 <h2 id="sso">7. Single sign-on</h2>
 <p>With single sign-on, people press <span class="ui">Sign in with Google</span> (or Microsoft) and use their school account. OpenEtude never sees their school password. They're matched to the roster by <b>email address</b>.</p>
+<p><b>Try it before you rely on it:</b> this has been tested with a stand-in for these services, not yet with Google or Microsoft themselves. Sign in with one teacher's and one student's account before term starts, and keep a password for the admin.</p>
 <p>The set-up page and <span class="ui">Sign-in settings</span> show the exact <b>redirect address</b> to register, for example <code>https://music.your-school.org/auth/google/callback</code>. It must match exactly, including <code>https</code> and any port.</p>
 <h3>Google Workspace</h3>
 <ol class="steps">
@@ -150,7 +151,7 @@ Ava Lin,ava@your-school.org,student,tess@your-school.org,Grade 5 Violin,</pre>
 <ul>
   <li><code>role</code> is <code>student</code> or <code>teacher</code>. Teachers are always added first.</li>
   <li><code>teacher</code> is the teacher's email or username. <code>class</code> is the class name: a new name creates the class for that teacher. If it's blank, the student goes in the teacher's first class.</li>
-  <li><code>courses</code> is optional. Teachers normally choose lessons themselves. If used, list course ids separated by <code>;</code>: reading, ear, theory, perform (performing and auditions), piano, guitar (acoustic), eguitar (electric guitar), violin, viola, cello, bass, flute, clarinet, oboe, bassoon, trumpet, horn, trombone, tuba, mallets, timpani, percussion.</li>
+  <li><code>courses</code> is optional. Teachers normally choose lessons themselves. If used, list course ids separated by <code>;</code>: reading, ear, theory, perform (preparing for an audition/performance), piano, guitar (acoustic), eguitar (electric guitar), violin, viola, cello, bass, flute, clarinet, oboe, bassoon, trumpet, horn, trombone, tuba, mallets, timpani, percussion.</li>
   <li>Give a <code>password</code> only to people who will sign in with an OpenEtude password rather than a school account.</li>
   <li>Importing again <b>updates</b> people already listed, matched by email, and adds new ones. Nobody is removed. Rows with problems are listed after the import, with their line numbers.</li>
 </ul>
@@ -168,6 +169,7 @@ Ava Lin,ava@your-school.org,student,tess@your-school.org,Grade 5 Violin,</pre>
   <tr><td>Import a roster</td><td>Adds or updates people from CSV.</td></tr>
   <tr><td>School settings</td><td>Name, logo, colour, sign-in note and support email.</td></tr>
   <tr><td>Sign-in settings</td><td>Web address, sign-in services, client secrets (leave blank to keep the saved one), email domains, OpenEtude passwords on or off, invite links on or off.</td></tr>
+  <tr><td>Password settings</td><td><b>Attempts:</b> how many wrong passwords may come from one internet address in five minutes (8, unless you change it), and how many new accounts (5). In many schools, a whole class shares one address. Higher numbers then keep a few typing mistakes from locking out everybody else, and let a whole class join at once. They also make it easier to guess passwords, so set them only as high as you need. <b>Complexity:</b> whether a new password needs uppercase and lowercase letters, a number or a symbol (none of them, unless you ask for it). <b>Minimum length:</b> 6 characters, or up to 64. Complexity and length count for new passwords. Passwords that people already have keep working until they're changed.</td></tr>
 </table>
 <p>Deleting a teacher doesn't delete their students. The students leave the class and get every course again; move them to another teacher's class afterwards.</p>
 
@@ -205,16 +207,17 @@ Ava Lin,ava@your-school.org,student,tess@your-school.org,Grade 5 Violin,</pre>
 
 <h2 id="security">12. Security and privacy</h2>
 <ul>
-  <li><b>Stored:</b> each person's first name, username, a random ID, school email (if used), lesson grades, practice times, what they miss most, the questions and answers of their last 30 tests and of unfinished ones, and the colours and accessibility settings they chose, if any (high contrast, larger text, easier reading, colours for colour blindness). For students, also which lesson they last practised, when they last saved, and up to ten notes for their teacher about saves that didn't fit the time that had passed or the tests taken (numbers and lesson names only). For OpenEtude passwords, only a salted hash (PBKDF2), never the password itself. No recordings are kept. While it runs, the server also knows who is practising at that moment; only their own teacher sees it.</li>
+  <li><b>Stored:</b> each person's first name, username, a random ID, school email (if used), lesson grades, practice times, what they miss most, the questions and answers of their last 30 tests and of unfinished ones, music they wrote or brought along, examples they kept with “The app got that wrong” (what was asked and heard, and the microphone's name), and the colours and accessibility settings they chose, if any (high contrast, larger text, easier reading, colours for colour blindness). For students, also which lesson they last practised, when they last saved, and up to ten notes for their teacher about saves that didn't fit the time that had passed or the tests taken (numbers and lesson names only). For OpenEtude passwords, only a salted hash (PBKDF2), never the password itself. No recordings are kept, and nothing of this is sent to the makers of OpenEtude: it stays on the computer that runs your copy. While it runs, the server also knows who is practising at that moment; only their own teacher sees it.</li>
   <li><b>What teachers see:</b> when their students are practising, which lesson they're on, what they miss, and their answers in a test as they give them. Students are told so before every test and in their guide. If your school has a privacy notice, check that it covers this. The colours and accessibility settings somebody chose are kept with their progress, but teachers aren't sent them.</li>
   <li><b>Checked on the server:</b> students see and save only their own progress; teachers see only their own classes; the admin sees nobody's progress. Sessions use secure cookies (HttpOnly, SameSite, and Secure over HTTPS). Changing your own password signs you out on your other devices.</li>
-  <li><b>Guessing is slowed down:</b> after 8 wrong passwords or set-up codes from one address in five minutes, that address waits. After 10 wrong passwords for one account from anywhere, that account waits five minutes too, even with the right password (school-account sign-in isn't affected). Behind your reverse proxy, the visitor's address is taken from the last entry of <code>X-Forwarded-For</code>, the one your proxy adds.</li>
+  <li><b>Guessing is slowed down:</b> after 8 wrong passwords or set-up codes from one address in five minutes, that address waits. You can set another number under <span class="ui">Password settings</span> on the admin page. After 10 wrong passwords for one account from anywhere, that account waits five minutes too, even with the right password (school-account sign-in isn't affected). Behind your reverse proxy, the visitor's address is taken from the last entry of <code>X-Forwarded-For</code>, the one your proxy adds.</li>
   <li><b>In the browser:</b> every page carries a Content-Security-Policy that only lets scripts load from OpenEtude itself (none inline), only frames YouTube's privacy-enhanced player, and stops other sites framing OpenEtude. Names, class names and saved progress are escaped or turned into plain numbers before they're shown. Folders are not listed, and files are served with <code>nosniff</code>.</li>
   <li><b>Single sign-on</b> uses OpenID Connect's authorization-code flow with PKCE. Every ID token's <b>signature is checked</b> against the keys your account service publishes (RS256 or ES256, as Google and Microsoft use; the keys are cached for an hour and re-read when the service rotates them). Its issuer, audience, expiry and nonce are checked too, and unsigned tokens are refused. A sign-in only completes in the browser that started it, so a half-finished sign-in link can't be passed to someone else.</li>
   <li><b>Not included:</b> two-factor sign-in for OpenEtude passwords (use single sign-on for that), audit logs, or encryption of the data folder. Protect the machine it runs on and its backups.</li>
   <li><b>Use HTTPS</b> for anything beyond one computer.</li>
   <li><b>Teachers' own video choices:</b> when a teacher replaces a lesson's video, the server asks YouTube's public oEmbed service (<code>www.youtube.com/oembed</code>) whether that video exists and may play inside other sites, and for its title. Only the video's address is sent. If the server can't reach YouTube, the video is saved without a title.</li>
-  <li>Lesson videos play in the page through YouTube's <b>privacy-enhanced player</b> (youtube-nocookie.com). Nothing is loaded from YouTube until a student presses play, and YouTube's own terms then apply.</li>
+  <li>Lesson videos play in the page through YouTube's <b>privacy-enhanced player</b> (youtube-nocookie.com). Nothing is loaded from YouTube until a student presses play; then <a href="https://www.youtube.com/t/terms">YouTube's terms</a> and <a href="https://policies.google.com/privacy">Google's privacy policy</a> apply. If your copy has a web address of its own and is meant mainly for children, YouTube asks you to <a href="https://support.google.com/youtube/answer/171780">declare the address as directed at children</a>, so that no personal advertising is shown.</li>
+  <li>About one lesson in three comes <b>without a video</b>. Students are not sent to look for one; a teacher can choose one for their class.</li>
   <li><b>Chromebooks:</b> managed Chromebooks may need the microphone allowed for OpenEtude's address in your Google Admin console (Devices → Chrome → Settings → Users &amp; browsers → Content → <b>Audio input allowed URLs</b>: add OpenEtude's address).</li>
 </ul>
 
@@ -227,7 +230,7 @@ Ava Lin,ava@your-school.org,student,tess@your-school.org,Grade 5 Violin,</pre>
   <tr><td>“Address already in use” when starting</td><td>Another copy is already running, perhaps in another window, or another program uses the port. Close the other copy, or change <code>"port"</code> in <code>settings.json</code>.</td></tr>
   <tr><td>“OpenEtude has not started: settings.json could not be read”</td><td>There's a typing mistake in <code>settings.json</code>, often a missing comma or quotation mark. Correct it and start OpenEtude again. Nothing was changed.</td></tr>
   <tr><td>“The data folder … belongs to the home edition”, or a backup “is from the home edition”</td><td>OpenEtude Classroom and OpenEtude Home are separate apps, and their data can't be mixed. Give OpenEtude Classroom a data folder of its own, or choose a backup made by it. Nothing was changed.</td></tr>
-  <tr><td>Can't find the set-up code</td><td>It's in the window where OpenEtude is running. On Docker: <code>docker compose logs openetude</code>. It's shown only until set-up is finished.</td></tr>
+  <tr><td>Can't find the set-up code</td><td>It's in the window where OpenEtude is running. If it was installed on Windows: Start menu → <span class="ui">Show the set-up code</span>. On Docker: <code>docker compose logs openetude</code>. It's shown only until set-up is finished.</td></tr>
   <tr><td>The control panel doesn't open</td><td>It only opens on the computer running OpenEtude, at <code>http://localhost:8799</code> (or <code>https://</code> once you've added a certificate). If another program uses port 8799, the server log or window says so. Lost the admin password? See <a href="#t-admin">Lost admin password</a>.</td></tr>
   <tr><td>Browsers warn about the certificate</td><td>The certificate must be for the exact web address people use, and include the intermediate certificates (paste them after your certificate). The control panel shows the names it covers and warns if they don't match. A self-signed certificate always warns.</td></tr>
   <tr><td>Windows: installed, but the page doesn't open</td><td>Start menu → <span class="ui">OpenEtude status</span>. If the task isn't running, choose <span class="ui">Start OpenEtude</span>, then check <span class="ui">OpenEtude server log</span>: a message such as “address already in use” means another program has that port, so run the installer again and choose another port.</td></tr>
@@ -243,8 +246,8 @@ Ava Lin,ava@your-school.org,student,tess@your-school.org,Grade 5 Violin,</pre>
   <tr><td>“The sign-in could not be checked”</td><td>The client ID, tenant or issuer doesn't match the service that answered. Re-copy them; for Microsoft, use the Directory (tenant) ID.</td></tr>
   <tr><td>Sign-in stopped working for everyone one day</td><td>The client secret has probably expired. Create a new one and paste it into <span class="ui">Sign-in settings</span>. The admin can still sign in with its password.</td></tr>
   <tr><td>Someone forgot their OpenEtude password</td><td>With single sign-on set up, your school's IT resets it in the school's sign-in service; OpenEtude has no reset then. Without single sign-on, their teacher can reset it on the class page, or you can on the admin page or in the control panel.</td></tr>
-  <tr><td>“Too many wrong passwords”</td><td>Wait five minutes and try again.</td></tr>
-  <tr id="t-admin"><td>Lost admin password</td><td>Stop OpenEtude. On that computer run <code>python3 server.py --reset-admin</code> (Windows installer: Start menu → <span class="ui">Reset the admin password</span>; zip on Windows: <code>py server.py --reset-admin</code>; Docker: <code>docker exec -it openetude python server.py 8799 --reset-admin</code>) and choose a new one.</td></tr>
+  <tr><td>“Too many wrong passwords” or “Too many new profiles from here”</td><td>Wait five minutes and try again. If it happens often because a whole class shares one internet address, set higher numbers under <span class="ui">Password settings</span> on the admin page.</td></tr>
+  <tr id="t-admin"><td>Lost admin password</td><td>Stop OpenEtude. On that computer run <code>python3 server.py --reset-admin</code> (Windows installer: Start menu → <span class="ui">Reset the admin password</span>; zip on Windows: <code>py server.py --reset-admin</code>; Docker: <code>docker compose exec openetude python server.py --reset-admin</code>, with OpenEtude running) and choose a new one.</td></tr>
 </table>
 <h3>Using it</h3>
 <table>

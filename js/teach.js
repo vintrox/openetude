@@ -34,7 +34,7 @@ const TEACH = (() => {
   // what the ear can hold on to for each size of move
   const SOUNDS = d => { const n = Math.abs(d);
     return n === 0 ? 'the pitch does not move' : n === 1 ? 'the smallest move there is: the two notes sound very close, almost leaning on each other' : n === 2 ? 'a step: close neighbours, like the first two notes of a scale'
-      : n <= 4 ? 'a skip: the tune jumps over one letter' : n <= 6 ? 'a small leap, wide enough to feel open' : n === 7 ? 'a wide, open leap' : n < 12 ? 'a big leap' : n === 12 ? 'the same letter again: the two notes blend and sound alike, one high and one low' : 'a very big leap'; };
+      : n <= 4 ? 'a skip: the tune jumps over one letter' : n <= 6 ? 'a small leap, wide enough to feel open' : n === 7 ? 'a wide, open leap' : n < 12 ? 'a big leap' : n === 12 ? 'an octave: the two notes blend and sound alike, one high and one low' : 'a very big leap'; };
   const stepWords = d => { const n = Math.abs(d), way = d > 0 ? 'higher' : 'lower'; return n === 0 ? 'the same' : n === 1 ? `one step ${way}` : n === 7 ? `an octave ${way}` : `${['', '', 'two', 'three', 'four', 'five', 'six'][n] || n} steps ${way}`; };
 
   // ---------- sound buttons ----------
@@ -113,25 +113,31 @@ const TEACH = (() => {
   const join = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
   const SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], Dorian: [0, 2, 3, 5, 7, 9, 10] }, USUAL = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   // Speed in the beat the learner taps: a dotted quarter in 6/8, an eighth in 3/8, otherwise a quarter. (it.bpm always counts quarters.)
-  const speed = it => (it.pulse === 1.5 ? [1 / 1.5, 'dotted-quarter beats'] : it.pulse === 0.5 ? [2, 'eighth-note beats'] : [1, 'beats']);
+  const speed = it => (it.pulse === 1.5 ? [1 / 1.5, 'dotted-quarter beats'] : it.pulse === 0.5 ? [2, 'eighth-note beats'] : [1, /\/2$/.test(it.time) ? 'quarter notes' : 'beats']);
   // it: the timed exercise for the whole piece.  o: { track, tap (rhythm only), home (the tune's key, 'G minor'), shift (half steps it has been moved),
   //   flats (call the black notes flats: for guitar tab, which has no spelling of its own) }
   function study(it, o = {}) {
     const I = INSTRUMENTS.of(o.track), ev = it.seq.filter(e => !e.bar), ns = ev.filter(e => e.midi != null && !e.tied && !e.mute);
     if (!ns.length) return { html: '', plan: '', slow: it.bpm };
-    const barOf = e => Math.floor(e.at / it.barLen + 1e-6) + 1, nBars = Math.round(it.totalBeats / it.barLen), nm = e => M.pretty(e.spelled || e.name), FL = { 'C♯': 'D♭', 'D♯': 'E♭', 'F♯': 'G♭', 'G♯': 'A♭', 'A♯': 'B♭' }, plain = e => { const n = nm(e).replace(/-?\d/, ''); return (o.flats && FL[n]) || n; };
+    // nm: a note's name; on a guitar with the octave that sounds, whatever the staff shows
+    const barOf = e => Math.floor(e.at / it.barLen + 1e-6) + 1, nBars = Math.round(it.totalBeats / it.barLen), nm = e => { const n = String(e.spelled || e.name); if (!I.fretted) return M.pretty(n); const own = n.replace(/-?\d+$/, ''), up = [...own.slice(1)].reduce((x, c) => x + (/[#♯x]/.test(c) ? 1 : /[b♭]/.test(c) ? -1 : 0), 0); return M.pretty(own + (Math.floor((e.midi - up) / 12) - 1)); }, FL = { 'C♯': 'D♭', 'D♯': 'E♭', 'F♯': 'G♭', 'G♯': 'A♭', 'A♯': 'B♭' }, plain = e => { const n = nm(e).replace(/-?\d/, ''); return (o.flats && FL[n]) || n; };
     const rows = [], facts = {}, put = (a, b) => rows.push([`<b>${a}</b>`, b]), [per1, unit] = speed(it), full = Math.round(it.bpm * per1), slow = Math.max(40, Math.round((full * 0.6) / 2) * 2);
     put('Time', `${it.time}: ${FEEL[it.time] || ''}`);
-    put('Length', `${nBars} bars. Full speed is ${full} ${unit} a minute; begin at about ${slow}.`);
+    put('Length', `${nBars} bars. Full speed here is ${full} ${unit} a minute; ${slow < full ? `begin at about ${slow}` : 'that is slow enough to begin with'}.`);
     const lens = [...new Set(ev.filter(e => !e.rest).map(e => e.dur))].filter(d => DNAME[d]).sort((a, b) => (ev.find(e => e.dur === b).beats - ev.find(e => e.dur === a).beats));
     if (lens.length) put('Rhythm', `Made of ${join(lens.map(d => DNAME[d]))}${ev.some(e => e.rest) ? ', with rests' : ''}${ev.some(e => e.tied) ? ' and ties' : ''}.`);
     const by = {}; ev.forEach(e => { if (!e.rest && !e.tied) by[barOf(e)] = (by[barOf(e)] || 0) + 1; });
     const busiest = Object.entries(by).sort((a, b) => b[1] - a[1]), many = busiest.filter(x => x[1] === busiest[0][1]).map(x => x[0]);
-    if (ev[0].rest) put('The start', ev[0].beats < 1 ? 'Beat 1 itself is silent: the first note comes just after it. Think the “1”, and come in on the “&”.' : `The tune does not begin on beat 1. Count ${ev[0].beats === 1 ? 'one silent beat' : `${ev[0].beats} silent beats`} before the first note: a tune that starts early like this has an <b>upbeat</b>.`);
+    if (ev[0].rest) {                                          // how long to wait: in eighths where the bar is counted in eighths, otherwise in quarters
+      let quiet = 0; for (const e of ev) { if (!e.rest) break; quiet += e.beats; }
+      const eighths = /\/8$/.test(it.time || ''), n = eighths ? quiet * 2 : quiet, k = Math.floor(n + 1e-6), part = n - k, say = x => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][x] || x, unit = eighths ? 'eighth' : 'beat', up = quiet < it.barLen - 1e-6 && it.barLen - quiet <= it.barLen / 2 + 1e-6 ? ': a tune that starts early like this has an <b>upbeat</b>' : '';
+      put('The start', part < 1e-6 ? `The tune does not begin on beat 1. Count ${say(k)} silent ${unit}${k === 1 ? '' : 's'} before the first note${up}.`
+        : `${k ? `Count ${say(k)} silent ${unit}${k === 1 ? '' : 's'}, and ${k + 1}, which is silent, too: the` : 'Beat 1 itself is silent: the'} first note comes ${Math.abs(part - 0.5) < 1e-6 ? 'on the “&”, halfway to the next' : part < 0.5 ? 'just after it, on the “e”' : 'only at its very end, just before the next'}.`);
+    }
     if (!o.tap) {
-      const lo = ns.reduce((a, e) => (e.midi < a.midi ? e : a)), hi = ns.reduce((a, e) => (e.midi > a.midi ? e : a)), at = e => { const w = I.where(e); return `<b>${nm(e)}</b>${w ? ` (${w})` : ''}`; };
+      const every = ns.flatMap(e => [e, ...(e.also || [])].filter(x => x.midi != null && (x.spelled || x.name))), lo = every.reduce((a, e) => (e.midi < a.midi ? e : a)), hi = every.reduce((a, e) => (e.midi > a.midi ? e : a)), at = e => { const w = o.bare ? '' : I.where(e); return `<b>${nm(e)}</b>${w ? ` (${w})` : ''}`; };
       put('Range', `From ${at(lo)} up to ${at(hi)}. Find both before you start.`);
-      const last = ns[ns.length - 1], acc = [...new Set(ns.filter(e => /[#b♯♭]/.test((e.spelled || e.name).slice(1))).map(plain))], signs = acc.length ? `Watch for ${join(acc)}.` : 'There are no sharps or flats.';
+      const last = ns[ns.length - 1], acc = [...new Set(ns.flatMap(e => [e, ...(e.also || [])]).filter(e => /[#b♯♭]/.test((e.spelled || e.name).slice(1))).map(plain))], signs = acc.length ? `Watch for ${join(acc)}.` : it.keySig ? 'This tune doesn’t use the sharps or flats of its key.' : 'There are no sharps or flats.';
       if (o.home) {
         const [tonic, mode] = o.home.split(' '), sh = o.shift || 0, pc = (M.parse(tonic + '4').midi + sh + 120) % 12, here = ns.find(e => e.midi % 12 === pc), home = here ? plain(here) : sh % 12 ? USUAL[pc] : M.pretty(tonic), n = SCALE[mode].indexOf((last.midi - pc + 120) % 12) + 1;
         put('Key', `<b>${home} ${mode}</b>${last.midi % 12 === pc ? `, and it ends on the home note, ${home}.` : `, so home is ${home}. The last note here is ${plain(last)}${n ? `, note ${n} of the scale` : ''}: the music stops away from home, like a question waiting for its answer.`} ${signs}`);
@@ -142,7 +148,8 @@ const TEACH = (() => {
       if (facts.leap) put('Widest jump', `Bar ${barOf(leap.b)}: from ${plain(leap.a)} ${leap.d > 0 ? 'up' : 'down'} to ${plain(leap.b)}, ${semis(leap.d)}. Practise just those two notes first.`);
       else if (leap) put('Movement', 'It moves almost entirely by step, so each note is next door to the one before.');
     }
-    if (busiest[0][1] >= 4 && many.length <= 4 && nBars > 2) put('Busiest bar' + (many.length > 1 ? 's' : ''), `Bar${many.length > 1 ? 's' : ''} ${join(many)}, with ${busiest[0][1]} notes. Set your speed by ${many.length > 1 ? 'these' : 'this one'}, not by the easy bars.`);
+    if (busiest[0][1] >= 4 && many.length === nBars && nBars > 2) put('Busy all the way', `Every bar has ${busiest[0][1]} notes. Choose a speed at which the hardest of them stays clean.`);
+    else if (busiest[0][1] >= 4 && many.length <= 4 && nBars > 2) put('Busiest bar' + (many.length > 1 ? 's' : ''), `Bar${many.length > 1 ? 's' : ''} ${join(many)}, with ${busiest[0][1]} notes. Set your speed by ${many.length > 1 ? 'these' : 'this one'}, not by the easy bars.`);
     // phrases that come back
     const per = nBars % 4 === 0 && nBars >= 8 ? 4 : nBars % 2 === 0 && nBars >= 4 ? 2 : 0;
     let shape = '';
@@ -152,11 +159,11 @@ const TEACH = (() => {
       const lines = [], name = n => `bars ${n * per + 1}–${(n + 1) * per}`;
       P.forEach((p, n) => { for (let m = 0; m < n; m++) if (P[m].join() === p.join()) { lines.push(`${name(n)[0].toUpperCase() + name(n).slice(1)} are the same as ${name(m)}.`); return; }
         for (let m = 0; m < n; m++) { const half = Math.ceil(P[m].length / 2); if (half >= 3 && P[m].slice(0, half).join() === p.slice(0, half).join()) { lines.push(`${name(n)[0].toUpperCase() + name(n).slice(1)} start like ${name(m)}, then change.`); return; } } });
-      if (lines.length) shape = `<p><b>What comes back.</b> ${lines.join(' ')} ${lines.length > 1 ? 'That is less to learn than it looks.' : 'Learn it once and you have both.'}</p>`;
+      if (lines.length) shape = `<p><b>What comes back.</b> ${lines.join(' ')} ${lines.length > 1 ? 'That is less to learn than it looks.' : /then change/.test(lines[0]) ? 'Learn the shared beginning once, then look for the change.' : 'Learn it once and you have both.'}</p>`;
     }
     const hard = busiest[0][1] >= 4 && many.length <= 4 && nBars > 2 ? many : null;
     const plan = [`<b>Listen</b> to it twice with the score in front of you, following every note with a finger.`, hard ? `<b>Tap the rhythm</b> of bar${hard.length > 1 ? 's' : ''} ${join(hard)}, the busiest, until it is easy.` : '<b>Tap the rhythm</b> of the whole tune once, counting aloud.',
-      ...(o.tap || !facts.leap ? [] : [`<b>Practise the widest jump</b>, in bar ${facts.leap.bar}, ${facts.leap.from} to ${facts.leap.to}, five times slowly.`]), `<b>One phrase at a time</b>, starting at about ${slow}. Get each phrase clean before the next.`, `<b>Join the phrases</b>, still slowly, without stopping at the joins.`, `<b>Only then raise the speed</b>, a little at a time, to ${full}.`];
+      ...(o.tap || !facts.leap ? [] : [`<b>Practise the widest jump</b>, in bar ${facts.leap.bar}, ${facts.leap.from} to ${facts.leap.to}, five times slowly.`]), `<b>One phrase at a time</b>, starting at about ${slow}. Get each phrase clean before the next.`, `<b>Join the phrases</b>, still slowly, without stopping at the joins.`, ...(slow < full ? [`<b>Only then raise the speed</b>, a little at a time, to ${full}.`] : [])];
     return { html: `<table class="plain study">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>${shape}`, plan: steps(plan), slow };
   }
 

@@ -24,7 +24,7 @@ sys.dont_write_bytecode = True
 import edition                                       # noqa: E402
 
 OUT = os.environ.get("MUSIC_TUTOR_DIST") or os.path.join(ROOT, "dist")      # (the tests build into a folder of their own)
-SHARED_FILES = ["index.html", "icon.svg", "icon-180.png", "sw.js", "server.py", "classroom.py", "manager.py", "sysinfo.py", "edition.py", "lan_cert.py"]
+SHARED_FILES = ["index.html", "icon.svg", "icon-180.png", "sw.js", "server.py", "classroom.py", "manager.py", "sysinfo.py", "edition.py", "lan_cert.py", "away.py"]
 SHARED_DIRS = ["css", "js", "photos", "samples", "panel"]
 LICENCES = ["LICENSE", "LICENSE-CONTENT.txt", "LICENSES.md"]            # whoever gets a copy gets the terms with it
 # Details that must never leave this computer in a copy for someone else (checked in every text file copied): home

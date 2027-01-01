@@ -73,6 +73,64 @@
   let read = 0, playingSchool = false;
   new W.MutationObserver(list => list.forEach(m => { read++; if (m.type === 'childList') m.addedNodes.forEach(n => { measure(n); reading(n); }); else reading(m.target); })).observe(D.documentElement, { childList: true, subtree: true, characterData: true });
   reading(D.body);
+
+  // ---- new, and nobody has said for how many people it is (classroom.py, one_person): for one person, and then installed again for several ----
+  // (only with a server of tests/ui.js, which starts it again for that. The attempts to get in from elsewhere are in tests/one-person.js.)
+  if (G.ACCOUNT.one() === 'ask' && ASK.has('own')) await (async () => {
+    const q = s => D.querySelector('#app ' + s), who = () => D.getElementById('who').textContent, says = () => (q('h1') ? q('h1').textContent : ''), A = G.ACCOUNT, mine = () => JSON.parse(G.DB.getItem(A.key()) || '{}'), practise = xp => G.DB.setItem(A.key(), JSON.stringify({ ...mine(), xp }));
+    const took = [];
+    const send = async (id, fill, done, what) => { Object.entries(fill).forEach(([k, v]) => { if (typeof v === 'boolean') q('#' + k).checked = v; else q('#' + k).value = v; }); q(id).closest('details') && (q(id).closest('details').open = true); const t = performance.now(); q(id + ' button[type=submit]').click(); ok(await until(done, 10000), `${what}, after ${Math.round(performance.now() - t)} ms: ${(q(id + ' .fb') || {}).textContent} ${says()}`); took.push(what + ' ' + Math.round(performance.now() - t)); };
+    const calm = () => { G.TOUR.stop(); G.DB.setItem(A.key(), JSON.stringify({ ...mine(), tour: '2026-01-01' })); };
+    const profile = async () => { W.location.hash = '#/'; await sleep(30); W.location.hash = '#/profile'; ok(await until(() => q('#tourbtn')), 'the profile page does not open'); };
+    where = 'an installation for one person';
+    ok(/Check this box for a multi-person installation/.test(q('#askf').textContent) && q('#askmany').checked === false && !q('#lf'), 'the first page does not ask, or the box is ticked already');
+    await send('#askf', { askmany: true }, () => q('#lf') && q('#first') && q('#pass2') && !q('#earlier'), 'with the box ticked there is no page for an account'); q('#askagain').click(); ok(q('#askf') && q('#askmany').checked === false && !A.current(), 'there is no way back to the question');
+    await send('#askf', {}, () => A.current() && q('.hero .card'), 'it does not just open');
+    ok(says() === 'What would you like to learn today?' && /Profile/.test(who()) && !/Hi,|Sign out/.test(who()), `the greeting or the header: ${says()} / ${who()}`);
+    ok(await until(() => G.TOUR.on()) && /Welcome!/.test(D.body.textContent), 'the guided tour is not offered'); calm();
+    // its profile page: no username, no password, nothing to sign in with
+    await profile(); ok(/Your profile/.test(says()) && !D.querySelector('#app input[type=password]') && !/username/i.test(q('table').textContent) && !/password/i.test(D.getElementById('app').textContent), 'the profile page knows a username or a password that nobody has');
+    await send('#fnf', { fnfirst: 'Mia' }, () => /Mia/.test(says()) && /Hi, Mia/.test(who()), 'the name is not kept'); ok(/Saved/.test(q('.fb.good').textContent), 'nothing says that it was saved');
+    ok(/Save a backup file.*Install it again, and check the box for a multi-person installation.*Create your account/.test(q('#more').textContent) && !q('#more form') && /#signin$/.test(q('#more a[target]').href) && /private link/.test(q('#phone').textContent), 'how to use it on a phone, or with several people, is not explained');
+    await send('#fnf', { fnfirst: '' }, () => /Your profile/.test(says()) && !/Mia|Hi,/.test(says() + who()), 'the name can\'t be taken away again');
+    // its sign-in runs out while somebody practises, and after a while away: nobody notices
+    const out = () => W.fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Music-Tutor': '1' }, body: '{}' }), banner = () => D.getElementById('savebanner');
+    await out(); practise(8); await sleep(500);
+    ok(await until(() => !G.DB.state().failing) && banner().hidden, 'a sign-in that had run out was not renewed: ' + banner().textContent);
+    await out(); await G.DB.reload(); ok(!A.current(), 'the test did not sign out'); W.location.hash = '#/'; W.dispatchEvent(new W.HashChangeEvent('hashchange')); ok(await until(() => A.current() && q('.hero .card')) && mine().xp === 8, 'after a while away it does not open by itself, or practice is missing');
+    // there is no admin account either: its page says so, and leads to the profile page
+    W.location.hash = '#/admin'; ok(await until(() => /set up for one person, so there are no accounts/.test(q('section').textContent)) && !q('#adf') && !q('input') && q('section a[href="#/profile"]'), 'the admin page of an installation for one person: ' + says());
+    // on a phone: before the private link was opened there, and with it (what the server says to a phone is in tests/one-person.js)
+    const real = { ...A }, turn = () => W.dispatchEvent(new W.HashChangeEvent('hashchange')); let sent = null; W.location.hash = '#/'; await sleep(30);
+    try {
+      Object.assign(A, { one: () => 'away', current: () => null, alone: () => false, onThisComputer: () => false, mayJoin: () => false, openHere: async x => { sent = x; throw new Error('This private link is not valid any more.'); } });
+      turn(); await sleep(30); ok(!q('input') && !q('button') && /for one person.*open the private link here/.test(q('.login').textContent), 'a phone that is not linked: ' + (q('.login') || {}).textContent);
+      W.location.hash = '#/link/Zk3_x-9QpLm2Vb7TnR4wYA'; ok(await until(() => q('.fb.bad')) && sent && sent.link === 'Zk3_x-9QpLm2Vb7TnR4wYA' && /not valid any more/.test(q('.fb.bad').textContent) && W.location.hash === '#/', 'a private link that is not valid any more, or it stays in the address: ' + JSON.stringify(sent));
+      Object.assign(A, { openHere: async x => { sent = x; Object.assign(A, real); } }); W.location.hash = '#/link/right'; ok(await until(() => q('.hero .card')) && sent.link === 'right' && W.location.hash === '#/', 'the private link does not lead to the lessons, or it stays in the address: ' + W.location.hash);
+    } finally { Object.assign(A, real); }
+    W.location.hash = '#/link/anything'; ok(await until(() => W.location.hash === '#/' && q('.hero .card')), 'the private link on a device that is open already'); await sleep(20);
+    // two openings at the same time: the one that answers too late must not change the page any more
+    try {
+      let late; Object.assign(A, { one: () => 'open', current: () => null, openHere: () => new Promise(r => { late = r; }) }); turn(); await sleep(20); ok(late && /Opening/.test((q('.login') || {}).textContent), 'the page does not say that it opens: ' + (q('.login') || {}).textContent);
+      Object.assign(A, { openHere: async () => { Object.assign(A, real); } }); turn(); ok(await until(() => q('.hero .card')), 'the second of two openings does not lead to the lessons');
+      A.current = () => null; if (late) late(); await sleep(30); ok(!q('.fb.bad') && q('.hero .card'), 'an opening that answers too late changes the page: ' + says().slice(0, 120));
+    } finally { Object.assign(A, real); }
+    // start again from the beginning: it stays open, and what was practised is gone
+    Object.assign(A, { onThisComputer: () => false }); try { await profile(); ok(q('#phone') && !q('#dpf'), 'on a phone everything can be cleared'); } finally { Object.assign(A, real); W.location.hash = '#/'; await until(() => q('.hero .card')); }
+    await profile(); ok(/Start again from the beginning/.test(q('#dpf').closest('details').textContent), 'deleting has no name that fits'); await send('#dpf', { dpsure: true }, () => q('.hero .card') && A.current() && A.alone() && !mine().xp, 'starting again'); ok(says() === 'What would you like to learn today?', says()); calm();
+    // installed again, for several people, while the page is still open: what can't be saved is kept, and goes into the first account with the rest
+    practise(9); await G.DB.flushNow(); where = 'installed again for several people'; report('UI-TEST INSTALLED AGAIN several');
+    let s = null; for (let i = 0; i < 150 && !(s && s.earlier); i++) { await sleep(100); s = await W.fetch('/api/store', { cache: 'no-store' }).then(r => r.json()).then(j => j.session, () => null); }
+    if (!ok(s && s.earlier && !s.one && s.join, 'the server did not come back for several people: ' + JSON.stringify(s))) return;
+    practise(11); ok(await until(() => !banner().hidden && /does not open here by itself any more/.test(banner().textContent) && /What now/.test(banner().textContent), 6000), 'nobody is told that practice is not saved: ' + banner().textContent);
+    await G.DB.reload(); ok(!A.current(), 'it still opens without an account'); W.location.hash = '#/'; turn();
+    ok(await until(() => q('#lf') && q('#first') && q('#earlier')) && q('#earlier').checked && /practised here so far/.test(q('#lf').textContent), 'the page for the first account does not offer the practice so far');
+    await send('#lf', { first: 'Ann', user: 'ann-test', pass: 'ann-secret', pass2: 'ann-secret' }, () => A.current() && A.current().username === 'ann-test' && /Hi, Ann/.test(who()) && /Sign out/.test(who()), 'the first account');
+    ok(mine().xp === 11 && !A.alone() && !A.earlier() && banner().hidden, 'the practice so far is not in the first account: ' + mine().xp); G.TOUR.stop();
+    await profile(); ok(q('#cpf') && q('#npf') && q('#dppw') && !q('#fnf') && !q('#more') && /@ann-test/.test(q('table').textContent), 'the profile page of several people');
+    await send('#dpf', { dppw: 'ann-secret', dpsure: true }, () => q('#lf') && q('#first') && !q('#earlier'), 'deleting the last of several people');
+    ok(!A.current() && !A.one() && boxes >= 6, `somebody is signed in, or only ${boxes} boxes were measured`); await sleep(20); noErrors();
+  })();
   if (G.ACCOUNT.list().some(u => u.username === ME[1])) await G.ACCOUNT.signIn(ME[1], ME[2]); else await G.ACCOUNT.signUp(...ME);
   G.DB.setItem(G.ACCOUNT.key(), JSON.stringify({ ...JSON.parse(G.DB.getItem(G.ACCOUNT.key()) || '{}'), tour: '2026-01-01' }));      // somebody new is offered the guided tour: it has checks of its own below
   W.location.hash = '#/progress'; await sleep(150);
@@ -760,8 +818,13 @@
       swap({ current: () => ({ username: 'uitest', first: 'Test', role: 'student' }) }); await go('#/reset/sam', () => $(app(), '#rout')); ok(/password of @sam/.test(says()) && /signed in as @uitest/.test(says()), 'somebody else is signed in, and it is not said'); $(app(), '#rout').click(); ok(await until(() => $(app(), '#af') && $(app(), '#who2').value === 'sam'), 'after signing out, the new password cannot be chosen');
       // setting up the admin, and the admin's page: usernames, and for each a password reset and a way to delete; nothing else
       swap({ current: () => null, hasAdmin: () => false }); await go('#/admin', () => $(app(), '#adf')); ok(/reset/.test(says()) && /delete/.test(says()), 'setting up the admin does not say what it is for');
+      const sess = G.DB.session(), takes = p => { try { A.goodPassword(p); return true; } catch (e) { return false; } }, said = () => $(app(), '#apass').parentNode.textContent;
+      ok(takes('abcdef') && !takes('abcde') && /at least 6 characters/.test(said()), 'the usual rule for a new password: ' + said()); sess.rule = { length: 10, cases: true, number: true, symbol: true, say: 'at least 10 characters, with this and that' };
+      try { ok(takes('Kid-secret-1') && takes('Ünï-sécrét-9') && !['kid-secret-1', 'KID-SECRET-1', 'Kid-secret-x', 'Kidsecret123', 'Kid secret 1', 'Kid-sec-1'].some(takes), 'the page takes another new password than the server'); await go('#/admin', () => $(app(), '#adf')); ok(/at least 10 characters, with this and that/.test(said()), 'what the admin asks of a new password is not said: ' + said()); } finally { delete sess.rule; }
       let all = [{ username: 'mum', first: 'Mum', role: 'admin' }, { username: 'zoe', first: 'Zoë', role: 'student', mailable: true, email: 'z@example.test', created: '2026-01-01' }, { username: 'ben', first: 'Benjamin', role: 'student', mailable: false }]; const did = [], asks = [], answers = []; let fails = false;
       swap({ hasAdmin: () => true, current: () => ({ username: 'mum', first: 'Mum', role: 'admin' }), accounts: () => all.map(a => ({ ...a })), sendReset: async u => { did.push('reset ' + u); if (fails) throw new Error('The email could not be sent just now.'); }, removeManaged: async u => { did.push('delete ' + u); all = all.filter(a => a.username !== u); }, resetPassword: async (u, p) => { did.push(`set ${u} ${p}`); }, signIn: async u => { did.push('in ' + u); } });
+      const own = { guesses: { now: 8, usual: 8, low: 3, high: 500 }, joins: { now: 5, usual: 5, low: 1, high: 500 }, length: { now: 6, usual: 6, low: 6, high: 64 }, cases: false, number: false, symbol: false };
+      swap({ settings: async () => ({ password_settings: own }), setPasswords: async x => { did.push(`settings ${x.guesses},${x.joins},${x.length}` + [x.cases, x.number, x.symbol].map(y => (y === true ? '+' : y === false ? '-' : '?')).join('')); if (fails) throw new Error('The settings could not be saved.'); ['guesses', 'joins', 'length'].forEach(k => { own[k].now = x[k]; }); ['cases', 'number', 'symbol'].forEach(k => { own[k] = x[k]; }); return own; } });
       const [wasConfirm, wasPrompt] = [W.confirm, W.prompt]; W.confirm = t => { asks.push(t); return answers.shift() !== false; }; W.prompt = t => { asks.push(t); return answers.shift(); };
       try {
         const row = u => [...app().querySelectorAll('#arows tr')].find(t => t.dataset.u === u), msg = () => $(app(), '#amsg').textContent, press = async (u, q, ...a) => { answers.splice(0, 9, ...a); asks.length = did.length = 0; (u ? $(row(u), q) : $(app(), q)).click(); await sleep(10); };
@@ -772,6 +835,13 @@
         await press('ben', '[data-pw]', 'secret-1', 'secret-2'); ok(!did.length && /not the same/.test(msg()), 'two different passwords were taken'); await press('ben', '[data-pw]', 'secret-1', 'secret-1'); ok(did.join() === 'set ben secret-1' && /Tell them/.test(msg()), `setting a password by hand: ${did}, “${msg()}”`); await press('ben', '[data-pw]', null); ok(!did.length, 'a password was set although it was cancelled');
         await press('ben', '[data-del]', false); ok(!did.length && row('ben'), 'a profile was deleted although it was cancelled'); await press('ben', '[data-del]'); ok(did.join() === 'delete ben' && !row('ben') && row('zoe') && /@ben was deleted/.test(msg()) && $(app(), '#acount').textContent === '1 profile', `deleting: ${did}, “${msg()}”`);
         await press('', '#amine', 'boss-new-1', 'boss-new-1'); ok(did.join() === 'set mum boss-new-1,in mum' && /admin password was changed/.test(msg()), `the admin's own password: ${did}, “${msg()}”`);
+        // the admin's password settings: attempts, complexity and minimum length
+        const at = k => $(app(), '#pw' + k), vals = () => ['guesses', 'joins', 'length'].map(k => at(k).value).join() + ['cases', 'number', 'symbol'].map(k => (at(k).checked ? '+' : '-')).join(''), note = () => $(app(), '#pwmsg').textContent, save = async () => { did.length = 0; $(app(), '#pwf').requestSubmit(); await sleep(10); };
+        ok(await until(() => vals() === '8,5,6---') && [...$(app(), '#pwbox').querySelectorAll('legend')].map(l => l.textContent).join() === 'Password attempts,Password complexity,Minimum password length' && /^Password settings/.test($(app(), '#pwbox summary').textContent), `the password settings on the admin's page: ${vals()}`);
+        at('guesses').value = '40'; at('joins').value = '30'; at('length').value = '10'; at('cases').checked = at('symbol').checked = true; await save(); ok(did.join() === 'settings 40,30,10+-+' && vals() === '40,30,10+-+' && /^Saved/.test(note()), `saving the password settings: ${did}, “${note()}”`);
+        for (const [k, v] of [['guesses', '2'], ['guesses', '501'], ['joins', '0'], ['length', '5'], ['length', '65']]) { const was = at(k).value; at(k).value = v; await save(); ok(!did.length, `${k}: ${v} is sent`); at(k).value = was; }
+        fails = true; await save(); ok(did.length && /could not be saved/.test(note()) && vals() === '40,30,10+-+', `settings that were not saved: “${note()}”`); fails = false;
+        did.length = 0; $(app(), '#pwusual').click(); await sleep(10); ok(did.join() === 'settings 8,5,6---' && vals() === '8,5,6---' && /defaults are back/.test(note()), `back to the defaults: ${did}, “${note()}”`);
         swap({ mailOn: () => false }); all = [{ username: 'mum', role: 'admin' }]; await go('#/admin', () => $(app(), '#arows td')); ok(/No profiles yet/.test(says()) && /sends no emails/.test(says()), 'without emails or profiles the page does not explain itself');
       } finally { W.confirm = wasConfirm; W.prompt = wasPrompt; }
       ok(read - before > 100, `only ${read - before} changes were read`);
@@ -863,6 +933,9 @@
       }
       // with the largest text, too; and in a school, whose name can be long, for a teacher, who has a long name and one link more
       const BIG = { size: 'larger', read: 'easy' }, me = A.current(); let schoolName = '', tallBars = 0;
+      // The longest name of a course, and the list to choose one from, stay on the narrowest phone in the largest text
+      await size(320, 640); save({ ...was, look: BIG });
+      for (const [hash, ready] of [['#/', '.card'], ['#/track/perform', '.lrow'], ['#/practice', '.card'], ['#/progress', '#ptrack']]) { await open(hash, ready); await sleep(20); ok(D.documentElement.dataset.size === 'larger' && D.documentElement.scrollWidth <= W.innerWidth, `${hash}: the page is ${D.documentElement.scrollWidth} wide on a phone that is ${W.innerWidth} wide, with the text ${D.documentElement.dataset.size || 'standard'}`); }
       for (const school of ['', 'Riverside Primary School', 'Musikgrundschule-Donaudampfschifffahrtsgesellschaft-Oberammergau']) {
         if (school && !schoolName) { playingSchool = true; swap({ classroom: () => true, home: () => false, picks: () => null, allowed: () => null, school: () => ({ name: schoolName, color: '' }), record: () => ({ first: 'Tess' }), myClass: () => null, live: async () => ({ now: 1, all: [], ago: {}, students: {} }), classes: () => [], studentsOf: () => [], current: () => ({ ...me, role: 'teacher', first: 'Bartholomew-Alexander' }) }); }
         schoolName = school; for (const look of [undefined, BIG]) for (const [w, h] of [[402, 714], [320, 460], [750, 340], [980, 700]]) { save({ ...was, look }); await size(w, h);
@@ -903,6 +976,31 @@
       const f = D.createElement('iframe'), keeps = w => { const c = w.getComputedStyle(w.document.documentElement); return c.webkitTextSizeAdjust || c.textSizeAdjust; }; f.src = D.getElementById('helplink').href.split('#')[0]; D.body.append(f);
       ok(await until(() => f.contentDocument.querySelector('nav.toc') && f.contentDocument.readyState === 'complete') && keeps(f.contentWindow) === '100%' && keeps(W) === '100%', `a phone may enlarge text by itself (the app ${keeps(W)}, the guide ${keeps(f.contentWindow)})`); f.remove();
     } catch (e) { ok(false, `stopped: ${e.message}`); } finally { Object.assign(A, real); playingSchool = false; L.test = test; frame.style.width = wide; frame.style.height = tall; save(was); W.location.hash = '#/'; await sleep(60); W.location.hash = '#/progress'; await sleep(60); }
+    noErrors();
+  }
+  {
+    where = 'the app plays a piece first'; const was = stored(), halt = G.Sound.metro.stop; let stops = 0;
+    // The warm-up page of a piece: its music, the note that sounds lit up, and how to play it. Nothing is asked, and leaving the page stops it.
+    try {
+      spbNow = 60; G.Sound.metro.stop = (...a) => { stops++; return halt.apply(G.Sound.metro, a); }; save({ ...was, progress: pass(G.LESSONS.map(l => l.id)) });
+      const first = G.LESSONS.find(l => l.vid && l.vid.same), late = G.LESSONS.find(l => l.part === 2 && l.video && !l.vid);
+      for (const L of ['trumpet-1c', 'piano-6c', 'guitar-5c', 'reading-13c', 'percussion-2c', 'violin-2c', late.id, first && first.id].filter(Boolean).map(id => G.LESSONS.find(l => l.id === id))) {
+        const box = () => D.querySelector('#watch'), q = s => box() && box().querySelector(s), link = () => D.querySelector('a[href*="results?search"]'), note = () => [...D.querySelectorAll('.vwrap > p.muted')].map(p => p.textContent).join(' ');
+        if (!ok(await opened(L) && await until(() => q('#score svg') && q('#go')), `${L.id}: the piece isn't on the warm-up page`)) continue;
+        ok(!q('.progress:not([hidden])') && !q('#tapbtn, #cal, #nextx, #loopgo') && q('#go').textContent === '▶ Play it' && !q('#rate option[value="1"]').disabled, `${L.id}: the player asks for something, or can't be used`);
+        ok(!!link() === (L === late) && (!L.vid || (L.vid.same ? /same notes/ : /technique/).test(note())) && !/another key/.test(D.getElementById('app').textContent), `${L.id}: wrong words about the video (“${note()}”)`);
+        q('#go').click(); ok(await until(() => q('#go').textContent === '■ Stop' && q('#score .n-cur'), 9000), `${L.id}: no note lights up while it plays`);
+        ok(L.track === 'percussion' ? !q('#diagram') : q('#diagram').childElementCount, `${L.id}: no picture of how to play the note`); ok(D.documentElement.scrollWidth <= W.innerWidth, `${L.id}: the player is wider than the page`);
+        const before = stops; D.querySelector('.steps button[data-k="1"]').click(); ok(stops > before && !box(), `${L.id}: it goes on playing after the page is left`);
+        D.querySelector('.steps button[data-k="0"]').click(); ok(await until(() => q('#go') && q('#go').textContent === '▶ Play it') && !q('.n-cur'), `${L.id}: it doesn't start afresh`);
+      }
+      // On a phone held sideways, every line of the music fits on the screen as a whole.
+      const wide = frame.style.width, tall = frame.style.height, lines = () => [...D.querySelectorAll('#watch #score .scroll')];
+      try {
+        await opened(G.LESSONS.find(l => l.id === 'piano-2c')); frame.style.width = '786px'; frame.style.height = '360px'; await until(() => W.innerWidth === 786 && W.innerHeight === 360 && lines().length > 2); await sleep(30);
+        ok(lines().length > 2 && lines().every(s => s.scrollWidth <= s.clientWidth + 1), `piano-2c: held sideways, a line of the music is cut off (${lines().map(s => s.scrollWidth + ' of ' + s.clientWidth).join(', ')})`);
+      } finally { frame.style.width = wide; frame.style.height = tall; }
+    } catch (e) { ok(false, `stopped: ${e.message}`); } finally { spbNow = SPB; G.Sound.metro.stop = halt; save(was); W.location.hash = '#/progress'; await sleep(60); }
     noErrors();
   }
   {
@@ -1055,7 +1153,7 @@
       // it is on the profile page, and begins with a choice: reading, listening, theory, or any instrument (not performing: that course is there to prepare with)
       await open('#/profile', '#placebox a'); D.querySelector('#placebox a').click(); await until(() => D.querySelector('.placecards')); const choice = [...D.querySelectorAll('.placecards a, .placeinst a')], courses = [...new Set(G.LESSONS.map(l => l.track))].filter(t => t !== 'perform');
       ok(W.location.hash === '#/place' && choice.map(a => a.getAttribute('href')).sort().join() === courses.map(t => '#/place/' + t).sort().join(), `the choice is between ${choice.map(a => a.textContent.trim()).join(', ')}`); ok(/Reading sheet music.*Listening.*Violin/.test(choice.map(a => a.textContent).join(' ')) && !D.querySelector('.placedlist'), 'the choice doesn\'t name reading, listening and an instrument first'); named(D.getElementById('app'));
-      save({ ...stored(), placed: { perform: { [list('perform')[5].id]: '2026-12-26' } } }); await open('#/place/perform', '.placecards'); ok(!D.querySelector('#start, .placedlist') && !P.at('perform'), 'somebody can test out of Performing and Auditions'); save({ ...stored(), placed: undefined }); D.querySelector('.placeinst a[href="#/place/violin"]').click(); await until(() => D.querySelector('#start')); ok(/Profile.*Placement test.*Violin/.test(D.getElementById('crumbs').textContent) && /Placement test: Violin/.test(D.querySelector('h1').textContent), 'the way back doesn\'t lead to the choice'); ok(/unit 19/.test(D.querySelectorAll('.levels label')[3].textContent.replace('units 19', 'unit 19')), 'the levels don\'t say which units they cover');
+      save({ ...stored(), placed: { perform: { [list('perform')[5].id]: '2026-12-26' } } }); await open('#/place/perform', '.placecards'); ok(!D.querySelector('#start, .placedlist') && !P.at('perform'), 'somebody can test out of Preparing for an Audition/Performance'); save({ ...stored(), placed: undefined }); D.querySelector('.placeinst a[href="#/place/violin"]').click(); await until(() => D.querySelector('#start')); ok(/Profile.*Placement test.*Violin/.test(D.getElementById('crumbs').textContent) && /Placement test: Violin/.test(D.querySelector('h1').textContent), 'the way back doesn\'t lead to the choice'); ok(/unit 19/.test(D.querySelectorAll('.levels label')[3].textContent.replace('units 19', 'unit 19')), 'the levels don\'t say which units they cover');
       await begin('violin', 3); const sets = await play(14), now = stored();
       ok(sets >= 3 && sets <= 7 && /Start with unit 15/.test(says()) && (now.placed.violin || {})['violin-15'] === G.TUTOR.today(), `somebody who can play up to unit 14 is placed by ${sets} sets at ${JSON.stringify(now.placed)}`);
       ok(['progress', 'weak', 'papers', 'history'].every(k => JSON.stringify(now[k]) === JSON.stringify(kept[k])), 'the placement test changes grades, weak spots or kept tests'); named(D.getElementById('app'));
@@ -1148,8 +1246,8 @@
       const words = async (what, n, who, extra = {}) => { swap({ current: () => who, ...extra }); save({}); totals[what] = n; ok(await front(), `${what} is not offered the tour`); const said = []; const o = new W.MutationObserver(() => T() && said.push(q('#tourp').textContent)); o.observe(T(), { childList: true, subtree: true, characterData: true }); said.push(q('#tourp').textContent); const seen = await walk(what); o.disconnect(); q('#tourb .btn').click(); await until(() => !T()); ok(Object.keys(stored()).join() === 'tour', `after the tour of ${what} this is saved: ${JSON.stringify(stored()).slice(0, 200)}`); await sleep(40); return [seen, [...new Set(said)].join(' '), W.location.hash]; };
       let [seen, said] = await words('a student', 11, kid); ok(seen.length === 12 && /Your teacher has chosen these for you/.test(said) && /Your teacher can see all of this too/.test(said) && !/placement|18 instruments/i.test(said), `a student hears: ${said}`);
       [seen, said] = await words('a student with chosen lessons', 11, { ...kid, allowed: ['violin'], picks: { violin: ['violin-1', 'violin-3'] } }); ok(seen.includes('Your lessons') && /in any order/.test(said) && !/the next lesson opens/.test(said), `a student with chosen lessons hears: ${said}`);
-      [seen, said] = await words('a student with a course in no order', 11, { ...kid, allowed: ['perform', 'violin'] }); ok(/This is the course Violin; every course looks like this/.test(said) && /the next lesson opens/.test(said), `a student with Performing and Auditions and the violin hears: ${said}`);
-      [seen, said] = await words('a student with that course alone', 11, { ...kid, allowed: ['perform'] }); ok(seen.includes('Your lessons') && /All of its lessons are open, and you can do them in any order/.test(said) && !/the next lesson opens|every course looks/.test(said), `a student with Performing and Auditions alone hears: ${said}`);
+      [seen, said] = await words('a student with a course in no order', 11, { ...kid, allowed: ['perform', 'violin'] }); ok(/This is the course Violin; every course looks like this/.test(said) && /the next lesson opens/.test(said), `a student with Preparing for an Audition/Performance and the violin hears: ${said}`);
+      [seen, said] = await words('a student with that course alone', 11, { ...kid, allowed: ['perform'] }); ok(seen.includes('Your lessons') && /All of its lessons are open, and you can do them in any order/.test(said) && !/the next lesson opens|every course looks/.test(said), `a student with Preparing for an Audition/Performance alone hears: ${said}`);
       [seen, said] = await words('a student without courses', 7, { ...kid, allowed: [] }); ok(/will appear on this page/.test(said) && !/has chosen|Each card|Choose a course/.test(said), `a student without courses hears: ${said}`);
       [seen, said] = await words('a student without a class', 11, { ...me, role: 'student' }); ok(/18 instruments/.test(said) && !/teacher|placement/i.test(said), `a student without a class hears: ${said}`);
       let end; [seen, said, end] = await words('a new teacher', 7, { ...me, role: 'teacher' }); ok(seen.join() === 'Welcome, Test!,My classes,Your first class,The lessons,Practice room,Help,Your profile,That\'s everything' && /invite link/.test(said) && /make a class/.test(said) && end === '#/teacher', `a new teacher hears: ${seen.join()} ${said}, and ends at ${end}`);

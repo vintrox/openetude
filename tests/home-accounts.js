@@ -12,13 +12,13 @@ const profile = (first, pw) => { const salt = crypto.randomBytes(16).toString('h
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oe-home-'));
 fs.writeFileSync(path.join(dir, 'profiles.json'), JSON.stringify({ users: { ann: { ...profile('Ann', 'ann-secret'), rhash: 'ab', rsalt: 'cd', rack: true }, ben: profile('Ben', 'ben-secret') }, data: { ann: { xp: 11 }, ben: { xp: 22 } } }));
 
-// A browser that keeps its own cookie. `away` sends requests the way another device or the tunnel would.
+// A browser that keeps its own cookie. `away` sends requests the way Cloudflare's tunnel would; without `cf`, the way a family's own web address would.
 let visitors = 0;                                                   // each at an address of its own: several at one address run into the server's limits
-function browser(away, ip) {
+function browser(away, ip, cf = true) {
   const jar = {}, from = ip || `198.51.100.${++visitors}`;
   const req = (method, p, body, extra = {}) => new Promise(resolve => {
     const data = body == null ? null : JSON.stringify(body);
-    const head = { Host: away ? AWAY : 'localhost:' + APP, 'X-Music-Tutor': '1', ...(away ? { 'Cf-Connecting-Ip': from, 'X-Forwarded-For': from } : {}),
+    const head = { Host: away ? AWAY : 'localhost:' + APP, 'X-Music-Tutor': '1', ...(away ? { ...(cf ? { 'Cf-Connecting-Ip': from } : {}), 'X-Forwarded-For': from } : {}),
       ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}), ...(Object.keys(jar).length ? { Cookie: Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ') } : {}), ...extra };
     const r = http.request({ host: '127.0.0.1', port: APP, path: p, method, agent: false, headers: head }, res => {
       (res.headers['set-cookie'] || []).forEach(c => { const [kv] = c.split(';'), [k, v] = kv.split('='); if (v) jar[k] = v; else delete jar[k]; });
@@ -74,7 +74,10 @@ const noSecrets = (r, where) => ok(!/"r?(hash|salt)"/.test(r.text || '') && !/se
     ok((await b.get('/api/store')).json.data.ben.xp === 22, 'Ben\'s progress was changed by someone else');
 
     // ---- new profiles ----
-    const c = browser(true);
+    const far = await browser(true).post('/api/join', { first: 'Cat', username: 'cat', password: 'cat-secret' });
+    ok(far.status === 403 && /made at home/.test(far.text) && !(await browser().get('/api/store')).json.users.cat, 'somebody made a profile over the internet, though the family hasn\'t allowed it: ' + far.text);
+    ok((await browser(true).get('/api/store')).json.session.join === false && (await browser().get('/api/store')).json.session.join === true, 'the page doesn\'t know where new profiles can be made');
+    const c = browser();
     const catJoin = await c.post('/api/join', { first: 'Cat', username: 'cat', password: 'cat-secret' });
     ok(catJoin.status === 200 && !('recovery' in catJoin.json), 'a new learner could not create a profile (no email is needed without account emails): ' + catJoin.text);
     ok((await c.get('/api/store')).json.session.me.username === 'cat', 'the new profile should be signed in');
@@ -82,7 +85,7 @@ const noSecrets = (r, where) => ok(!/"r?(hash|salt)"/.test(r.text || '') && !/se
     ok((await browser().post('/api/join', { first: 'Mum', username: 'mum', password: 'mum-secret', admin: true })).status === 200, 'the admin account could not be created on this computer');
     ok((await browser().post('/api/join', { first: 'Two', username: 'two', password: 'two-secret', admin: true })).status === 403, 'a second admin account was created');
     // Everybody at home is a learner: there are no teachers, classes or invites, whatever is asked for (up to release 1.4 there were).
-    const t = browser(true);
+    const t = browser();
     ok((await t.post('/api/join', { first: 'Tess', username: 'tess', password: 'tess-secret', teacher: true })).status === 200, 'a profile from a page that still offers to be a teacher was refused');
     const me = (await t.get('/api/store')).json; ok(!('teacher' in me.users.tess) && !('role' in me.users.tess) && !('classes' in me.users.tess) && me.session.me.role === 'student' && me.session.invites === false, 'somebody became a teacher at home: ' + JSON.stringify([me.users, me.session.me]));
     for (const [op, body] of Object.entries({ 'class-create': { name: 'Cousins' }, live: { cls: null }, password: { student: 'ann', password: 'hacked1' }, delete: { student: 'ann' }, courses: { student: 'ann', allowed: [] }, 'notes-clear': { student: 'ann' }, invite: { cls: 'c1' }, move: { student: 'ann', cls: 'c1' } })) ok((await t.post('/api/teacher/' + op, body)).status === 404, `the home copy answers a teacher's request (${op})`);
@@ -92,7 +95,7 @@ const noSecrets = (r, where) => ok(!/"r?(hash|salt)"/.test(r.text || '') && !/se
     ok(disk.data.ben.progress['piano-1'].best === 100 && !/"(saved|owed|notes)"/.test(JSON.stringify(disk.users)), 'the home copy compares people\'s saves: that is for schools');
     for (let i = 0; i < 5; i++) await browser(true, '198.51.100.7').post('/api/join', { first: 'X', username: 'x', password: 'xxxxxx' });   // refused (bad username) but counted
     ok((await browser(true, '198.51.100.7').post('/api/join', { first: 'Six', username: 'six', password: 'six-secret' })).status === 429, 'a sixth new profile from one address in five minutes was allowed');
-    ok((await browser(true, '198.51.100.8').post('/api/join', { first: 'Sev', username: 'sev', password: 'sev-secret' })).status === 200, 'a new profile from another address was refused');
+    ok((await browser(true, '198.51.100.8', false).post('/api/join', { first: 'Sev', username: 'sev', password: 'sev-secret' })).status === 200, 'a new profile from another address was refused');
     // Azure App Service adds the visitor's port ("1.2.3.4:56789"), which changes with every connection: still one address.
     for (let i = 0; i < 5; i++) await browser(true, '198.51.100.9:' + (40000 + i)).post('/api/join', { first: 'X', username: 'x', password: 'xxxxxx' });
     ok((await browser(true, '198.51.100.9:41000').post('/api/join', { first: 'Ate', username: 'ate', password: 'ate-secret' })).status === 429, 'a different port let the same address past the join limit');

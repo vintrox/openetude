@@ -39,11 +39,12 @@ import urllib.request
 import edition
 
 ITERATIONS = 150000          # PBKDF2-SHA256, the same as js/auth.js, so profiles moved between copies keep their passwords
+LINK_DAYS = 400                                 # one person opens the private link once on each device (400 days is the most a browser keeps)
 SESSION_DAYS = 14
 COOKIE = "mt_session"
 SSO_COOKIE = "mt_sso"        # ties a single sign-on reply to the browser that started it
 MAX_DATA = 1024 * 1024       # one person's saved progress (a busy year is well under 100 KB)
-GUESSES_PER_ADDRESS = 8      # wrong passwords or set-up codes allowed from one address in five minutes
+GUESSES_PER_ADDRESS = 8      # wrong passwords or set-up codes allowed from one address in five minutes, unless the admin sets another number
 GUESSES_PER_ACCOUNT = 10     # wrong passwords allowed for one account in five minutes, from anywhere
 CODE_DIGITS = 9              # the emailed codes (home copy): 9 digits, one use, for CODE_MINUTES, CODE_TRIES wrong tries
 CODE_MINUTES = 15
@@ -53,7 +54,13 @@ SENDS_PER_TARGET = 3         # code emails for one profile or address in 15 minu
 SENDS_PER_ADDRESS = 10       # code emails asked for from one visitor address in 15 minutes
 SENDS_PER_HOUR = 60          # all account emails together, so nobody can use the mailbox to send a flood
 SUBJECT_TAG = "[OpenEtude account]"     # on every account email; request triage ignores mail with it
-JOINS_PER_ADDRESS = 5         # new profiles from one address in five minutes (home sign-up, or joining with an invite)
+JOINS_PER_ADDRESS = 5         # new profiles from one address in five minutes (home sign-up, or joining with an invite), unless the admin sets another number
+PASSWORD_NUMBERS = {"guesses": (GUESSES_PER_ADDRESS, 3, 500), "joins": (JOINS_PER_ADDRESS, 1, 500), "length": (6, 6, 64)}      # what the admin may set: the usual number, the lowest, the highest
+PASSWORD_NEEDS = {                                           # and what else a new password needs, if the admin asks for it (usually nothing)
+    "cases": ("uppercase and lowercase letters", lambda p: any(c.isupper() for c in p) and any(c.islower() for c in p)),
+    "number": ("a number", lambda p: any(c.isdecimal() for c in p)),
+    "symbol": ("a symbol like # or +", lambda p: any(not c.isalnum() and not c.isspace() for c in p)),
+}
 USER_RE = re.compile(r"^[a-z0-9_.-]{3,20}$")
 COURSE_RE = re.compile(r"^[a-z]{2,20}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -245,8 +252,16 @@ def all_in_one(users, names, read):
 
 
 def for_teacher(progress):
-    """A student's progress as their teacher gets it: without the colours and accessibility settings they chose (js/look.js), which are their own business."""
-    return {k: v for k, v in progress.items() if k != "look"} if isinstance(progress, dict) else progress
+    """A student's progress as their teacher gets it: without the colours and accessibility settings they chose (js/look.js), which are their
+    own business, and without lists longer than the app ever keeps (600 results; 30 days for a lesson). A save that somebody edited must not
+    keep their teacher's page busy."""
+    if not isinstance(progress, dict):
+        return progress
+    last = lambda v, n: v[-n:] if isinstance(v, list) and len(v) > n else v
+    out = {k: last(v, 600) for k, v in progress.items() if k != "look"}
+    if isinstance(out.get("progress"), dict):
+        out["progress"] = {i: {k: last(v, 60) for k, v in p.items()} if isinstance(p, dict) else p for i, p in out["progress"].items()}
+    return out
 
 
 def school_grade(g):
@@ -609,6 +624,11 @@ class Classroom:
         self.sends = {}                        # recent account emails, for the sending limits
         self.code_key = secrets.token_bytes(32)    # codes are kept only as an HMAC under this key, for this run
         self.mail = mail_settings() if home else None
+        self.join_from_away = os.environ.get("MUSIC_TUTOR_AWAY_JOIN") == "1"      # (the control panel's choice, see may_join)
+        people = os.environ.get("MUSIC_TUTOR_PEOPLE")
+        self.people = people if home and people in ("one", "several") else ""     # the installer's question (see one_person)
+        self.link = (os.environ.get("MUSIC_TUTOR_LINK") or secrets.token_urlsafe(16)) if home else ""      # one person's private link (from the control panel, which shows it)
+        self.tunnel = False                           # server.py says so when it opens Cloudflare's tunnel itself (--remote)
         self.slock = threading.Lock()
         self.sess_retry = None                 # a timer, while the list of sign-ins still has to be written
         store = self.load()
@@ -619,7 +639,9 @@ class Classroom:
                 s["pw"] = pw_tag(store["users"][s["user"]])
         self._write_sessions()
         if home:
-            self.conf = {"setup_done": True, "passwords": True, "invites": False}      # nothing to set up; never changed
+            people = self.conf.get("people")                  # nothing to set up, and nothing else changes (see _choose)
+            own = self.conf.get("password_settings")
+            self.conf = {"setup_done": True, "passwords": True, "invites": False, **({"people": people} if people in ("one", "several") else {}), **({"password_settings": own} if isinstance(own, dict) else {})}
         elif not self.conf.get("setup_done") and not self.conf.get("setup_code"):
             self.conf["setup_code"] = "%s-%s" % (secrets.token_hex(2).upper(), secrets.token_hex(2).upper())
             self._write(self.conf_path, self.conf)
@@ -745,22 +767,26 @@ class Classroom:
             s = self.sessions.get(t)
             if not s or s["exp"] < time.time():
                 return None
-            user, tag = s["user"], s.get("pw")
-        r = self.load()["users"].get(user)
+            user, tag, way = s["user"], s.get("pw"), "here" if s.get("here") else "link" if s.get("link") else ""
+        users = self.load()["users"]
+        r, only = users.get(user), self._only(users)
+        if way or only:                                       # for one person there are no accounts, and nowhere else does anything open without one
+            return user if r and only == user and (self.on_this_computer(h) if way == "here" else way == "link" and self._linked(h)) else None
         return user if r and tag == pw_tag(r) else None      # not if the password has changed since
 
     def _secure(self, h):
         return (h.headers.get("X-Forwarded-Proto") or "").lower() == "https" or getattr(h.server, "is_tls", False)
 
-    def _start_session(self, h, user, r):
-        """`r` is the profile as it was when the password (or code) was checked."""
+    def _start_session(self, h, user, r, way=""):
+        """`r` is the profile as it was when the password (or code) was checked. way: there was none to check, because it
+        opened on its own computer ("here") or with the private link ("link"); see one_person."""
         token = secrets.token_urlsafe(32)
-        now = time.time()
+        now, days = time.time(), LINK_DAYS if way == "link" else SESSION_DAYS
         with self.slock:
             self.sessions = {k: v for k, v in self.sessions.items() if v["exp"] > now}
-            self.sessions[token] = {"user": user, "exp": now + SESSION_DAYS * 86400, "pw": pw_tag(r)}
+            self.sessions[token] = {"user": user, "exp": now + days * 86400, "pw": pw_tag(r), **({"here": True} if way == "here" else {"link": self._link_tag()} if way == "link" else {})}
             self._write_sessions()
-        return "%s=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=%d%s" % (COOKIE, token, SESSION_DAYS * 86400, "; Secure" if self._secure(h) else "")
+        return "%s=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=%d%s" % (COOKIE, token, days * 86400, "; Secure" if self._secure(h) else "")
 
     def _end_session(self, h):
         t = self._cookie_token(h)
@@ -847,7 +873,7 @@ class Classroom:
                         except StorageTrouble:                 # one student's file: the rest of the class can still be seen
                             out_u[u]["trouble"] = True
             elif role == "admin" and self.home:                    # usernames, and whether a password reset can be emailed; no more
-                out_u.update({u: {"login": "password", "mailable": self._can_mail(x)} for u, x in users.items() if u != me})
+                out_u.update({u: {"login": "password", "mailable": self._can_mail(x)} for u, x in users.items() if u != me and not x.get("open")})
             elif role == "admin":
                 for u in users:
                     out_u[u] = pub(u, ("email",))
@@ -855,6 +881,8 @@ class Classroom:
                         out_u[u]["classes"] = {cid: {"name": c.get("name", "")} for cid, c in (users[u].get("classes") or {}).items()}
         session = {"me": None, "setup": not self.conf.get("setup_done"), "passwords": self.conf.get("passwords", True), "school": self.school(),
                    "invites": self.conf.get("invites", True), "providers": [{"id": p["id"], "name": p.get("name") or KINDS.get(p.get("kind"), "SSO"), "kind": p.get("kind")} for p in self.providers()]}
+        if self.password_rule() != "at least 6 characters":   # the pages say so wherever somebody chooses a password, also before signing in
+            session["rule"] = {"length": self.password_setting("length"), "say": self.password_rule(), **{k: True for k in PASSWORD_NEEDS if self.password_setting(k)}}
         if r:
             if self.home or r.get("role") in ("teacher", "admin"):      # which release this is: not for students, nor for anyone who hasn't signed in
                 session["release"] = self.release
@@ -869,21 +897,135 @@ class Classroom:
             session["hasAdmin"] = any(x.get("role") == "admin" for x in users.values())
             session["school"] = {}
             session["local"] = bool(h is not None and self.on_this_computer(h))
+            session["one"] = self.one_person(h, users)
+            session["join"] = bool(h is None or self.may_join(h)) and session["one"] in (None, "ask")
+            session["earlier"] = session["local"] and bool(self._earlier(users))
+            if r and self._only(users) == me:
+                session["me"]["login"] = "open"
+            if r and self.home and r.get("formerly"):
+                session["me"]["formerly"] = [u for u in r["formerly"] if u not in users]        # (unless somebody else has that name now)
             if session["local"]:                                # the sign-in screen's list of names: never over a network
-                session["names"] = sorted(({"username": u, "first": x.get("first", "")} for u, x in users.items() if x.get("role") != "admin"), key=lambda p: p["first"].lower())
+                session["names"] = sorted(({"username": u, "first": x.get("first", "")} for u, x in users.items() if x.get("role") != "admin" and not x.get("open")), key=lambda p: p["first"].lower())
         return {"users": out_u, "data": out_d, **({"rev": rev, "saves": list(self.saves.get(me) or [])} if r else {}), "mode": "home" if self.home else "classroom", "session": session}
 
     @staticmethod
     def on_this_computer(h):
         """A request made on the computer running OpenEtude, not one passed on by the internet tunnel, a reverse proxy
-        or another device (they add forwarding headers, or come from another address, or name another host)."""
+        or another device (they add forwarding headers, or come from another address, or name another host).
+        So nothing may stand in front of OpenEtude that passes visitors on as "localhost" and doesn't say so."""
         if h.client_address[0] not in ("127.0.0.1", "::1"):
             return False
         host = (h.headers.get("Host") or "").strip().lower()
         host = host[:host.find("]") + 1] if host.startswith("[") else host.split(":")[0]
         if host not in ("localhost", "127.0.0.1", "[::1]"):
             return False
-        return not any(h.headers.get(k) for k in ("Cf-Connecting-Ip", "Cf-Ray", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "Forwarded", "X-Real-Ip"))
+        # A web server that passes visitors on without saying so: many (nginx, as it comes) speak HTTP/1.0 here, which no browser does, and
+        # the page's own address (Origin, sent with every change) is not the one that was asked for.
+        origin = h.headers.get("Origin") or ""
+        if h.request_version == "HTTP/1.0" or ("://" in origin and origin.split("://", 1)[1].lower() != (h.headers.get("Host") or "").strip().lower()):
+            return False
+        return not any(k in h.headers for k in ("Cf-Connecting-Ip", "Cf-Ray", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "Forwarded", "X-Real-Ip", "Via"))
+
+    # ---------- an installation for one person ----------
+    # Home can be installed in two ways. For a family everybody has an account. For one person there are no accounts at all: no username, no
+    # password, no admin. OpenEtude simply opens on the computer it is installed on, and on a phone or tablet once its owner has opened the
+    # private link there that the control panel shows. To change the way, it is installed again (edition.for_one decides).
+    ONLY = "me"                                               # the one person's record: too short for a username, so no account can have it
+
+    def _alone(self, users):
+        """True: for one person. False: everybody has an account. None: nobody has been asked yet."""
+        return edition.for_one(users, self.people or self.conf.get("people")) if self.home else False
+
+    def _only(self, users):
+        """The one person's record in a copy without accounts, or None."""
+        return next((u for u, r in users.items() if r.get("role") != "admin"), None) if self._alone(users) else None
+
+    def _earlier(self, users):
+        """What somebody practised while this copy was for one person, as long as nobody has taken it into an account."""
+        return next((u for u, r in users.items() if r.get("open") is True), None) if self.home and not self._alone(users) else None
+
+    def one_person(self, h, users):
+        """What a copy for one person does for this visitor: "open" on its own computer and on a device that has opened the private link, "away"
+        on any other, "ask" on its own computer while nobody has said for how many people it is. None: there are accounts."""
+        if not self.home or h is None:
+            return None
+        alone, here = self._alone(users), self.on_this_computer(h)
+        if alone is None:
+            return "ask" if here else None
+        return ("open" if here or self._linked(h) else "away") if alone else None
+
+    def _link_tag(self):
+        return hashlib.sha256(("link:" + self.link).encode("utf-8")).hexdigest()[:24]
+
+    def _linked(self, h):
+        """Has this device opened the private link, the one that is valid now?"""
+        t = self._cookie_token(h)
+        with self.slock:
+            s = self.sessions.get(t) if t else None
+        return bool(s and s["exp"] > time.time() and s.get("link") and hmac.compare_digest(s["link"], self._link_tag()))
+
+    def private_path(self):
+        """What the private link has after the address, or "" if there are accounts. (After a #, which browsers keep to themselves.)"""
+        try:
+            return "/#/link/" + self.link if self._alone(self.load()["users"]) else ""
+        except StorageTrouble:
+            return ""
+
+    def _choose(self, people):
+        """The answer on the first page, where no installer has asked. (An installer's answer is newer, so it counts more.)"""
+        if self.conf.get("people") != people:
+            self.conf["people"] = people
+            try:
+                self._write(self.conf_path, self.conf)
+            except (OSError, StorageTrouble) as e:            # (the change itself is saved)
+                print("The choice between one person and several could not be written down: %r" % e, file=sys.stderr)
+
+    def _opened(self, h, user, r):
+        return 200, {"ok": True}, [("Set-Cookie", self._start_session(h, user, r, way="here" if self.on_this_computer(h) else "link"))]
+
+    def open_here(self, h, body):
+        """Opens the copy of one person: on its own computer, and anywhere else with the private link (body.link). The first time that makes
+        the record. body.one is the answer on the first page."""
+        here, link = self.on_this_computer(h), str(body.get("link") or "")
+        if not here and not (self.link and hmac.compare_digest(link.encode("utf-8", "replace"), self.link.encode("utf-8"))):
+            raise Refused(403, "This private link is not valid any more. Open the one that the control panel shows now." if link else "Open the private link that the control panel shows, on the computer OpenEtude is installed on.")
+        with self.lock:
+            store = self.load()
+            users = store["users"]
+            alone = self._alone(users)
+            if not alone and not (alone is None and here and body.get("one") is True):
+                raise Refused(403, "Please sign in.")
+            user = next((u for u, r in users.items() if r.get("role") != "admin"), self.ONLY)      # (there is one at most)
+            r = users.setdefault(user, {"first": "", "created": time.strftime("%Y-%m-%d")})
+            if r.get("open") is not True:                     # new, or an account from before OpenEtude was installed again, for one person
+                for k in ("salt", "hash", "email", "everified"):
+                    r.pop(k, None)
+                r["open"] = True
+                self.save(store)
+            if alone is None:
+                self._choose("one")
+            return self._opened(h, user, r)
+
+    def set_name(self, h, body):
+        """One person can say what OpenEtude should call them, but needn't."""
+        me, first = self._need(h, None), str(body.get("first") or "").strip()
+        if len(first) > 40:
+            raise Refused(400, "A name can have up to 40 characters.")
+        with self.lock:
+            store = self.load()
+            if self._only(store["users"]) != me:
+                raise Refused(403, "Your profile page has a form for that, which asks for your password.")
+            store["users"][me]["first"] = first
+            self.save(store)
+        return 200, {"ok": True}, []
+
+    def may_join(self, h):
+        """At home anyone may make a profile, except a visitor who comes over the internet through Cloudflare's tunnel: its address needs
+        no password, so whoever has it could fill the computer with profiles. Allowed if the family has chosen so in the control panel, or
+        on a server of its own behind Cloudflare, if new profiles confirm an email address. (Cloudflare adds these headers itself: a
+        visitor can't leave them out.)"""
+        away = h.headers.get("Cf-Ray") or h.headers.get("Cf-Connecting-Ip")
+        return bool(self.join_from_away or not away or (self.mail and not self.tunnel))
 
     def invite_owner(self, code):
         code = (code or "").strip().lower()
@@ -928,10 +1070,10 @@ class Classroom:
             else:
                 rec[k] = v
 
-    @staticmethod
-    def _password(p):
-        if not isinstance(p, str) or len(p) < 6:
-            raise Refused(400, "Please choose a password of at least 6 characters.")
+    def _password(self, p):
+        """A new password, wherever it comes from: checked, and turned into what is stored."""
+        if not isinstance(p, str) or len(p) < self.password_setting("length") or not all(has(p) for k, (_, has) in PASSWORD_NEEDS.items() if self.password_setting(k)):
+            raise Refused(400, "Please choose a password of %s." % self.password_rule())
         if len(p) > 1024:                                     # sign-in reads only the first 1,024 characters
             raise Refused(400, "That password is too long; please use at most 1,024 characters.")
         salt = secrets.token_hex(16)
@@ -1054,6 +1196,52 @@ class Classroom:
             self.failures.pop(key, None)
         return len(recent)
 
+    def password_setting(self, what):
+        """One of the admin's password settings, or the usual one. Numbers: how many wrong passwords ("guesses") and new profiles ("joins")
+        one address may have in five minutes, and the shortest new password ("length"). True or False: what else a new password needs."""
+        own = self.conf.get("password_settings")
+        own = own.get(what) if isinstance(own, dict) else None
+        if what in PASSWORD_NEEDS:
+            return own is True
+        usual, low, high = PASSWORD_NUMBERS[what]
+        return own if isinstance(own, int) and not isinstance(own, bool) and low <= own <= high else usual
+
+    def password_settings(self):
+        return {**{k: {"now": self.password_setting(k), "usual": usual, "low": low, "high": high} for k, (usual, low, high) in PASSWORD_NUMBERS.items()},
+                **{k: self.password_setting(k) for k in PASSWORD_NEEDS}}
+
+    def password_rule(self):
+        """What a new password needs, in words."""
+        also = [say for k, (say, _) in PASSWORD_NEEDS.items() if self.password_setting(k)]
+        return "at least %d characters" % self.password_setting("length") + (", with " + (", ".join(also[:-1]) + " and " if also[1:] else "") + also[-1] if also else "")
+
+    def set_password_settings(self, body):
+        """From the admin page. The numbers against guessing count at once. Length and complexity count for every new password; nobody
+        has to change the one they have. For one account, GUESSES_PER_ACCOUNT stays."""
+        new = {}
+        for what, name in (("guesses", "Wrong passwords"), ("joins", "New accounts"), ("length", "Minimum password length")):
+            usual, low, high = PASSWORD_NUMBERS[what]
+            n = body.get(what, self.password_setting(what))
+            if not isinstance(n, int) or isinstance(n, bool) or not low <= n <= high:
+                raise Refused(400, "%s: please give a whole number from %d to %d." % (name, low, high))
+            if n != usual:
+                new[what] = n
+        for what in PASSWORD_NEEDS:
+            needed = body.get(what, self.password_setting(what))
+            if not isinstance(needed, bool):
+                raise Refused(400, "Password complexity: please say yes or no.")
+            if needed:
+                new[what] = True
+        with self.lock:
+            conf = {k: v for k, v in self.conf.items() if k != "password_settings"}
+            if new:
+                conf["password_settings"] = new
+            self._write(self.conf_path, conf)
+            self.conf = conf
+        print("Password settings: for one address %d wrong passwords and %d new accounts in five minutes; a new password needs %s."
+              % (self.password_setting("guesses"), self.password_setting("joins"), self.password_rule()), file=sys.stderr)
+        return 200, {"ok": True, "settings": self.password_settings()}, []
+
     def _too_many(self, h, account=None):
         """Too many recent wrong guesses from this address, or (for a password) at this account from anywhere."""
         now = time.time()
@@ -1061,7 +1249,7 @@ class Classroom:
             if len(self.failures) > 5000:                    # forget old entries now and then
                 for k in list(self.failures):
                     self._recent(k, now)
-            if self._recent("ip:" + self._client(h), now) >= GUESSES_PER_ADDRESS:
+            if self._recent("ip:" + self._client(h), now) >= self.password_setting("guesses"):
                 return True
             return bool(account) and self._recent("user:" + account, now) >= GUESSES_PER_ACCOUNT
 
@@ -1095,6 +1283,13 @@ class Classroom:
             return True
         return False
 
+    @staticmethod
+    def _mine(store, me):
+        """The signed-in person's record, with self.lock held: a moment ago, in another tab, the profile may have been deleted or renamed."""
+        if me not in store["users"]:
+            raise Refused(401, "Please sign in again.")
+        return store["users"][me]
+
     def _need(self, h, role):
         me = self.me(h)
         if not me:
@@ -1123,6 +1318,8 @@ class Classroom:
             return self.check_provider(h, body)
         if self.conf.get("setup_done") is not True:
             raise Refused(409, "OpenEtude has not been set up yet.")
+        if self.home and (path in ("/api/login", "/api/join", "/api/recover", "/api/code", "/api/me/password", "/api/me/profile") or path.startswith("/api/admin/")) and self._alone(self.load()["users"]):
+            raise Refused(403, "This OpenEtude is set up for one person, so there are no accounts.")
         if path == "/api/login":
             return self.login(h, body)
         if path == "/api/logout":
@@ -1133,6 +1330,10 @@ class Classroom:
             return self.recover(h, body)
         if self.home and path == "/api/code":
             return self.send_code(h, body)
+        if self.home and path == "/api/open":
+            return self.open_here(h, body)
+        if self.home and path == "/api/me/name":
+            return self.set_name(h, body)
         if self.home and path == "/api/me/delete":
             return self.delete_me(h, body)
         if self.home and path == "/api/me/profile":
@@ -1146,6 +1347,7 @@ class Classroom:
                 raise Refused(413, "That is more progress than one profile can save.")
             with self.lock:
                 store = self.load()
+                self._mine(store, me)
                 before = store["data"].get(me)
                 if method == "DELETE":
                     store["data"].pop(me, None)
@@ -1175,9 +1377,9 @@ class Classroom:
                 raise Refused(429, "Too many wrong passwords. Wait five minutes and try again.")
             with self.lock:
                 store = self.load()
-                r = store["users"][me]
+                r = self._mine(store, me)
                 if not r.get("hash"):
-                    raise Refused(400, "You sign in with your school account; its password is changed there.")
+                    raise Refused(400, "Choose a password on the computer that runs OpenEtude first." if self.home else "You sign in with your school account; its password is changed there.")
                 if not hmac.compare_digest(hash_password(str(body.get("old", ""))[:1024], r["salt"]), r["hash"]):
                     self._failed(h, me)
                     raise Refused(403, "Your current password is not right.")
@@ -1207,7 +1409,7 @@ class Classroom:
                 raise Refused(429, "Too many wrong set-up codes. Wait five minutes and try again.")
             if not hmac.compare_digest(str(body.get("code", "")).strip().upper(), self.conf.get("setup_code", "")):
                 self._failed(h)
-                raise Refused(403, "That set-up code is not right. It is shown in the window where OpenEtude is running.")
+                raise Refused(403, "That set-up code is not right. It is shown in the window where OpenEtude is running (on Windows: Start menu, Show the set-up code).")
             store = self.load()
             a = body.get("admin") or {}
             admin = self._new_user(store["users"], a.get("first") or "Admin", a.get("username") or "admin", "admin", a.get("email") or None, password=a.get("password"))
@@ -1352,7 +1554,7 @@ class Classroom:
 
     def public_settings(self):
         return {"base_url": self.conf.get("base_url", ""), "passwords": self.conf.get("passwords", True), "invites": self.conf.get("invites", True), "school": self.school(),
-                "domains": self.conf.get("domains", []),
+                "domains": self.conf.get("domains", []), "password_settings": self.password_settings(),
                 "providers": [{k: v for k, v in p.items() if k != "client_secret"} | {"has_secret": bool(p.get("client_secret"))} for p in self.conf.get("providers", [])]}
 
     # ---------- signing in ----------
@@ -1384,15 +1586,20 @@ class Classroom:
         now = time.time()
         with self.slock:                                      # a few new profiles at a time from one address
             key = "join:" + self._client(h)
-            if self._recent(key, now) >= JOINS_PER_ADDRESS:
+            if self._recent(key, now) >= self.password_setting("joins"):
                 raise Refused(429, "Too many new profiles from here. Wait five minutes and try again.")
             self.failures.setdefault(key, []).append(now)
         if self.home:
             if body.get("invite"):                            # from a page that was opened before there were no invites any more
                 raise Refused(404, "Invite links are not used any more. Reload the page to create your profile.")
             role = "admin" if body.get("admin") else "student"
+            if role != "admin" and not self.may_join(h):
+                raise Refused(403, "New profiles are made at home, on the computer that runs OpenEtude.")
             with self.lock:
                 store = self.load()
+                alone = self._alone(store["users"])
+                if alone:                                     # (it was opened for one person a moment ago, in another tab)
+                    raise Refused(403, "This OpenEtude is set up for one person, so there are no accounts.")
                 if role == "admin" and (not self.on_this_computer(h) or any(x.get("role") == "admin" for x in store["users"].values())):
                     raise Refused(403, "The admin account can only be created on the computer running OpenEtude, once.")
                 email = str(body.get("email") or "").strip().lower()[:254] if role != "admin" else ""
@@ -1403,13 +1610,25 @@ class Classroom:
                 if self.mail and role != "admin" and self._email_taken(store["users"], email):     # no code was sent: same reply
                     self._failed(h)
                     raise Refused(403, "That code is not right, or it has expired. Ask for a new one.")
+                # What was practised here while it was for one person goes into the account of whoever says that it is theirs, on this computer.
+                old = self._earlier(store["users"]) if body.get("earlier") is True and role != "admin" and self.on_this_computer(h) else None
+                if old:
+                    store["users"].pop(old)
                 user = self._new_user(store["users"], body.get("first"), body.get("username"), role, email=email or None, password=body.get("password"))
                 if self.mail and role != "admin":             # the address must be confirmed with the code sent to it
                     if not self._take_code("join:" + email, body.get("code"), email=email):
                         self._failed(h)
                         raise Refused(403, "That code is not right, or it has expired. Ask for a new one.")
                     store["users"][user]["everified"] = True
+                if old:                                       # formerly: practice that a browser could not send yet still waits there under the old name (db.js, unCarry)
+                    store["users"][user]["formerly"] = [old]
+                    if old in store["data"]:
+                        store["data"][user] = store["data"].pop(old)
                 self.save(store)
+                if old:
+                    self.saves[user] = self.saves.pop(old, [])
+                if alone is None:                             # nobody had been asked: whoever makes an account has chosen several people
+                    self._choose("several")
             return 200, {"ok": True}, [("Set-Cookie", self._start_session(h, user, store["users"][user]))]
         if not self.conf.get("passwords", True):
             raise Refused(403, "Join with your school account: use the sign-in button on the invite page.")
@@ -1686,17 +1905,25 @@ class Classroom:
     def delete_me(self, h, body):
         """Delete the signed-in profile and all of its progress; the password must be given again."""
         me = self._need(h, None)
-        if self._too_many(h, me):
-            raise Refused(429, "Too many wrong passwords. Wait five minutes and try again.")
         with self.lock:
             store = self.load()
-            r = store["users"][me]
-            if r.get("role") == "admin" or not r.get("hash") or not hmac.compare_digest(hash_password(str(body.get("password", ""))[:1024], r["salt"]), r["hash"]):
-                self._failed(h, me)
-                raise Refused(403, "That password is not right.")
+            r = self._mine(store, me)
+            if r.get("role") == "admin":
+                raise Refused(403, "The admin account can't be deleted here.")
+            alone = self._only(store["users"]) == me
+            if alone and not self.on_this_computer(h):        # (whoever got hold of the link can't clear everything with two clicks)
+                raise Refused(403, "You can start again on the computer OpenEtude is installed on.")
+            if not alone:
+                if self._too_many(h, me):
+                    raise Refused(429, "Too many wrong passwords. Wait five minutes and try again.")
+                self._check_password(h, me, r, body.get("password"))
             self._remove(store, me)
+            if alone:                                         # one person starts afresh: here at once, on other devices with the private link
+                store["users"][self.ONLY] = {"first": "", "created": time.strftime("%Y-%m-%d"), "open": True}
             self.save(store)
-        self._end_sessions_of(me)
+            self._end_sessions_of(me)
+        if alone:
+            return self._opened(h, self.ONLY, store["users"][self.ONLY])
         return 200, {"ok": True}, [("Set-Cookie", "%s=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" % COOKIE)]
 
     def update_me(self, h, body):
@@ -1716,7 +1943,7 @@ class Classroom:
             raise Refused(400, "Please give your email address: it is how you reset a forgotten password.")
         with self.lock:
             store = self.load()
-            r = store["users"][me]
+            r = self._mine(store, me)
             if r.get("role") == "admin":
                 raise Refused(403, "The admin account is changed from the admin page.")
             self._check_password(h, me, r, body.get("password"))
@@ -1917,7 +2144,9 @@ class Classroom:
     # ---------- the admin ----------
     def admin_op(self, h, op, body):
         me = self._need(h, "admin")
-        if self.home:                                         # the home admin sends password resets and deletes profiles, no more
+        if op == "password-settings":
+            return self.set_password_settings(body)
+        if self.home:                                         # apart from that, the home admin sends password resets and deletes profiles, no more
             if op == "reset":
                 return self.send_reset(h, body)
             if op not in ("password", "delete"):

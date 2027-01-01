@@ -13,11 +13,11 @@ const TOUR = (() => {
   const row = sel => () => { const all = [...document.querySelectorAll(sel)], y = all[0] && all[0].getBoundingClientRect().top; return all.filter(e => Math.abs(e.getBoundingClientRect().top - y) < 4); };      // the first line of cards
   const one = sel => () => [$(sel)].filter(Boolean);
   function steps(c) {
-    const hello = { page: '#/', h: `Welcome, ${c.first}!`, p: 'Would you like to be shown around? It takes a minute or two. If you skip it, you can take the tour later from your profile page.' };
+    const hello = { page: '#/', h: `Welcome${c.first ? ', ' + c.first : ''}!`, p: 'Would you like to be shown around? It takes a minute or two. If you skip it, you can take the tour later from your profile page.' };
     const cards = p => ({ page: '#/', at: row('.hero .card'), h: c.teacher ? 'The lessons' : 'Your courses', p });
     const practice = { page: '#/', at: one('.hero .card[href="#/practice"]'), h: 'Practice room', p: 'New exercises every time, for every course, and no grades. You can also bring a tune of your own.' };
     const help = { page: '#/', at: one('#helplink'), h: 'Help', p: c.teacher ? 'The guide for teachers: classes, invitations, lessons and progress, step by step.' : 'The guide explains everything in more detail, and says what to do if something doesn\'t work.' };
-    const you = { page: '#/', at: one('#who a[href="#/profile"]'), h: 'Your profile', p: 'Your name opens your profile. There you can change your password, choose colours and larger text, and take this tour again.' };
+    const you = { page: '#/', at: one('#who a[href="#/profile"]'), h: 'Your profile', p: c.alone ? 'Here you can choose colours and larger text, read how to use OpenEtude on your phone or with several people, and take this tour again.' : 'Your name opens your profile. There you can change your password, choose colours and larger text, and take this tour again.' };
     if (c.teacher) return [hello,
       { page: '#/', at: one('#who a[href="#/teacher"]'), h: 'My classes', p: 'Here you bring students in, choose their lessons, and see how each of them is getting on.' },
       { page: '#/teacher', at: one(c.classes ? 'a.classcard' : '#ncf'), h: c.classes ? 'A class' : 'Your first class', p: `${c.classes ? 'Open a class to set its weekly practice goal and its lessons' : 'Give it a name, and a grade level if you like. It then has a page of its own, where you set the weekly practice goal and the lessons'}${c.invites ? ', and find the invite link for your students' : ''}.` },

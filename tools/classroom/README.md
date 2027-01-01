@@ -1,6 +1,6 @@
 # OpenEtude Classroom
 
-OpenEtude teaches reading sheet music, music theory, piano, acoustic and electric guitar and the orchestral instruments: about 800
+OpenEtude teaches reading sheet music, music theory, piano, acoustic and electric guitar and the orchestral instruments: 1,504
 lessons, each with practice and a graded test. It listens through the microphone (or a USB
 MIDI keyboard) as students play.
 
@@ -36,7 +36,7 @@ the optional internet tunnel described below, and the YouTube videos that lesson
 
 ## What you need
 
-- **Python 3** (free): https://www.python.org/downloads/. On Windows, tick **"Add python.exe to PATH"** while
+- **Python 3.9 or newer** (free): https://www.python.org/downloads/. On Windows, tick **"Add python.exe to PATH"** while
   installing.
 - A computer that stays on while OpenEtude is in use. Any recent Mac, Windows PC or Linux machine will do.
 - Students use any up-to-date browser (Chrome, Edge, Safari, Firefox) on a computer, tablet or phone.
@@ -50,7 +50,7 @@ dated copy of the profiles file each day for 14 days, in `data/backups`.
 |---|---|---|
 | **Start OpenEtude Classroom** | this computer only | for trying it out |
 | **… - school network** | devices on the same network | each device shows a certificate warning once: continue. |
-| **… - anywhere** | anyone with the link, from anywhere, e.g. homework | uses a free Cloudflare tunnel; install `cloudflared` once (macOS: `brew install cloudflared`; Windows: `winget install Cloudflare.cloudflared`). The web address changes every time it starts. |
+| **… - anywhere** | anyone with the link, from anywhere | for trying it out, not for everyday use with students: everything passes through Cloudflare, and the web address changes every time it starts. It needs Cloudflare's program `cloudflared`; if it isn't there, the launcher offers to fetch it. |
 | **Dockerfile** | your school's own web address | for IT staff; see *On a school server* below. Best for everyday use. |
 
 Double-click the launcher for your computer: `.command` on a Mac, `(Windows).bat` on Windows. Leave its window open
@@ -137,8 +137,8 @@ Sam Okafor,sam@your-school.org,student,tess@your-school.org,Grade 5 Violin,readi
 
 - `role` is `student` or `teacher`.
 - `teacher` is the teacher's email or username.
-- `courses` lists course ids separated by `;`. Leave it empty for every course. The ids are: reading, theory,
-  piano, guitar (acoustic), eguitar (electric guitar), violin, viola, cello, bass, flute, clarinet, oboe, bassoon, trumpet, horn, trombone, tuba,
+- `courses` lists course ids separated by `;`. Leave it empty for every course. The ids are: reading, theory, ear,
+  perform, piano, guitar (acoustic), eguitar (electric guitar), violin, viola, cello, bass, flute, clarinet, oboe, bassoon, trumpet, horn, trombone, tuba,
   mallets, timpani, percussion.
 - Give a `password` to anyone who will sign in with an OpenEtude password rather than a school account.
 - Importing again updates the people already listed.
@@ -174,9 +174,11 @@ Or edit the address in `docker-compose.yml` and run `docker compose up -d`.
 
 OpenEtude was written as a practice tool, not as a school information system. What it does and does not do:
 
-- **Stored data:** each person's first name, username, and school email (if used), plus lesson grades and practice
-  times. For people who use an OpenEtude password, it also stores a salted PBKDF2 hash of that password. It holds
-  no recordings, and never stores or sees school-account passwords.
+- **Stored data:** each person's first name, username, and school email (if used), and their progress: lesson grades,
+  practice times, what they miss, the questions and answers of their last 30 tests, music they wrote, and the colours and
+  accessibility settings they chose. For people who use an OpenEtude password, it also stores a salted PBKDF2 hash of
+  that password. It holds no recordings, and never stores or sees school-account passwords. The full list, for your
+  privacy notice, is in the admin guide under *Security and privacy*. The makers of OpenEtude receive none of it.
 - **Server-side checks.** Sessions are HttpOnly, SameSite cookies.
   - Students receive and save only their own progress.
   - Teachers see and manage only their own students.
@@ -190,7 +192,8 @@ OpenEtude was written as a practice tool, not as a school information system. Wh
   or encryption of the data folder. Protect the computer or server it runs on, and its backups.
 - **Use HTTPS** for anything beyond one computer. The *anywhere* launcher and a school server behind HTTPS provide
   it; the *school network* launcher uses a self-made certificate.
-- **Videos:** lessons link to YouTube videos, which open on YouTube under its own terms.
+- **Videos:** about two lessons in three have a YouTube video, which plays in the page through YouTube's
+  privacy-enhanced player. YouTube's own terms apply.
 
 The code has been tested with a simulated sign-in service, not yet with Google or Microsoft themselves. Try a
 teacher account and a student account before term starts.
@@ -217,5 +220,5 @@ report a problem there.
 
 ## Credits
 
-The pictures were made for OpenEtude and the instrument sounds come from the FluidR3 soundfont. How they were made
+The pictures were made for OpenEtude and the instrument sounds are free recordings of real instruments. How they were made
 and their licences are listed in `photos/CREDITS.txt` and `samples/CREDITS.txt`. Keep those files with any copy you pass on.

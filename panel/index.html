@@ -34,7 +34,7 @@
 <div id="app" hidden>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
-    <button role="tab" data-tab="access" data-home hidden>Access</button>
+    <button role="tab" data-tab="access" data-home hidden>Phones and tablets</button>
     <button role="tab" data-tab="accounts" data-school>Accounts</button>
     <button role="tab" data-tab="address" data-school>Web address &amp; HTTPS</button>
     <button role="tab" data-tab="backups">Backups</button>
@@ -72,13 +72,22 @@
     <div class="card">
       <h2>Addresses</h2>
       <div id="access-urls"></div>
+      <div id="access-private" hidden>
+        <p class="muted">Open the private link on your phone or tablet, or point its camera at the code. OpenEtude then opens there without a login. Whoever has the link can use your OpenEtude, so don't pass it on.</p>
+        <button type="button" class="btn ghost small" id="access-new">Make a new link</button> <span class="muted small">Every phone and tablet then has to open the new one.</span>
+      </div>
     </div>
     <form class="card" id="access-form">
       <h2>Who can reach OpenEtude</h2>
-      <label class="chk"><input type="checkbox" id="access-remote"> From anywhere, such as your phone away from home (a free Cloudflare tunnel; the address changes each time OpenEtude starts)</label>
+      <label class="chk"><input type="checkbox" id="access-remote"> Allow remote connectivity</label>
+      <p class="muted small under">Note: This uses a Cloudflare tunnel to connect to your system. Please review their privacy policy here: <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">www.cloudflare.com/privacypolicy</a></p>
+      <div id="access-more" class="under" hidden>
+        <p class="muted small">With it, you can use OpenEtude away from home, such as on your phone, while this computer is on. It's free and needs no Cloudflare account. <span class="access-many">Anyone who has the address can open the sign-in page, so give every profile a good password.</span> The address is a new one each time OpenEtude starts. Cloudflare's program <b>cloudflared</b> makes the connection; if it isn't on this computer yet, OpenEtude downloads it (<span id="access-mb">20</span> MB). Their <a href="https://www.cloudflare.com/website-terms/" target="_blank" rel="noopener">terms of use</a> apply, too.</p>
+        <label class="chk" id="access-joinbox"><input type="checkbox" id="access-join"> New profiles may be made there, too (otherwise only at home)</label>
+      </div>
       <label class="chk"><input type="checkbox" id="access-lan"> Other devices on your home network, such as a tablet beside your instrument (each device shows a certificate warning once: continue)</label>
       <label>Port <input id="access-port" type="number" min="1024" max="65000" class="short"></label>
-      <button class="btn" type="submit">Save</button> <span class="muted small">Saving restarts OpenEtude. Anyone with an address can use OpenEtude while it runs.</span>
+      <button class="btn" type="submit">Save</button> <span class="muted small">Saving restarts OpenEtude. <span class="access-many">Anyone with an address can use OpenEtude while it runs.</span></span>
       <p class="fb" id="access-msg"></p>
     </form>
   </section>

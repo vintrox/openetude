@@ -12,7 +12,7 @@
 const PLACEMENT = (() => {
   const GOOD = 0.75, CLOSE = 0.55, MOST = 7;                 // a good set; one worth a second try; the most sets anybody is asked
   const offered = () => EDITION.id === 'home' && !ACCOUNT.classroom();
-  // Performing and Auditions is there to prepare with, so nobody can test out of it.
+  // Preparing for an Audition/Performance is there to prepare with, so nobody can test out of it.
   const covers = track => track !== 'perform';
   const data = () => { try { return JSON.parse(DB.getItem(ACCOUNT.key()) || '{}') || {}; } catch (e) { return {}; } };
   const lessons = track => LESSONS.filter(l => l.track === track), unitsOf = track => [...new Set(lessons(track).map(l => l.unit))];

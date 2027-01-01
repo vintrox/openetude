@@ -46,7 +46,7 @@ const READING = (() => {
   // Every part checked bar by bar against the Breitkopf & Härtel full score (ed. Clive Brown, 1995). First transcribed
   // from F. Schneider's piano-duet arrangement and a part-by-part MIDI transcription (Project Gutenberg #117).
   SCORES.fifthimit = { name: 'Beethoven: Symphony No. 5, bars 6–13', time: '2/4', bpm: 126, firstBar: 6,
-    note: 'Quietly now (p): the motif enters in the second violins, then the violas, then the first violins, each entering higher than the last. Each holds its final note, and those notes (E♭, G, C) pile up into a C minor chord over the C that the cellos (with the bassoons) sustain. In bar 10 it starts again.',
+    note: 'Quietly now (p): the motif enters in the second violins, then the violas, then the first violins, each entering higher than the last. Each holds its final note, and those notes (E♭, G, C) pile up into a C minor chord over the C that the cellos sustain. In bar 10 it starts again.',
     parts: [P('Violin I', 'treble', -3, 'r/h | r/h | r/e Eb5/e Eb5/e Eb5/e | C5/h~ | C5/q r/q | r/h | r/e F5/e F5/e F5/e | D5/h', { sample: 'violin', marks: { 3: { dyn: 'p' } } }),
       P('Violin II', 'treble', -3, 'r/e G4/e G4/e G4/e | Eb4/h~ | Eb4/h~ | Eb4/h~ | Eb4/e G4/e G4/e G4/e | D4/h~ | D4/h | G4/h', { sample: 'violin', marks: { 1: { dyn: 'p' } } }),
       P('Viola', 'alto', -3, 'r/h | r/e Ab4/e Ab4/e Ab4/e | G4/h~ | G4/h~ | G4 r | r/e Ab4/e Ab4/e Ab4/e | G4/h | D4/h', { sample: 'viola', marks: { 2: { dyn: 'p' } } }),
@@ -168,7 +168,7 @@ const READING = (() => {
     warm: `<p>Tap four steady beats, then keep the same speed of notes but tap only on 1 and 3. The music has not changed; the <b>beat</b> has. Choosing which note is the beat is what a time signature really does.</p>`,
     aims: ['read metres whose beat is a half note or an eighth note', 'count irregular metres such as 5/4 and 7/8 by grouping them', 'follow changes of metre and speed without losing your place'],
     learn: [
-      { h: 'Any note can be the beat', body: () => `<p>The bottom number names the beat. Until now it has usually been a quarter note, but it need not be.</p>${table(['Sign', 'The beat is', 'Beats', 'Often used for'], [['2/2 or ₵', 'a half note', '2', 'marches, fast classical movements'], ['3/2', 'a half note', '3', 'hymns, slow Baroque pieces'], ['4/2', 'a half note', '4', 'church music'], ['3/8', 'an eighth note', '3', 'quick dances, “Für Elise”']])}` },
+      { h: 'Any note can be the beat', body: () => `<p>The bottom number names the note you count. Until now it has usually been a quarter note, but it need not be. (In 6/8, 9/8 and 12/8 three of them make one beat, a dotted quarter.)</p>${table(['Sign', 'The beat is', 'Beats', 'Often used for'], [['2/2 or ₵', 'a half note', '2', 'marches, fast classical movements'], ['3/2', 'a half note', '3', 'hymns, slow Baroque pieces'], ['4/2', 'a half note', '4', 'church music'], ['3/8', 'an eighth note', '3', 'quick dances, “Für Elise”']])}` },
       { h: 'Cut time', body: () => `<p><b>2/2</b>, also written as a C with a line through it and called <b>cut time</b> or <i>alla breve</i>, looks just like 4/4 on the page. The difference is in the body: two beats to a bar, not four, so the music moves on lightly.</p>${fig({ time: '2/2', notes: [N('G4', 'h', { label: '1' }), N('B4', 'h', { label: '2' }), { bar: true }, N('A4', 'q', { label: '1' }), N('B4', 'q', { label: '&' }), N('C5', 'h', { label: '2' })], gap: 56 })}<p>To switch from 4/4 to cut time, keep the notes at the same speed and halve your foot-taps.</p>` },
       { h: 'Irregular metres: 5 and 7', body: () => `<p>Some bars have a number of beats that will not divide evenly. The secret is to <b>add twos and threes</b>. 5/4 is 3 + 2 or 2 + 3; 7/8 is most often 2 + 2 + 3. The beams, or accents, show which.</p>${rhythm('x x x x x', { time: '5/4', bpm: 120, label: '5/4 as 3 + 2', say: 'Say <b>ONE</b> two three <b>ONE</b> two. “Take Five” and the second movement of Tchaikovsky\'s Sixth Symphony are in five.' })}${rhythm('x/e x/e x/e x/e x/e x/e x/e', { time: '7/8', bpm: 100, beam: [1, 1, 1.5], label: '7/8 as 2 + 2 + 3', say: 'Say <b>ONE</b> two <b>ONE</b> two <b>ONE</b> two three. The last beat is longer: it has a limp, and that is its charm.' })}` },
       { h: 'Felt in one', body: () => `<p>Fast music is often counted with fewer beats than the time signature shows. The first movement of Beethoven's Fifth is in <b>2/4</b> but so fast that conductors beat <b>one to a bar</b>; a fast 3/4 scherzo is in one as well. The clue is the tempo marking, not the time signature: <i>Allegro con brio</i>, <i>Presto</i>, or a metronome mark given for a whole bar.</p>` },
@@ -176,7 +176,7 @@ const READING = (() => {
     ],
     slips: [['beat cut time in four', 'Two taps to a bar. If it feels rushed, check that you have halved the taps and not doubled the notes.'], ['make 7/8 even by stretching a beat', 'Keep every eighth note equal; let the <i>beats</i> be unequal, 2 + 2 + 3.'], ['treat “a tempo” as a speed', 'It means “the speed you were at before”.']],
     words: [['Cut time (alla breve)', '2/2: two half-note beats in a bar'], ['Irregular metre', 'a metre such as 5/4 or 7/8, made of twos and threes'], ['Rubato', 'flexible time, for expression'], ['Attacca', 'go on without a break']],
-    recap: ['Bottom number = the beat. 2 is a half note, 8 an eighth.', 'Fives and sevens are twos and threes added together.', 'How a bar <i>feels</i> depends on the tempo as well as the sign.'],
+    recap: ['Bottom number = the note you count: 2 is a half note, 8 an eighth. In 6/8, 9/8 and 12/8 the beat is three of them.', 'Fives and sevens are twos and threes added together.', 'How a bar <i>feels</i> depends on the tempo as well as the sign.'],
     check: () => [q('7/8 is most easily counted as…', '2 + 2 + 3', ['7 equal beats, always', '4 + 4', '3 + 3 + 3'], 'Groups of two and three.'), q('How many quarter notes fill a bar of 3/2?', '6', ['3', '2', '4'], 'Three half-note beats, two quarters in each.'), EAR.metre(), EAR.feature({ kinds: ['speed'] })],
     ear: [() => EAR.metre(), () => EAR.feature({ kinds: ['speed'] })],
     pool: () => [
@@ -209,7 +209,7 @@ const READING = (() => {
     check: () => [q('A small note without a slash, before a half note, usually lasts…', 'about half of the main note', ['no time at all', 'longer than the main note', 'exactly one bar'], 'It is an appoggiatura.'), q('Written C, played D–C–B–C. The ornament is a…', 'turn', ['trill', 'mordent', 'tremolo'], 'Above, note, below, note.'), EAR.contour()],
     pool: () => [
       q('<i>tr</i> above a note means…', 'Trill: alternate quickly with the note above', ['Play three times', 'Turn the page', 'Triplet'], 'A rapid alternation.'),
-      q('A grace note…', 'Is played very quickly and takes no counted time', ['Lasts a full beat', 'Is optional', 'Is played an octave higher'], 'It leans into the main note.'),
+      q('A grace note…', 'Is played very quickly and takes no counted time', ['Lasts a full beat', 'Is optional', 'Is played an octave higher'], 'It is crushed in just before the main note.'),
       q('Three slashes through a stem usually mean…', 'Tremolo: repeat the note as fast as possible', ['Play three notes', 'A triplet', 'Three beats rest'], 'The shimmering string effect.'),
       q('“8va” above the staff means…', 'Play an octave higher than written', ['Play eight times', 'Play an octave lower', 'Eight bars rest'], 'Ottava.'),
       q('A thick bar with “12” above it means…', 'Rest for 12 bars', ['Play 12 notes', 'Repeat 12 times', 'Bar number 12'], 'A multi-bar rest.'),
@@ -321,7 +321,7 @@ const READING = (() => {
     ],
     slips: [['transpose the wrong way', 'Test yourself with C: a B♭ instrument\'s written C must come out as B♭.'], ['move the notes but not the key signature', 'Both move by the same interval.'], ['expect the double bass to sound where it is written', 'It sounds an octave lower.']],
     words: [['Transposing instrument', 'one whose written notes sound at a different pitch'], ['Concert pitch', 'the pitch that actually sounds'], ['In B♭, in F', 'the note you hear for a written C']],
-    recap: ['The name gives the sound of written C.', 'Page to sound: down. Sound to page: up. Move the key as well.', 'New clef: find middle C first.'],
+    recap: ['The name gives the sound of written C.', 'Page to sound: down for most, up for the piccolo. Sound to page: the other way. Move the key as well.', 'New clef: find middle C first.'],
     check: () => [q('A tune sounds in E♭ major. A B♭ clarinet part is written in…', 'F major', ['E♭ major', 'D♭ major', 'C major'], 'Up a whole step.'), q('Horn in F, written G. What sounds?', 'C', ['D', 'F', 'B♭'], 'Down a 5th: G F E D C.'), EAR.interval({ set: ['Major 2nd', 'Perfect 5th', 'Octave'] })],
     pool: () => [
       q('A clarinet in B♭ plays a written A. What sounds?', 'G', ['A', 'B', 'F'], 'A whole step lower.'),

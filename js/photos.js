@@ -51,7 +51,7 @@ const PHOTOS = (() => {
   const credit = name => `Illustration made for this app with ${BY_CHATGPT.includes(name) ? 'ChatGPT (OpenAI)' : 'a posable 3D model (Blender)'} · ${LICENCE}`;
   // Browsers keep a picture for a day. Raise this number when a picture is replaced under the same file name, so that
   // nobody sees the old picture above the new caption.
-  const EDITION = 2;
+  const EDITION = 3;
   const figure = (file, alt, caption, w, from) => `<figure class="photo" style="width:${w}px"><img src="photos/${file}?v=${EDITION}" alt="${alt}" loading="lazy">
       <figcaption>${caption || ''}<span class="credit">${credit(from)}</span></figcaption></figure>`;
   // gallery(['violin', 'Violin'], …) -> small pictures of instruments being played, side by side, with one credit for all

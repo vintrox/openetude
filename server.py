@@ -21,6 +21,8 @@ Accounts are checked here, by the server (classroom.py, in both copies): a brows
 signed-in person may see - never anyone's password hash, and never anyone else's progress unless they are that
 person's teacher. The file holds first names, usernames, salted password hashes and lesson progress.
 """
+import collections
+import errno
 import gzip
 import json
 import os
@@ -88,6 +90,9 @@ LAN_PORT_OFFSET = 1
 BUNDLE = {}                                     # the last js/bundle.js built (see Handler.bundle)
 ROOM = None                                     # the server-checked accounts (classroom.py; home rules unless CLASSROOM)
 TUNNEL = []                                     # the cloudflared process, when --remote (stopped with the server)
+REPORTS = collections.deque(maxlen=20)          # when the last script errors were reported by browsers (/api/log)
+LEAVING = threading.Event()                     # OpenEtude is being stopped: no new tunnel
+TUNNEL_LOCK = threading.Lock()                  # so that none is started while the last one is being closed
 
 
 def _daily():
@@ -593,6 +598,15 @@ class Server(ThreadingHTTPServer):
         return conn, addr
 
 
+def _number(text):
+    """A number in what a browser sends. Python would take Infinity and NaN (or 1e999) and send them on, but no browser can read them:
+    one such number in a student's saved progress would keep their teacher's page from opening."""
+    value = float(text)
+    if value - value != 0:                          # (true for exactly those)
+        raise ValueError("%s is not a number that can be kept." % text[:20])
+    return value
+
+
 def use_tls(httpd, cert, key):
     """Serve HTTPS with the school's own certificate (set in the server control panel, see manager.py)."""
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -809,6 +823,9 @@ class Handler(SimpleHTTPRequestHandler):
             # Script errors reported by a browser (see index.html), so problems on a phone show up in this window.
             try:
                 e = self.body()
+                if len(REPORTS) == REPORTS.maxlen and time.time() - REPORTS[0] < 60 and not self.from_this_computer():      # a visitor must not push everything else out of the log
+                    return self.reply(200)
+                REPORTS.append(time.time())
                 if str(e.get("msg", "")).startswith("UI-TEST") and self.from_this_computer():      # progress lines from tests/ui.html
                     sys.stderr.write(re.sub(r"[\x00-\x09\x0b-\x1f\x7f]", " ", str(e["msg"]))[:2000] + "\n")
                     return self.reply(200)
@@ -820,10 +837,10 @@ class Handler(SimpleHTTPRequestHandler):
         if ROOM:
             try:
                 n = int(self.headers.get("Content-Length") or 0)
-                body = json.loads(self.rfile.read(n).decode("utf-8")) if 0 < n <= MAX_BODY else {}
+                body = json.loads(self.rfile.read(n).decode("utf-8"), parse_float=_number, parse_constant=_number) if 0 < n <= MAX_BODY else {}
                 if not isinstance(body, dict):
                     raise ValueError("expected a JSON object")
-            except ValueError as err:
+            except (ValueError, RecursionError) as err:
                 return self.reply(400, {"error": str(err)})
             code, reply, headers = ROOM.handle_write(self, path, self.command, body)
             return Classroom._send(self, code, reply, headers)
@@ -885,7 +902,7 @@ def lan_setup(port):
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(cert, key)
     lan = Server(("0.0.0.0", port), Handler)   # nosec B104 - the home-network mode, which the user starts on purpose
-    lan.socket = ctx.wrap_socket(lan.socket, server_side=True)
+    lan.tls = ctx                                   # each visitor's handshake in its own thread: see Server.get_request
     lan.is_tls = True                               # its cookies are marked Secure (classroom.py)
     LAN_HOSTS.update([ip] + names)
     threading.Thread(target=lan.serve_forever, daemon=True).start()
@@ -895,39 +912,92 @@ def lan_setup(port):
     return lan
 
 
+def close_tunnel():
+    LEAVING.set()
+    with TUNNEL_LOCK:
+        for t in TUNNEL:
+            t.terminate()
+
+
 def remote_setup(port):
     """Make the app reachable from anywhere (a phone away from home) through a Cloudflare quick tunnel.
 
-    Needs cloudflared (macOS: brew install cloudflared; Windows: winget install Cloudflare.cloudflared); no account is used. Cloudflare gives a random
-    https://<words>.trycloudflare.com address that changes every time this starts. Anyone who has the address
-    can open the app and its profiles while it runs - it is still not a security boundary. The Mac is kept
-    awake for as long as the server runs (closing the lid still sleeps it unless it is plugged in to power).
+    Needs cloudflared (away.py finds or fetches it); no account is used. Cloudflare gives a random https://<words>.trycloudflare.com
+    address that changes every time this starts. Anyone who has the address can open the sign-in page while it runs; a profile needs its
+    password, and new ones are made at home (see join in classroom.py). If the connection ends for good, it is built again, with a new
+    address: Cloudflare forgets one after the computer has slept for long. The computer is kept awake for as long as the server runs
+    (closing the lid still sleeps a Mac, unless it is plugged in to power).
     """
-    exe = shutil.which("cloudflared") or next((p for p in ("/opt/homebrew/bin/cloudflared", "/usr/local/bin/cloudflared", r"C:\Program Files (x86)\cloudflared\cloudflared.exe", r"C:\Program Files\cloudflared\cloudflared.exe") if os.path.exists(p)), None)
+    import away
+    exe = away.find(DATA_DIR)
     if not exe:
-        print("! cloudflared is not installed (%s). Running for this computer only." % ("winget install Cloudflare.cloudflared, then open a new window" if os.name == "nt" else "brew install cloudflared"))
-        return None
-    proc = subprocess.Popen([exe, "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:%d" % port],
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    TUNNEL.append(proc)
-    found = threading.Event()
+        print("! An address on the internet needs cloudflared, which isn't on this computer. Fetch it with:  %s away.py   Running without it." % ("py" if os.name == "nt" else "python3"))
+        return
 
-    def watch():
-        for line in proc.stdout:
-            m = re.search(r"https://([a-z0-9-]+\.trycloudflare\.com)", line)
-            if m and not found.is_set():
-                LAN_HOSTS.add(m.group(1))
-                with open(os.path.join(DATA_DIR, "remote-address.txt"), "w", encoding="utf-8") as f:
-                    f.write(m.group(0) + "\n")
-                found.set()
-                print("\nOpen this on your phone (from anywhere):  %s" % m.group(0))
-                print("  The address is new each time OpenEtude starts; it is also saved in data/remote-address.txt.")
-                print("  Anyone with the address can use the app while this window is open.\n")
-    threading.Thread(target=watch, daemon=True).start()
-    if not found.wait(30):
-        print("! No tunnel address from Cloudflare yet (no internet?). It will be printed if one arrives.")
-    keep_awake()
-    return proc
+    def build():
+        wait, address, awake = 1, "", False
+        while not LEAVING.is_set():
+            began, found = time.time(), False
+            try:
+                with TUNNEL_LOCK:
+                    if LEAVING.is_set():
+                        return
+                    proc = subprocess.Popen([away.find(DATA_DIR) or exe, "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:%d" % port], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,      # (looked for each time: a newer one may have taken its place)
+                                            stderr=subprocess.STDOUT, creationflags=0x08000000 if os.name == "nt" else 0)
+                    TUNNEL[:] = [proc]
+            except OSError as err:
+                wait = min(300, wait * 2)
+                print("! cloudflared could not be started (%s). Trying again in %d s." % (err, wait))
+                LEAVING.wait(wait)
+                continue
+            for line in proc.stdout:
+                line = line.decode("utf-8", "replace")
+                m = re.search(r"https://(?!api\.)([a-z0-9-]+\.trycloudflare\.com)", line)       # (api. is Cloudflare's own, named in its error messages)
+                if m and m.group(1) != address:
+                    LAN_HOSTS.discard(address)
+                    address, found = m.group(1), True
+                    LAN_HOSTS.add(address)
+                    try:
+                        path = os.path.join(DATA_DIR, "remote-address.txt")      # (nobody else may read it, from its first moment on)
+                        with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+                            os.chmod(path, 0o600)
+                            f.write(m.group(0) + ROOM.private_path() + "\n")      # (one person's private link)
+                    except OSError as err:                           # (a full disk: the address works all the same)
+                        print("! remote-address.txt could not be written (%s)." % err)
+                    print("Open this on your phone (from anywhere):  %s" % m.group(0))
+                    print("  The address is a new one each time OpenEtude starts; it is also saved in remote-address.txt, beside the profiles.")
+                    print("  Anyone who has it can open the sign-in page while OpenEtude runs. If there are no accounts, a phone needs the private link, in the same file.")
+                    if not awake:
+                        awake = True
+                        keep_awake()
+                elif re.search(r"Unauthorized: (Tunnel not found|Failed to get tunnel)", line):     # it would try for ever
+                    proc.terminate()
+            proc.wait()
+            if LEAVING.is_set():
+                return
+            wait = 2 if found and time.time() - began > 300 else min(300, wait * 2)
+            print("! %s Trying again in %d s." % ("The connection to Cloudflare has ended; the next address will be a new one." if found else "No address from Cloudflare yet (no internet?).", wait))
+            LEAVING.wait(wait)
+    threading.Thread(target=build, daemon=True).start()
+
+
+def only_one(folder):
+    """Two copies at once on the same profiles would overwrite each other's work. Returns the lock (None: another copy has it), which must be
+    kept: it goes by itself when this program ends, however it ends."""
+    f = open(os.path.join(folder, "running.lock"), "a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as err:
+        if err.errno in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+            f.close()
+            return None                             # (any other error: a folder that knows no locks, as on some network drives)
+    return f
 
 
 def keep_awake():
@@ -981,10 +1051,15 @@ def main():
             while True:
                 time.sleep(2)
                 if os.getppid() != parent:
-                    for t in TUNNEL:
-                        t.terminate()
+                    close_tunnel()
                     os._exit(0)
         threading.Thread(target=watch_parent, daemon=True).start()
+    alone, give_up = only_one(DATA_DIR), time.time() + 10       # (one that is being stopped needs a moment)
+    while not alone and time.time() < give_up:
+        time.sleep(0.25)
+        alone = only_one(DATA_DIR)
+    if not alone:
+        sys.exit("OpenEtude has not started: another copy is running with the profiles in %s. Use that one, or stop it first." % DATA_DIR)
     httpd = Server((LISTEN, port), Handler)
     cert, key = os.environ.get("MUSIC_TUTOR_TLS_CERT"), os.environ.get("MUSIC_TUTOR_TLS_KEY")
     if cert and key:
@@ -1001,6 +1076,8 @@ def main():
     signal.signal(signal.SIGTERM, lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
     try:
         if "--remote" in sys.argv:
+            if ROOM:
+                ROOM.tunnel = True
             remote_setup(port)
         print("Profiles are saved in %s" % FILE)
         for line in ROOM.banner() if ROOM else []:
@@ -1010,8 +1087,7 @@ def main():
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
-        for t in TUNNEL:
-            t.terminate()
+        close_tunnel()
 
 
 if __name__ == "__main__":

@@ -91,7 +91,7 @@ const C = (() => {
   const BEATS = { w: '4', 'h.': '3', h: '2', 'q.': '1½', q: '1', e: '½', s: '¼' };
   const DNAME = { w: 'whole note', 'h.': 'dotted half note', h: 'half note', 'q.': 'dotted quarter note', q: 'quarter note', e: 'eighth note', s: 'sixteenth note' };
   const beatsQ = dur => q('How many beats does this note get in 4/4 time?', BEATS[dur], pick(Object.values(BEATS).filter(b => b !== BEATS[dur]), 3),
-    `This is ${/^[aeiou]/.test(DNAME[dur]) ? 'an' : 'a'} ${DNAME[dur]}: ${BEATS[dur]} beat${BEATS[dur] === '1' ? '' : 's'} when the quarter note gets the beat.`,
+    `This is ${/^[aeiou]/.test(DNAME[dur]) ? 'an' : 'a'} ${DNAME[dur]}: ${{ e: 'half a beat', s: 'a quarter of a beat' }[dur] || `${BEATS[dur]} beat${BEATS[dur] === '1' ? '' : 's'}`} when the quarter note gets the beat.`,
     R.staff({ clef: 'none', notes: [{ name: 'B4', dur }], width: 170 }));
 
   const MAJ = ['C♭', 'G♭', 'D♭', 'A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'C♯'];
@@ -186,36 +186,25 @@ const C = (() => {
   }
 
   // ---------- suggested fingering ----------
-  // Piano: chooses a finger for each note by keeping the hand comfortable — neighbouring fingers for steps, wider pairs for
-  // skips, thumb-under and finger-over at scale turns, and no thumb or little finger on black keys where avoidable.
+  // Piano: a finger is printed only where a pianist would have no doubt. A line that lies under the hand (at most five neighbouring keys, the
+  // outer two white) gets the finger that rests on each key; a whole scale, up or up and down, gets its usual fingers (js/advanced-piano.js).
+  // Everything else, chords and passages that move the hand, is left to the player: the best finger depends on the hand and on what comes
+  // next, and a wrong number is worse than none.
   function fingerLine(evs, left) {
     const ns = evs.filter(e => e.midi != null && !e.rest && !e.tied);
-    if (!ns.length) return;
-    const cost = (a, b, dRaw, gap, black) => {
-      const d = left ? -dRaw : dRaw;
-      let c;
-      if (d === 0) c = a === b ? 0 : 3;                    // changing finger on a repeated note is possible but rarely wanted
-      else if (a === b) c = Math.abs(d) <= 2 ? 2.5 : 6;     // same finger on the next key = a small shift of the whole hand
-      else {
-        const k = b - a;
-        if (Math.sign(k) === Math.sign(d)) { const K = Math.abs(k), D = Math.abs(d), hi = 2 * K + (a === 1 || b === 1 ? 3 : 1);
-          c = (D > hi ? (D - hi) * 2 : 0) + (D < K ? (K - D) * 2 : 0) + 0.3 * Math.abs(D - (2 * K - 0.5)); }               // neighbouring fingers for steps, wider pairs for skips
-        else if (d > 0 && b === 1 && a >= 2 && a <= 4) c = 2 + Math.max(0, d - 2) * 0.5 + Math.max(0, d - 5) * 3 + (a === 4 ? 1 : 0);      // thumb passes under (up to a fourth, as in arpeggios)
-        else if (d < 0 && a === 1 && b >= 2 && b <= 4) c = 2 + Math.max(0, -d - 2) * 0.5 + Math.max(0, -d - 5) * 3 + (b === 4 ? 1 : 0);    // finger crosses over
-        else c = 12;
-      }
-      if (gap) c *= 0.25;                                   // after a rest the hand is free to move
-      return c + (black && (b === 1 || b === 5) ? 2 : 0);
-    };
-    let prev = [0, 0, 0, 0, 0].map((_, f) => (M.isBlack(ns[0].midi) && (f === 0 || f === 4) ? 2 : 0));
-    const back = [];
-    for (let i = 1; i < ns.length; i++) {
-      const d = ns[i].midi - ns[i - 1].midi, gap = ns[i].at - (ns[i - 1].at + ns[i - 1].beats) > 0.9, bl = M.isBlack(ns[i].midi), cur = [], from = [];
-      for (let b = 0; b < 5; b++) { let best = 1e9, arg = 0; for (let a = 0; a < 5; a++) { const v = prev[a] + cost(a + 1, b + 1, d, gap, bl); if (v < best) { best = v; arg = a; } } cur.push(best); from.push(arg); }
-      back.push(from); prev = cur;
+    if (ns.length < 2 || ns.some(e => e.also && e.also.length)) return;
+    const put = list => ns.forEach((e, i) => { e.finger = list[i]; }), ms = ns.map(e => e.midi), lo = Math.min(...ms), hi = Math.max(...ms);
+    const step = ns.map(e => M.parse(String(e.spelled || e.name).replace(/♯/g, '#').replace(/♭/g, 'b')).step), low = Math.min(...step), high = Math.max(...step), keyOf = {};
+    if (ns.some((e, i) => i > 2 && e.beats <= 0.5 && ms[i] === ms[i - 1] && ms[i] === ms[i - 2] && ms[i] === ms[i - 3])) return;      // fast repeated notes: the fingers change, see the lesson about them
+    if (high - low <= 4 && hi - lo <= 7 && !M.isBlack(lo) && !M.isBlack(hi) && step.every((s, i) => (keyOf[s] = keyOf[s] || ms[i]) === ms[i])) return put(step.map(s => (left ? 5 - (s - low) : s - low + 1)));
+    const table = typeof ADV !== 'undefined' && ADV.pianoFingers; if (!table) return;
+    const NAMES = { major: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'], minor: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'] };
+    for (const [kind, steps] of [['major', [0, 2, 4, 5, 7, 9, 11]], ['minor', [0, 2, 3, 5, 7, 8, 11]]]) for (const n of [1, 2]) {
+      const up = []; for (let o = 0; o < n; o++) steps.forEach(x => up.push(ms[0] + 12 * o + x)); up.push(ms[0] + 12 * n);
+      const f = table(left ? 'L' : 'R', NAMES[kind][ms[0] % 12], kind, n); if (!f) continue;
+      const down = a => a.slice(0, -1).reverse();
+      for (const [keys, fingers] of [[up, f], [[...up, ...down(up)], [...f, ...down(f)]]]) if (keys.join() === ms.join()) return put(fingers);
     }
-    let f = prev.indexOf(Math.min(...prev));
-    for (let i = ns.length - 1; i >= 0; i--) { ns[i].finger = f + 1; if (i) f = back[i - 1][f]; }
   }
   // Guitar: one finger per fret from the hand's position (index on the lowest fret in use).
   function fingerGuitar(evs) {
@@ -228,27 +217,8 @@ const C = (() => {
       e.finger = Math.max(1, Math.min(4, e.f - base + 1));
     });
   }
-  // Guitar music that moves along the neck: the hand stays where it is for as long as it can. A position is the fret under the first finger. The hand
-  // covers four frets from there, a fifth with a stretch, and it moves most easily while an open string sounds. Of all the ways through the line, the
-  // one with the least trouble is taken.
-  function fingerNeck(evs) {
-    const at = evs.filter(e => !e.bar && !e.rest && !e.tied && e.f != null).map(e => ({ e, fs: [e, ...(e.also || [])].map(x => x.f).filter(f => f > 0) })), POS = 13;
-    if (!at.length || at.some(x => x.e.ownFinger)) return;
-    // (the strong fingers come first, and two notes on one fret lie best under a barré of the first)
-    const reach = (fs, p) => fs.reduce((c, f, i) => { const d = f - p; return c + ([0, 0.15, 0.25, 0.4, 3.4][d] ?? (d === -1 ? 4 : 20 + 5 * Math.abs(d))) + (d && fs.indexOf(f) < i ? 0.6 : 0); }, 0);
-    let best = Array.from({ length: POS }, (_, i) => reach(at[0].fs, i + 1) + 0.01 * i); const back = [];
-    for (let k = 1; k < at.length; k++) {
-      const free = !at[k - 1].fs.length || !at[k].fs.length, from = [];
-      best = best.map((_, p) => { let c = Infinity; best.forEach((b, q) => { const x = b + (p === q ? 0 : (free ? 1 : 2) + 0.5 * Math.abs(p - q)); if (x < c) { c = x; from[p] = q; } }); return c + reach(at[k].fs, p + 1); });
-      back.push(from);
-    }
-    let p = best.indexOf(Math.min(...best));
-    for (let k = at.length - 1; k >= 0; k--) {
-      const { e } = at[k];
-      if (e.f > 0) { const f = Math.max(1, Math.min(4, e.f - p)), beside = (e.also || []).filter(x => x.f === e.f).length; e.finger = f === 1 ? 1 : Math.min(4, f + beside); }      // two notes on one fret: a barré for the first finger, or two fingers side by side
-      if (k) p = back[k - 1][p];
-    }
-  }
+  // Guitar music that moves along the neck (units 16 and up) shows only the fingers that were written for it: which finger is right depends on
+  // what is still held down, on barrés and on what comes next, and a calculated number was too often one that no guitarist would use.
   // The name of a pitch in a key, for guitar music, which is given by string and fret. ks: sharps (+) or flats (−). way: 'minor' for the
   // raised notes of a minor key (D♯ in A minor, not E♭), 'flat' for flats throughout, as in most jazz.
   const DEGREES = { major: [0, 7, 2, -3, 4, -1, 6, 1, 8, 3, -2, 5], minor: [0, 7, 2, 9, 4, -1, 6, 1, 8, 3, -2, 5], flat: [0, -5, 2, -3, 4, -1, -6, 1, -4, 3, -2, 5] };
@@ -270,7 +240,7 @@ const C = (() => {
     // vanish: each bar disappears as it starts, to train reading ahead.
     const lh = o.lh ? seq(o.lh, { barLen, eighths: b === 8, shift: o.shift }) : null;
     if (pitch && inst === 'piano') { const ms = s.filter(e => e.midi != null).map(e => e.midi); fingerLine(s, !lh && (o.clef === 'bass' || ms.reduce((a, m) => a + m, 0) / (ms.length || 1) < 57.5)); if (lh) fingerLine(lh, true); }
-    if (pitch && tab) (o.staffToo || o.staffOnly ? fingerNeck : fingerGuitar)(s);
+    if (pitch && tab && !o.staffToo && !o.staffOnly) fingerGuitar(s);
     if (pitch && tab && (o.staffToo || o.staffOnly)) s.forEach(e => { if (e.midi == null) return; const nm = m => (o.spellAs && o.spellAs[m]) || spellIn(m, o.keySig, o.spell); e.spelled = nm(e.midi); e.name = M.pretty(e.spelled); if (e.also) { e.also.forEach(a => { a.spelled = nm(a.midi); a.name = M.pretty(a.spelled); }); e.names = [...e.also.map(a => a.spelled), e.spelled]; } });
     if (pitch && inst === 'violin') s.forEach(e => { const p = e.midi != null && INSTRUMENTS.of('violin').place(e.midi); if (p && p.finger) e.finger = p.finger; });
     return { kind: 'timed', inst, pitch, title, prompt: o.prompt || '', seq: s, lh, bpm: o.bpm || 72, time, barLen, pulse,

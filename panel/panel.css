@@ -71,3 +71,5 @@ table.kv th { text-align: left; padding: 4px 16px 4px 0; color: var(--muted); fo
 .tag { display: inline-block; font-size: .78rem; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
 .cert-ok { color: var(--good); } .cert-warn { color: var(--warn); } .cert-bad { color: var(--bad); }
 @media (max-width: 600px) { #app { padding: 12px 16px 40px; } .top { padding: 10px 16px; } #school { display: none; } }
+.under { margin-left: 1.8em; }
+.qr { width: 190px; height: 190px; margin: 8px 0 4px; border-radius: 8px; }

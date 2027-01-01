@@ -29,7 +29,7 @@ Object.assign(EAR, (() => {
   //   o.level: 1 = I, IV, V, vi; 2 = with inversions and the cadential 6/4; 3 = with chromatic chords
   function progression(o = {}) {
     const four = pick(PROG[o.level || 1], 4), right = four[0], list = right.split(' '), show = s => s.split(' ').join(' – '), clues = list.filter(c => NOTE[c]).map(c => NOTE[c]);
-    return ask('You hear five chords. Which progression is it?', show(right), four.map(show), `The bass goes ${list.map(c => BASS[(CH[c][0] + 12) % 12]).join(' ')}: follow it first, and most of the chords name themselves.${clues.length ? ` ${clues[0][0].toUpperCase()}${clues[0].slice(1)}.` : ''}`, { line: played(list, rnd(KEYS)), bpm: 84 });
+    return ask('You hear five chords. Which progression is it?', show(right), four.map(show), `The bass goes ${list.map(c => BASS[(CH[c][0] + 12) % 12]).join(' ')}: follow it first, and most of the chords name themselves.${clues.length ? ` ${clues[0].replace(/^./, c => c.toUpperCase())}.` : ''}`, { line: played(list, rnd(KEYS)), bpm: 84 });
   }
   const COLOUR = { 'A secondary dominant, V7/V': ['V7/V', 'a dominant seventh on the 2nd note, with a raised 4th that wants to rise'], 'A borrowed iv': ['iv', 'an ordinary IV whose 3rd has been lowered, so the major key turns grey'], 'The Neapolitan sixth': ['N6', 'a major chord with no business in this key, soft and dark, over the 4th note in the bass'], 'An augmented sixth': ['Ger6', 'it sounds like a dominant seventh a half step above the dominant, and opens outward'] };
   function chromatic() {
@@ -79,15 +79,15 @@ Object.assign(EAR, (() => {
     let at = rnd([0, 2, 4]); const bars = []; for (let b = 0; b < 3; b++) bars.push(rnd(CELLS).split(' ').map((d, i) => { if (b || i) { const s = rnd(at > 7 ? [-1, -2] : at < 2 ? [1, 2] : [-2, -1, -1, 1, 1, 2]); at += s; } return [at, d]; }));
     bars.push([[at > 4 ? 6 : 1, 'q'], [at > 4 ? 8 : 2, 'q'], [at > 4 ? 7 : 0, 'h']]); return bars;
   }
-  const sheet = (bars, names, ks) => R.staff({ keySig: ks, time: '4/4', gap: 28, notes: bars.flatMap((b, i) => [...(i ? [{ bar: true }] : []), ...b.map(([p, d]) => ({ name: names[p], dur: d }))]) });
+  const sheet = (bars, names, ks, clef) => R.staff({ clef, keySig: ks, time: '4/4', gap: 28, notes: bars.flatMap((b, i) => [...(i ? [{ bar: true }] : []), ...b.map(([p, d]) => ({ name: names[p], dur: d }))]) });
   const LEN = { h: 2, 'h.': 3, q: 1, 'q.': 1.5, e: 0.5 }, sound = (bars, names, from = 0) => { let t = from; return bars.flat().map(([p, d]) => { const n = { midi: M.parse(names[p]).midi, at: t, len: LEN[d], vol: 0.42 }; t += LEN[d]; return n; }); };
   // What is played differs from the page in one bar. Which one?
-  function misprint() {
-    const [k, ks] = rnd(TONIC), names = SC.scale(k, 'major', ['A', 'Bb', 'G'].includes(k) ? 3 : 4, 2), bars = melody(), w = Math.floor(Math.random() * 4), page = bars.map(b => b.map(n => [...n])), b = page[w];
+  function misprint(o = {}) {
+    const [k, ks] = rnd(TONIC), names = SC.scale(k, 'major', (['A', 'Bb', 'G'].includes(k) ? 3 : 4) - (/^(bass|tenor)$/.test(o.clef || '') ? 1 : 0), 2), bars = melody(), w = Math.floor(Math.random() * 4), page = bars.map(b => b.map(n => [...n])), b = page[w];
     const swap = b.findIndex((n, i) => i < b.length - 1 && n[1] === 'q' && b[i + 1][1] === 'q'); let say;
     if (w < 3 && swap >= 0 && Math.random() < 0.4) { b[swap][1] = 'q.'; b[swap + 1][1] = 'e'; say = 'The rhythm: the page has a long and a short note where you heard two equal ones.'; }
     else { const i = Math.floor(Math.random() * b.length), was = b[i][0]; b[i][0] += was > 7 ? -2 : was < 2 ? 2 : rnd([-2, -1, 1, 2]); if (w === 3 && i === 2) b[i][0] = was + 2; say = `The page has ${plain(names[b[i][0]])}, but you heard ${plain(names[was])}.`; }
-    return ask('Follow the page while you listen. One bar is printed wrongly. Which?', `Bar ${w + 1}`, ['Bar 1', 'Bar 2', 'Bar 3', 'Bar 4'], `Bar ${w + 1}. ${say} Here is what was played:<div class="scroll">${sheet(bars, names, ks)}</div>`, { line: sound(bars, names), bpm: 96 }, { visual: sheet(page, names, ks) });
+    return ask('Follow the page while you listen. One bar is printed wrongly. Which?', `Bar ${w + 1}`, ['Bar 1', 'Bar 2', 'Bar 3', 'Bar 4'], `Bar ${w + 1}. ${say} Here is what was played:<div class="scroll">${sheet(bars, names, ks, o.clef)}</div>`, { line: sound(bars, names), bpm: 96 }, { visual: sheet(page, names, ks, o.clef) });
   }
   // One short line on the page, two versions in the air.
   function audiate() {
@@ -140,9 +140,9 @@ Object.assign(EAR, (() => {
   }
 
   // What the instrument courses ask by ear in their upper units, once their own questions (EAR.forUnit in ear.js) are used up.
-  function higher(k) {
+  function higher(k, clef) {
     const SEV = ['Dominant 7th', 'Major 7th', 'Minor 7th', 'Half-diminished 7th', 'Diminished 7th'], all = [() => EAR.interval({ set: ['Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'Perfect 4th', 'Tritone', 'Perfect 5th', 'Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave'], how: 'both' }), () => EAR.cadence({ all: true }), () => position(), () => EAR.chord({ set: SEV.slice(0, 3) }), () => progression({ level: 1 }), () => tuned({ cents: [35, 25] }),
-      ...(k >= 3 ? [() => groups(), misprint, () => progression({ level: 2 }), () => modeName()] : []), ...(k >= 6 ? [() => EAR.chord({ set: SEV }), () => position({ seventh: true }), journey, () => EAR.style()] : []), ...(k >= 9 ? [chromatic, () => progression({ level: 3 }), () => tuned({ cents: [20, 15], over: [0, 7] })] : [])];
+      ...(k >= 3 ? [() => groups(), () => misprint({ clef }), () => progression({ level: 2 }), () => modeName()] : []), ...(k >= 6 ? [() => EAR.chord({ set: SEV }), () => position({ seventh: true }), journey, () => EAR.style()] : []), ...(k >= 9 ? [chromatic, () => progression({ level: 3 }), () => tuned({ cents: [20, 15], over: [0, 7] })] : [])];
     return rnd(all.slice(k >= 6 ? 4 : 0))();
   }
   return { position, progression, chromatic, journey, groups, against, modeName, scaleKind, misprint, audiate, twoPart, whichVoice, tuned, shaped, strict, together, higher };

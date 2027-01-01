@@ -48,6 +48,7 @@ sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 import sysinfo                                       # noqa: E402
+import away                                          # noqa: E402
 import edition                                       # noqa: E402
 from classroom import all_in_one, hash_password, progress_file, progress_record, pw_tag, APART, EMAIL_RE        # noqa: E402
 
@@ -87,12 +88,12 @@ def write_json(path, value, private=False):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(value, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
-    if private:
+    if private or path == CONFIG:                         # (the settings hold one person's private link)
         try:
-            os.chmod(path, 0o600)
+            os.chmod(tmp, 0o600)
         except OSError:
             pass
+    os.replace(tmp, path)
 
 
 # ---------- settings ----------
@@ -109,11 +110,19 @@ def load_config():
     """server-config.json, created from the defaults (settings.json or the environment) the first time. The Windows
     installer passes MUSIC_TUTOR_CONFIG_STAMP: when it changes (the installer was run again), its port, address and
     web addresses are taken afresh."""
-    conf = {**defaults(), **read_json(CONFIG, {})}
+    kept, given = read_json(CONFIG, {}), {k: v for k, v in defaults().items() if k in ("port", "listen", "hosts")}
+    conf = {**defaults(), **kept}
     stamp = os.environ.get("MUSIC_TUTOR_CONFIG_STAMP")
     if stamp and conf.get("stamp") != stamp:
         conf.update({k: v for k, v in defaults().items() if k in ("port", "listen", "hosts")}, stamp=stamp)
-    if not os.path.exists(CONFIG) or stamp:
+    # What settings.json or the environment (docker-compose.yml) says is written down too. If somebody changes it there, that is newer than
+    # what the panel has kept.
+    before = kept.get("given") if isinstance(kept.get("given"), dict) else given
+    conf.update({k: v for k, v in given.items() if before.get(k) != v}, given=given)
+    unlinked = HOME and not conf.get("link")                          # one person's private link, for their phone (classroom.py, one_person)
+    if unlinked:
+        conf["link"] = secrets.token_urlsafe(16)
+    if not os.path.exists(CONFIG) or stamp or unlinked or kept.get("given") != given:
         write_json(CONFIG, conf)
     return conf
 
@@ -128,12 +137,14 @@ class Child:
         self.last_exit = None
         self.job = None
         self.remote_url = self.lan_url = None
+        self.getting = self.trouble = None           # Cloudflare's program for an address on the internet: how far it has come, [bytes, all of them]; and what is wrong
         threading.Thread(target=self._watch, daemon=True).start()
 
     def env(self):
         conf = STATE["conf"]
         e = dict(os.environ, MUSIC_TUTOR_DATA=DATA, PORT=str(conf["port"]), MUSIC_TUTOR_LISTEN=conf["listen"],
-                 MUSIC_TUTOR_HOSTS=",".join(conf["hosts"]), MUSIC_TUTOR_MANAGER_KEY=self.key, MUSIC_TUTOR_MANAGER_PID=str(os.getpid()),
+                 MUSIC_TUTOR_HOSTS=",".join(conf["hosts"]), MUSIC_TUTOR_AWAY_JOIN="1" if conf.get("remote_join") else "", MUSIC_TUTOR_PEOPLE=str(conf.get("people") or ""),
+                 MUSIC_TUTOR_LINK=str(conf.get("link") or ""), MUSIC_TUTOR_MANAGER_KEY=self.key, MUSIC_TUTOR_MANAGER_PID=str(os.getpid()),
                  PYTHONUNBUFFERED="1")
         for k in ("MUSIC_TUTOR_TLS_CERT", "MUSIC_TUTOR_TLS_KEY"):
             e.pop(k, None)
@@ -147,8 +158,12 @@ class Child:
             if self.running():
                 return
             conf = STATE["conf"]
+            self.trouble = None
             if HOME:
-                flags = (["--remote"] if conf.get("remote") else []) + (["--lan"] if conf.get("lan") else [])
+                there = conf.get("remote") and away.find(DATA)
+                if conf.get("remote") and there != away.ours(DATA) and (not there or there.startswith(DATA)):       # none yet, or one from an older OpenEtude
+                    self.fetch(bool(there))
+                flags = (["--remote"] if there else []) + (["--lan"] if conf.get("lan") else [])
             else:
                 flags = PASS_THROUGH + ([] if PACKAGED else ["--classroom"])
             args = [sys.executable, "-u", os.path.join(ROOT, "server.py")] + flags
@@ -213,13 +228,47 @@ class Child:
             except (OSError, ValueError):
                 pass
 
+    def fetch(self, there):
+        """Get cloudflared while OpenEtude runs without it (or, `there`, with an older one), then start OpenEtude again with it."""
+        if self.getting:
+            return
+        self.getting = [0, 1]
+
+        def run():
+            trouble = None
+
+            def say(done, whole):
+                self.getting = [done, whole]
+            try:
+                self.note("  Fetching cloudflared, for an address on the internet (%d MB) ..." % away.size())
+                away.get(DATA, say)
+                self.note("  cloudflared is there.")
+            except away.Trouble as e:
+                trouble = str(e)
+                self.note("! " + trouble)
+            self.getting = None
+            with self.lock:
+                if not there and self.wanted and STATE["conf"].get("remote"):
+                    if trouble:
+                        self.trouble = trouble
+                    else:
+                        self.restart()
+        threading.Thread(target=run, daemon=True).start()
+
     def _read(self, p):
         for raw in p.stdout:
             line = raw.rstrip("\n")
-            m = re.search(r"(https://[a-z0-9-]+\.trycloudflare\.com)", line)
+            # Only whole lines of the server's own, from their beginning: a visitor's browser can write into this log, too (/api/log in server.py).
+            m = re.fullmatch(r"Open this on your phone \(from anywhere\):  (https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com)", line)
             if m:
-                self.remote_url = m.group(1) + "/"
-            m = re.search(r"Other devices on this network: (https://\S+)", line)
+                self.remote_url, self.trouble = m.group(1) + "/", None
+            elif line.startswith("! No address from Cloudflare"):
+                self.remote_url, self.trouble = None, "Cloudflare hasn't given an address yet. Is this computer connected to the internet? OpenEtude keeps trying."
+            elif line.startswith("! The connection to Cloudflare has ended"):
+                self.remote_url = None
+            elif line.startswith("! cloudflared could not be started"):
+                self.remote_url, self.trouble = None, "Cloudflare's program could not be started. OpenEtude keeps trying."
+            m = re.fullmatch(r"Other devices on this network: (https://[0-9.]+:[0-9]+)", line)
             if m:
                 self.lan_url = m.group(1) + "/"
             self.note(line)
@@ -271,7 +320,8 @@ class Child:
                                               "Content-Type": "application/json"})
         ctx = ssl._create_unverified_context() if scheme == "https" else None      # our own server, on this machine  # nosec B323  # nosemgrep
         try:
-            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:   # nosec B310 - always http(s)://localhost  # nosemgrep
+            direct = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ctx))      # (this computer: never through its proxy)
+            with direct.open(req, timeout=timeout) as r:   # nosec B310 - always http(s)://localhost  # nosemgrep
                 return r.status, json.loads(r.read().decode("utf-8") or "{}")
         except urllib.error.HTTPError as e:
             try:
@@ -368,14 +418,17 @@ def status():
     urls = ["%s://localhost:%d/" % (scheme, conf["port"])] + ["%s://%s/" % (scheme, h) for h in conf["hosts"]]
     if HOME:
         week = {time.strftime("%Y-%m-%d", time.localtime(now - d * 86400)) for d in range(7)}
+        one = edition.for_one(users, conf.get("people") or read_json(os.path.join(DATA, "home-accounts.json"), {}).get("people")) is True      # (chosen in the installer, or on the first page)
         return {
             "mode": "home",
+            "one": one,                                            # for one person, without accounts: their phone opens the address with this behind it
+            "link": "#/link/" + str(conf.get("link")) if one else "",
             "panel_pid": os.getpid(),
             "release": edition.release(EDITION),
             "server": {"state": "running" if CHILD.running() else ("restarting" if CHILD.wanted else "stopped"), "answering": CHILD.answering(),
                        "pid": CHILD.pid(), "since": CHILD.started if CHILD.running() else None, "restarts": CHILD.restarts, "urls": urls},
-            "config": {"port": conf["port"], "panel_port": conf["panel_port"], "remote": bool(conf.get("remote")), "lan": bool(conf.get("lan"))},
-            "access": {"remote": CHILD.remote_url if CHILD.running() else None, "lan": CHILD.lan_url if CHILD.running() else None},
+            "config": {"port": conf["port"], "panel_port": conf["panel_port"], "remote": bool(conf.get("remote")), "remote_join": bool(conf.get("remote_join")), "lan": bool(conf.get("lan"))},
+            "access": {"remote": CHILD.remote_url if CHILD.running() else None, "lan": CHILD.lan_url if CHILD.running() else None, "getting": CHILD.getting, "trouble": CHILD.trouble, "size": away.size()},
             "counts": {"profiles": sum(1 for r in users.values() if r.get("role") != "admin"),
                        "active_week": sum(1 for u, d in st.get("data", {}).items() if isinstance(d, dict) and week & set((d.get("log") or {}).keys()))},
             "data": {"folder": DATA, "size": folder_size(DATA), "disk": disk,
@@ -415,6 +468,8 @@ def backup_zip():
                     with z.open(rel, "w", force_zip64=True) as out:
                         for piece in profiles(left_out):
                             out.write(piece)
+                elif rel == "server-config.json" and HOME:       # (without the private link: a backup may be passed on)
+                    z.writestr(rel, json.dumps({k: v for k, v in read_json(CONFIG, {}).items() if k != "link"}, indent=1))
                 elif BACKUP_FILES.match(rel):
                     z.write(os.path.join(base, f), rel)
         z.writestr("music-tutor-backup.json", json.dumps({"made": time.strftime("%Y-%m-%d %H:%M:%S"), "kind": "music-tutor-" + EDITION, "left_out": left_out}))
@@ -514,7 +569,11 @@ def check_backup(raw):
 
 
 def replace_data(files):
-    """Swap the data folder's contents for a backup's (OpenEtude must be stopped)."""
+    """Swap the data folder's contents for a backup's (OpenEtude must be stopped). Ports, and who may reach this computer, stay as they are
+    here: the backup may come from another one."""
+    # (At home that is everything about addresses. A school takes the web address of the backup along when it moves to another computer.)
+    ours = ("remote", "remote_join", "lan", "given", "stamp") + (("listen", "hosts", "panel_remote", "people", "link") if HOME else ())
+    here = {k: v for k, v in read_json(CONFIG, {}).items() if k in ("port", "panel_port") + ours}
     for rel in ("profiles.json", "classroom-settings.json", "sessions.json", "server-config.json"):
         if rel in files or rel == "sessions.json":
             try:
@@ -535,6 +594,8 @@ def replace_data(files):
                 os.chmod(path, 0o600)
             except OSError:
                 pass
+    if "server-config.json" in files and here:
+        write_json(CONFIG, {**{k: v for k, v in read_json(CONFIG, {}).items() if k not in ours}, **here})
 
 
 # ---------- the panel's own web server ----------
@@ -862,7 +923,7 @@ class Panel(BaseHTTPRequestHandler):
             if not room_conf().get("setup_done"):
                 raise Refused(409, "Finish setting OpenEtude up first (open it and choose Set up).")
             return self.send(200, {"users": j.get("users", {}), "passwords": j.get("session", {}).get("passwords", True),
-                                   "sso": bool(j.get("session", {}).get("providers"))})
+                                   "sso": bool(j.get("session", {}).get("providers")), "rule": (j.get("session", {}).get("rule") or {}).get("say", "")})
         m = re.match(r"^/api/accounts/(create|update|password|delete|import)$", path)
         if m and method == "POST":
             b = self.json_body()
@@ -922,7 +983,8 @@ class Panel(BaseHTTPRequestHandler):
         return self.send(200, {**status(), "notes": note})
 
     def save_home_config(self, b):
-        """Home mode: the port, and whether the phone tunnel and the home network are on."""
+        """Home mode: the port, whether the phone tunnel and the home network are on, and a new private link for one person (new_link), which
+        ends the use of every device that has opened the old one."""
         conf = dict(STATE["conf"])
         try:
             port = int(b.get("port", conf["port"]))
@@ -930,15 +992,17 @@ class Panel(BaseHTTPRequestHandler):
             raise Refused(400, "The port must be a number.")
         if not 1024 <= port <= 65000 or port in (conf["panel_port"], conf["panel_port"] - 1):
             raise Refused(400, "Choose a port from 1024 to 65000, other than the panel's own (%d)." % conf["panel_port"])
-        conf.update(port=port, remote=bool(b.get("remote", conf.get("remote"))), lan=bool(b.get("lan", conf.get("lan"))))
-        changed = any(conf.get(k) != STATE["conf"].get(k) for k in ("port", "remote", "lan"))
+        conf.update(port=port, **{k: bool(b.get(k, conf.get(k))) for k in ("remote", "remote_join", "lan")})
+        if b.get("new_link") is True:
+            conf["link"] = secrets.token_urlsafe(16)
+        changed = any(conf.get(k) != STATE["conf"].get(k) for k in ("port", "remote", "remote_join", "lan", "link")) or (conf["remote"] and CHILD.trouble)      # (saved again: try again)
         STATE["conf"] = conf
         write_json(CONFIG, conf)
         if changed and CHILD.wanted:
             CHILD.restart()
             if conf["remote"]:                                      # the tunnel address takes a few seconds to arrive
                 for _ in range(40):
-                    if CHILD.remote_url:
+                    if CHILD.remote_url or CHILD.getting or CHILD.trouble:
                         break
                     time.sleep(0.5)
         return self.send(200, status())
